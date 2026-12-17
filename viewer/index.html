@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenDigitalTwinStudio · 数字孪生 Runtime</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: rgba(10, 20, 34, .78);
+      --line: rgba(88, 166, 255, .22);
+      --txt: #d7e3f4;
+      --sub: #8aa0b8;
+      --cyan: #4fd1ff;
+      --ok: #3adb8c;
+      --warn: #ffb454;
+      --bad: #ff5d5d;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
+    #renderCanvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    #topbar { position: absolute; top: 14px; left: 14px; display: flex; align-items: center;
+      gap: 16px; padding: 10px 16px; pointer-events: auto; }
+    #topbar .title { font-size: 16px; font-weight: 600; letter-spacing: .5px; }
+    #topbar .badge { font-size: 11px; color: var(--cyan); border: 1px solid rgba(79, 209, 255, .4);
+      border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+    #status { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--sub); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; box-shadow: 0 0 6px transparent; }
+    .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.stale { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.demo { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    #inspector { position: absolute; top: 74px; right: 14px; width: 252px; padding: 14px 16px; display: none; }
+    #inspector.show { display: block; }
+    #inspector h3 { margin: 0 0 4px; font-size: 15px; }
+    #inspector .sub { color: var(--sub); font-size: 11px; margin-bottom: 10px; }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, .07); font-size: 13px; }
+    .kv .k { color: var(--sub); }
+    .kv .v { font-variant-numeric: tabular-nums; color: var(--cyan); }
+    .kv .v.alarm { color: var(--bad); font-weight: 600; }
+    #legend { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 16px;
+      padding: 8px 14px; font-size: 11.5px; color: var(--sub); }
+    #legend b { color: var(--cyan); font-weight: 500; }
+    #toast { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%);
+      padding: 8px 18px; font-size: 13px; display: none; }
+    #toast.show { display: block; }
+    #brand { position: absolute; right: 16px; bottom: 12px; font-size: 11px; color: rgba(138, 160, 184, .55); }
+    /* 3D 标注（P2-M2）：HTML 标记跟随锚点投影 */
+    #annoRoot { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .anno-marker { position: absolute; left: 0; top: 0; display: flex; align-items: center;
+      gap: 6px; white-space: nowrap; will-change: transform; }
+    .anno-dot { display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: 14px; height: 14px; border-radius: 50%; color: #04101c; font-size: 10px; font-weight: 700;
+      background: var(--anno-color, #4fd1ff); box-shadow: 0 0 10px var(--anno-color, #4fd1ff); }
+    .anno-text { padding: 3px 9px; font-size: 12px; color: #eaf4ff; background: rgba(8, 16, 28, .8);
+      border: 1px solid rgba(88, 166, 255, .32); border-radius: 6px; }
+    #tourBtn { position: absolute; right: 14px; bottom: 44px; padding: 8px 16px; font-size: 13px;
+      color: var(--txt); cursor: pointer; pointer-events: auto; display: none; font-family: inherit; }
+    #tourBtn:hover { border-color: rgba(79, 209, 255, .6); color: #fff; }
+    body.embed #tourBtn { right: 10px; bottom: 10px; padding: 6px 10px; font-size: 12px; }
+    body.embed #legend, body.embed #brand { display: none; }
+    body.embed #topbar { top: 10px; left: 10px; padding: 6px 12px; }
+    body.embed #topbar .title { display: none; }
+    body.embed #status { font-size: 11px; }
+    @media (max-width: 720px) {
+      #legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas"></canvas>
+  <div id="uiRoot"></div>
+  <div id="hud">
+    <div id="topbar" class="panel">
+      <div class="title">OpenDigitalTwinStudio · 工厂产线<span class="badge">MVP</span></div>
+      <div id="status"><span id="dot" class="dot"></span><span id="statusText">等待遥测数据…</span></div>
+    </div>
+    <div id="inspector" class="panel">
+      <h3 id="inspName">—</h3>
+      <div class="sub">选中对象 · 实时遥测</div>
+      <div id="inspValues"></div>
+    </div>
+    <div id="legend" class="panel">
+      <span><b>rpm</b> → 旋转</span>
+      <span><b>temperature</b> → 温度颜色</span>
+      <span><b>alarm</b> → 告警闪烁</span>
+      <span><b>level</b> → 液位</span>
+    </div>
+    <div id="toast" class="panel"></div>
+    <div id="annoRoot"></div>
+    <button id="tourBtn" class="panel" type="button">▶ 漫游</button>
+    <div id="brand">Babylon.js · ThingsBoard</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

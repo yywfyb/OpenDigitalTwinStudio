@@ -1,0 +1,260 @@
+{
+  "version": 1.1,
+  "id": "screen-2d-demo",
+  "title": "2D 大屏 · 纯前端示例",
+  "description": "P2 示例：ui.canvas.mode=screen，无 3D 节点，纯 2D 组件大屏。",
+  "nodes": [],
+  "bindings": {},
+  "ui": {
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "screen",
+      "background": "#05080f",
+      "backgroundAlpha": 1,
+      "fit": "contain"
+    },
+    "components": [
+      {
+        "id": "screen-title",
+        "type": "text",
+        "name": "大屏标题",
+        "x": 60,
+        "y": 36,
+        "w": 1400,
+        "h": 72,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        },
+        "config": {
+          "text": "产线实时监控 · 2D 大屏",
+          "fontSize": 34,
+          "color": "#eaf6ff",
+          "bold": true,
+          "align": "left"
+        }
+      },
+      {
+        "id": "screen-metric-rpm",
+        "type": "metric",
+        "name": "电机转速",
+        "x": 60,
+        "y": 130,
+        "w": 300,
+        "h": 150,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 16
+        },
+        "config": {
+          "title": "1# 电机转速",
+          "unit": "rpm",
+          "precision": 0,
+          "fontSize": 44,
+          "color": "#4fd1ff"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "unit": "rpm",
+            "color": "#4fd1ff"
+          }
+        ]
+      },
+      {
+        "id": "screen-metric-pump",
+        "type": "metric",
+        "name": "泵转速",
+        "x": 390,
+        "y": 130,
+        "w": 300,
+        "h": 150,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 16
+        },
+        "config": {
+          "title": "2# 循环泵转速",
+          "unit": "rpm",
+          "precision": 0,
+          "fontSize": 44,
+          "color": "#ffb454"
+        },
+        "bindings": [
+          {
+            "entity": "Pump-01",
+            "key": "rpm",
+            "unit": "rpm",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "screen-metric-level",
+        "type": "metric",
+        "name": "储罐液位",
+        "x": 720,
+        "y": 130,
+        "w": 300,
+        "h": 150,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 16
+        },
+        "config": {
+          "title": "3# 储罐液位",
+          "unit": "%",
+          "precision": 1,
+          "fontSize": 44,
+          "color": "#4ade80"
+        },
+        "bindings": [
+          {
+            "entity": "Tank-01",
+            "key": "level",
+            "unit": "%",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "screen-line",
+        "type": "echarts.line",
+        "name": "转速趋势",
+        "x": 60,
+        "y": 310,
+        "w": 1160,
+        "h": 380,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 14
+        },
+        "config": {
+          "title": "转速趋势（60 秒滚动）",
+          "smooth": true,
+          "area": true,
+          "maxPoints": 80
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "label": "1# 电机",
+            "unit": "rpm",
+            "color": "#4fd1ff"
+          },
+          {
+            "entity": "Pump-01",
+            "key": "rpm",
+            "label": "2# 循环泵",
+            "unit": "rpm",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "screen-gauge",
+        "type": "echarts.gauge",
+        "name": "电机温度",
+        "x": 1240,
+        "y": 310,
+        "w": 320,
+        "h": 380,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 14
+        },
+        "config": {
+          "title": "1# 电机温度",
+          "min": 0,
+          "max": 120,
+          "unit": "°C"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "温度",
+            "unit": "°C",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "screen-progress",
+        "type": "progress",
+        "name": "液位进度",
+        "x": 60,
+        "y": 720,
+        "w": 760,
+        "h": 140,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.85)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 12,
+          "padding": 18
+        },
+        "config": {
+          "title": "储罐液位",
+          "max": 100,
+          "height": 14,
+          "color": "#4ade80"
+        },
+        "bindings": [
+          {
+            "entity": "Tank-01",
+            "key": "level",
+            "label": "液位",
+            "unit": "%",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "screen-footer",
+        "type": "text",
+        "name": "页脚",
+        "x": 60,
+        "y": 1000,
+        "w": 1200,
+        "h": 40,
+        "zIndex": 10,
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        },
+        "config": {
+          "text": "数据源：ThingsBoard 遥测 · ?demo=1 本地模拟 · schema v1.1",
+          "fontSize": 14,
+          "color": "#5d6e84",
+          "bold": false
+        }
+      }
+    ]
+  },
+  "events": []
+}

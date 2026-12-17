@@ -1,0 +1,21 @@
+{
+  "_comment": "复制为 simulator/devices.json 并填入你在 ThingsBoard 中创建设备后拿到的 MQTT 令牌；真实文件已被 .gitignore 排除",
+  "mqttHost": "mqtt://127.0.0.1:1883",
+  "devices": [
+    {
+      "name": "Motor-01",
+      "kind": "motor",
+      "token": "<在此填写设备 MQTT 访问令牌>"
+    },
+    {
+      "name": "Pump-01",
+      "kind": "pump",
+      "token": "<在此填写设备 MQTT 访问令牌>"
+    },
+    {
+      "name": "Tank-01",
+      "kind": "tank",
+      "token": "<在此填写设备 MQTT 访问令牌>"
+    }
+  ]
+}

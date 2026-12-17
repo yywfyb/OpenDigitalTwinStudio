@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "baseUrl": "https://api.deepseek.com",
+  "apiKey": "在此填写你自己的 API Key（config.json 会被本地服务读取）",
+  "model": "deepseek-chat",
+  "temperature": 0.2,
+  "maxTokens": 4096
+}

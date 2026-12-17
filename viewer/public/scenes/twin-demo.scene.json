@@ -1,0 +1,351 @@
+{
+  "version": 1.4,
+  "id": "twin-demo",
+  "title": "数字孪生 · 离心泵孪生体演示",
+  "description": "P3-M1 孪生体语义层演示：pump-01 实例（2# 循环泵）由本地业务属性派生效率分级 / 负载率 / 健康指数；绑定同时使用 {twin,attr} 与 twin://<id> 两种寻址。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "derived from factory.scene.json (P3-M1)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [0, 2.6, 0],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": { "mode": "exp2", "density": 0.006, "color": "#05090f" },
+    "hemisphericLight": {
+      "direction": [0.2, 1, 0.1],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [0.35, -1, 0.25],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [0, 9, -8],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": { "enabled": true, "intensity": 0.55 },
+    "skybox": { "type": "none" }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": { "width": 60, "height": 40 },
+      "material": { "baseColor": "#0d121c", "specularColor": "#000000" }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": { "position": [0, 0.02, 0] },
+      "params": { "width": 56, "depth": 36, "step": 2, "color": "#1a425c", "alpha": 0.5 }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": { "position": [-13, 0.5, 0] }
+    },
+    {
+      "id": "pump01",
+      "name": "2# 循环泵",
+      "kind": "procedural.pump",
+      "entityRef": "Pump-01",
+      "transform": { "position": [0, 0.5, 0] }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": { "position": [13, 0.5, 0] }
+    },
+    {
+      "id": "pipe01",
+      "name": "进液管 A",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [[-11.4, 1.6, 0], [-8.5, 3.1, 0], [-4.5, 3.1, 0], [-2.2, 1.9, 0]]
+      }
+    },
+    {
+      "id": "pipe02",
+      "name": "出液管 B",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [[2.0, 1.9, 0], [4.6, 3.1, 0], [7.6, 3.1, 0], [10.6, 2.3, 0]]
+      }
+    },
+    {
+      "id": "decor",
+      "name": "点缀",
+      "kind": "group",
+      "transform": { "position": [0, 0, 0] }
+    },
+    {
+      "id": "crate1",
+      "name": "货箱 1",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": { "position": [-18, 0.8, -10], "rotation": [0, 0.3, 0] },
+      "params": { "size": 1.6 }
+    },
+    {
+      "id": "crate2",
+      "name": "货箱 2",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": { "position": [-16.2, 0.6, -11.5], "rotation": [0, -0.2, 0] },
+      "params": { "size": 1.2 }
+    },
+    {
+      "id": "crate3",
+      "name": "货箱 3",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": { "position": [18.5, 1.0, -10.5], "rotation": [0, 0.5, 0] },
+      "params": { "size": 2.0 }
+    },
+    {
+      "id": "crate4",
+      "name": "货箱 4",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": { "position": [17.2, 0.5, -12.3], "rotation": [0, 0.9, 0] },
+      "params": { "size": 1.0 }
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "motor01-rpm-spin",
+        "source": { "entity": "Motor-01", "key": "rpm" },
+        "target": { "node": "motor01.shaft" },
+        "type": "spin",
+        "params": { "factor": 0.02, "axis": "y" }
+      },
+      {
+        "id": "pump01-rpm-spin-twin",
+        "source": { "entity": "twin://pump-01", "key": "rpm" },
+        "target": { "node": "pump01.flywheel" },
+        "type": "spin",
+        "params": { "factor": 0.03, "axis": "y" }
+      },
+      {
+        "id": "pump01-temp-heat-twin",
+        "source": { "twin": "pump-01", "attr": "temperature" },
+        "target": { "node": "pump01.body" },
+        "type": "heat",
+        "params": { "min": 30, "max": 90 }
+      },
+      {
+        "id": "tank01-level",
+        "source": { "entity": "Tank-01", "key": "level" },
+        "target": { "node": "tank01.liquid" },
+        "type": "level",
+        "params": { "height": 4.0, "baseY": 0 }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "motors-temperature-heat",
+        "match": { "entityPattern": "Motor-*", "key": "temperature" },
+        "target": { "nodeTemplate": "{root}.body" },
+        "type": "heat",
+        "params": { "min": 30, "max": 95 }
+      },
+      {
+        "id": "tanks-temperature-heat",
+        "match": { "entityPattern": "Tank-*", "key": "temperature" },
+        "target": { "nodeTemplate": "{root}.shell" },
+        "type": "heat",
+        "params": { "min": 10, "max": 80 }
+      },
+      {
+        "id": "all-alarm-blink",
+        "match": { "entityPattern": "*", "key": "alarm" },
+        "target": { "nodeTemplate": "{root}.beacon" },
+        "type": "blink",
+        "params": { "color": "#ff1a1a" }
+      }
+    ]
+  },
+  "ui": {
+    "overlays": [
+      {
+        "id": "motor01-label",
+        "type": "label",
+        "anchor": "motor01",
+        "title": "1# 主电机",
+        "keys": ["rpm", "temperature", "alarm"],
+        "offset": [0, 5.2, 0],
+        "width": 4.6
+      },
+      {
+        "id": "pump01-label",
+        "type": "label",
+        "anchor": "pump01",
+        "title": "2# 循环泵（孪生体）",
+        "keys": ["rpm", "temperature", "efficiencyGrade", "alarm"],
+        "offset": [0, 4.9, 0],
+        "width": 4.8
+      },
+      {
+        "id": "tank01-label",
+        "type": "label",
+        "anchor": "tank01",
+        "title": "3# 储液罐",
+        "keys": ["level", "temperature"],
+        "offset": [0, 6.8, 0],
+        "width": 4.6
+      }
+    ],
+    "selection": { "enabled": true, "panel": "entity-detail" },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "background": "#05080f",
+      "backgroundAlpha": 0,
+      "fit": "contain"
+    },
+    "components": [
+      {
+        "id": "twin-grade-metric",
+        "type": "metric",
+        "name": "效率分级（业务属性）",
+        "x": 60,
+        "y": 780,
+        "w": 260,
+        "h": 130,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 14,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "效率分级 · pump-01",
+          "unit": "",
+          "precision": 0,
+          "fontSize": 40,
+          "color": "#7ee787"
+        },
+        "bindings": [
+          { "entity": "Pump-01", "key": "efficiencyGrade", "label": "", "unit": "", "color": "#7ee787" }
+        ]
+      },
+      {
+        "id": "twin-load-metric",
+        "type": "metric",
+        "name": "负载率（业务属性）",
+        "x": 340,
+        "y": 780,
+        "w": 260,
+        "h": 130,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 14,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "负载率 · pump-01",
+          "unit": "%",
+          "precision": 1,
+          "fontSize": 40,
+          "color": "#4fd1ff"
+        },
+        "bindings": [
+          { "entity": "Pump-01", "key": "loadPercent", "label": "", "unit": "%", "color": "#4fd1ff" }
+        ]
+      },
+      {
+        "id": "twin-health-metric",
+        "type": "metric",
+        "name": "健康指数（业务属性）",
+        "x": 620,
+        "y": 780,
+        "w": 260,
+        "h": 130,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 14,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "健康指数 · pump-01",
+          "unit": "",
+          "precision": 0,
+          "fontSize": 40,
+          "color": "#ffb454"
+        },
+        "bindings": [
+          { "entity": "Pump-01", "key": "healthIndex", "label": "", "unit": "", "color": "#ffb454" }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": { "type": "click", "match": { "nodePattern": "*" } },
+      "actions": [{ "type": "select", "panel": "entity-detail" }]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": { "entityPattern": "*", "key": "alarm" },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    }
+  ]
+}

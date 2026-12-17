@@ -1,0 +1,13 @@
+{
+  "studioBaseUrl": "http://127.0.0.1:5190",
+  "tbBaseUrl": "http://localhost:8080",
+  "viewerBaseUrl": "http://127.0.0.1:5180",
+  "token": "",
+  "apiToken": "",
+  "requestTimeoutMs": 15000,
+  "aiTimeoutMs": 130000,
+  "auditLog": "data/mcp/audit.log",
+  "allowedRoots": [
+    "D:/digital-twin-mvp"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "server": {
+    "url": "opc.tcp://host.docker.internal:4840",
+    "enableSubscriptions": true,
+    "identity": {
+      "type": "anonymous"
+    },
+    "timeoutInMillis": 5000,
+    "sessionTimeoutInMillis": 120000
+  },
+  "mapping": [
+    {
+      "deviceNodePattern": "Objects\\.Pump01",
+      "deviceNodeSource": "path",
+      "deviceInfo": {
+        "deviceNameExpressionSource": "constant",
+        "deviceNameExpression": "Opcua-Pump-01",
+        "deviceProfileExpressionSource": "constant",
+        "deviceProfileExpression": "plc-opcua"
+      },
+      "attributes": [],
+      "timeseries": [
+        { "key": "rpm", "type": "identifier", "value": "ns=1;s=PumpRpm" },
+        { "key": "temperature", "type": "identifier", "value": "ns=1;s=PumpTemperature" },
+        { "key": "alarm", "type": "identifier", "value": "ns=1;s=PumpAlarm" }
+      ]
+    }
+  ],
+  "id": "8d376ec5-f3e2-4b73-abe2-716ef1e3e09f"
+}

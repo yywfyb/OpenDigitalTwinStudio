@@ -1,0 +1,363 @@
+<div align="center">
+
+# OpenDigitalTwinStudio
+
+**开源数字孪生低代码平台：设备数据 → 3D 场景 → 事件编排 / 治理 / 分析 / 仿真，一条链路走通。**
+
+基于 ThingsBoard CE + Babylon.js 的自托管数字孪生平台，**无 license 激活、无运行时长限制、无 Development mode 水印**。
+
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![node](https://img.shields.io/badge/node-%E2%89%A524-green.svg)](https://nodejs.org)
+[![thingsboard](https://img.shields.io/badge/thingsboard-3.9.1-orange.svg)](https://thingsboard.io)
+[![babylon](https://img.shields.io/badge/babylon.js-9.39.0-purple.svg)](https://www.babylonjs.com)
+[![vue](https://img.shields.io/badge/vue-3.5-42b883.svg)](https://vuejs.org)
+[![e2e](https://img.shields.io/badge/E2E-27%20suites%20green.svg)](tools/verify)
+[![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](docs/development-log.md)
+
+</div>
+
+<p align="center">
+  <a href="#这是什么">这是什么</a> ·
+  <a href="#功能总览">功能总览</a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#架构">架构</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#配置">配置</a> ·
+  <a href="#验证与测试">验证与测试</a> ·
+  <a href="#路线图与未完成项">路线图</a> ·
+  <a href="#集成与致谢">集成与致谢</a> ·
+  <a href="#贡献">贡献</a>
+</p>
+
+---
+
+## 这是什么
+
+**OpenDigitalTwinStudio** 是一套**可自托管、可二次开发**的数字孪生低代码平台：
+
+- **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
+- **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
+- **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
+- **质量侧**自建 **27 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+
+一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
+
+## 为什么做
+
+工业现场常见的三类卡点：
+
+| 卡点 | 本项目的做法 |
+| --- | --- |
+| 数据脏、时间戳乱、单位不一，3D 场景里跳变 | **数据治理层**：规则管线（单位换算 → 时间戳对齐/去重 → 异常值 → 死区）回写 `gov_*` 测点，原始遥测不动；产出质量指标与版本快照 |
+| 3D 场景只能靠写代码改，改一次全流程重来 | **低代码 Studio**：节点树 + Inspector + 材质库 + 动画时间线 + 事件编排 + 孪生体面板 + 代码模式（Monaco），改完即时预览、保存即同一份 `scene.json` |
+| 出了问题只能看曲线，无法推演「如果降载 50% 会怎样」 | **仿真层**：基于 `gov_*` 现状一阶惯性模型推演 N 步，给出基线 vs 场景曲线、终值/偏差/阈值穿越；历史数据可离线回放驱动 3D |
+
+此外，主流数字孪生平台普遍存在**授权成本高、封闭不可二开**的问题。本项目全部基于 Apache-2.0 / MIT 等宽松许可的开源组件，**代码与场景模型完全开放**。
+
+## 功能总览
+
+### 核心能力
+
+| 模块 | 状态 | 说明 |
+| --- | --- | --- |
+| **设备接入（M1）** | ✅ 已完成 | MQTT（模拟器/实测设备）、Modbus TCP（jsmodbus 从站模拟）、OPC UA（node-opcua 服务端模拟）；ThingsBoard IoT Gateway 3.7.2 容器化接入，双协议设备与 MQTT 设备并存于同一仪表盘 |
+| **模型格式扩展（M2）** | ✅ 已完成 | glTF/GLB、OBJ、STL、FBX（Babylon 内置 loader）、CAD（STEP/IGES 离线转 GLB，OpenCASCADE WASM）、点云 PLY/PCD/LAS（自研轻量解析 + 抽样渲染）；schema 升至 v2.0 且向后兼容 v1~v1.9 |
+| **数据治理（M3）** | ✅ 已完成 | 可配置规则管线、异常/缺失/死区质量统计、TB 原生 Asset + Contains 关系资产注册表、场景/规则/注册表版本快照与恢复、Studio「数据治理」页签 |
+| **分析告警（M4）** | ✅ 已完成 | 阈值告警状态机（idle→pending→firing→resolved，含 `forMs` 与回差）、滑动窗口统计（均值/极值/标准差/斜率/变化率）、z-score 与突变检测、线性回归/MA 外推、告警事件 → 钩子（通知 / 回环 Webhook / VM 沙箱脚本） |
+| **仿真推演（M5）** | ✅ 已完成 | What-if 推演（thermal/speed/pressure 一阶惯性模型，输出基线 vs 场景曲线与阈值穿越）、离线回放（`gov_*` 历史抽稀 → 3D 节点橙色高亮 + 浮动读数，1–8 倍速）、外接 HTTP 适配契约、仿真事件钩子 |
+| **权限与多租户（P5）** | ✅ 已完成 | 本地账号（scrypt）+ 会话 Cookie + RBAC（viewer/editor/admin/superadmin），场景/资源/发布包/MCP/审计按租户隔离，服务端逐请求强制校验 |
+| **AI 辅助（P3-AI）** | ✅ 已完成 | 统一 AI 侧栏（场景生成/大屏布局/脚本生成/运行诊断）+ OpenAI 兼容服务端代理 + Key 掩码 + Ajv 校验 + diff 预览 + 确认应用 + 失败回滚 |
+| **MCP Server** | ✅ 已完成 | stdio MCP Server，19 个工具 + 3 类资源（场景、孪生体、遥测、分析、AI、运行状态、模型）；写工具 token 门禁 + Bearer 身份 + JSONL 审计，默认只读 |
+| **发布中心** | ✅ 已完成 | 场景 + 脚本 + 资源校验、白名单静态构建、实时日志、历史/下载/删除、runtime-config 注入，解压即可静态托管 |
+| **组件化 Inspector / Prefab** | ✅ 已完成 | 组件列表与启用门控、多选批量、3D 子树与 2D 组件组模板、ID/引用自动改写、缩略图与模板库 API |
+
+### 视觉与交互
+
+| 能力 | 状态 | 说明 |
+| --- | --- | --- |
+| **低代码编辑体验** | ✅ 已完成 | Unity-like 工具栏、组件化 Inspector、多选与整体 gizmo、中央命令栈 Undo/Redo、基础 Play、底部 Console、3D + 2D 同屏编辑、2D 资源库（图标/图表/背景/上传） |
+| **动画时间线（视觉轨 ①）** | ✅ 已完成 | 节点/材质/相机/glTF 轨道、关键帧缓动（spline 样条 + 4 种新缓动）、叠加混合与分层合成、权重/倍速、标记动作、load/click/select/script 触发 |
+| **粒子增强（视觉轨 ②）** | ✅ 已完成 | 8 内置预设、颜色/寿命/尺寸/发射率/上限/方向锥/重力/混合覆盖、事件与编排驱动 burst/改色/参数映射、脚本 `ctx.effect`、低/高画质档位 |
+| **光照 / 阴影 / 渲染质量（视觉轨 ③）** | ✅ 已完成 | 程序化 IBL 全景（5 预设，零外部 HDRI）、5 种阴影过滤器 + bias/normalBias/模糊/淡出/半透明、三灯 `enabled`/`specular`/点光 `range`、辉光核与采样、后处理 MSAA/FXAA/锐化/对比度、渲染质量档位（`?renderQuality=low|high`） |
+| **自定义 shader（视觉轨 ④）** | 🚧 未开始 | 计划：材质侧内联片段（NodeMaterial / GLSL）+ uniform 绑定遥测与孪生体属性 + Studio 着色器编辑页签；当前仅能通过 `materials[].type:"node"` 使用 Babylon NME 序列化材质，**无法在平台内编写自定义着色器代码** |
+| **桌面 / 移动端打包（视觉轨 ⑤）** | 🚧 未开始 | 计划：Tauri 复用 Web 产物 + `runtime-config` 约定 → Android / iOS 分批；当前仅有 **Web 静态发布**（`发布中心`），无原生安装包 |
+
+### 已知边界（诚实说明）
+
+- 平台面向**单机自托管**（127.0.0.1），未做集群、网关高可用、横向扩展；
+- IBL 为**程序化全景**而非 HDRI 文件；阴影仅**单平行光单张 shadow map**，无级联阴影、无点光阴影；
+- 渲染质量档位只有 `low` / `high` 两档，**不按设备自适应**，且不写回 `scene.json`；
+- 仿真为**轻量一阶惯性模型**，用于演示与试算，不替代专业仿真（CFD/机电动力学）；
+- 孪生体为**语义 + 派生属性 + 绑定寻址**层，不含物理/运动学求解；
+- 分析层只读 `gov_*` 与原始遥测，**不修改治理数据**；仿真产物只写 `data/simulation/`。
+
+## 界面预览
+
+| | |
+| --- | --- |
+| ![Studio 同屏编辑](docs/images/studio-unified-editor.png) | ![Runtime 3D 场景](docs/images/runtime-unified.png) |
+| Studio：3D + 2D 同屏编辑、2D 资源库拖拽 | Runtime：`scene.json` 驱动的 Babylon.js 场景 + 实时遥测标签 |
+| ![光照与阴影](docs/images/runtime-lighting-shadows.png) | ![渲染质量面板](docs/images/studio-render-quality.png) |
+| Runtime：IBL 环境光 + PCF 软阴影 + 三灯 | Studio：环境/相机页签的渲染质量与阴影参数 |
+| ![动画时间线](docs/images/studio-animation-timeline.png) | ![数据治理](docs/images/studio-governance.png) |
+| 动画时间线：轨道、缓动、合成层 | 数据治理：规则管线、质量统计、资产注册表、版本快照 |
+| ![分析面板](docs/images/studio-analysis.png) | ![仿真面板](docs/images/studio-simulation.png) |
+| 分析：告警状态机与趋势统计 | 仿真：What-if 推演曲线对比与离线回放 |
+
+> 完整截图与逐条验证记录见 [`docs/development-log.md`](docs/development-log.md)。
+
+## 架构
+
+```
+┌────────────────────────────── OpenDigitalTwinStudio ──────────────────────────────┐
+│                                                                                   │
+│  设备层        MQTT (jsmodbus/node-opcua 模拟器)   Modbus TCP   OPC UA            │
+│      │                                                                             │
+│      ▼                                                                             │
+│  ThingsBoard CE 3.9.1  ──►  PostgreSQL 16（命名卷持久化）                           │
+│      │  telemetry (原始) / gov_* (治理后) / 告警 / Asset 关系                       │
+│      ├──────────────┬──────────────────┬────────────────────┬──────────────┐       │
+│      ▼              ▼                  ▼                    ▼              ▼       │
+│  Studio:5190   Runtime:5180     数据治理(M3)          分析(M4)      仿真(M5)      │
+│  Vue3+Vite     Babylon SPA     规则管线/快照       告警/趋势/钩子   What-if/回放   │
+│  编辑器+预览    scene.json 驱动                                                  │
+│      │              │                                                             │
+│      └──────┬───────┴────────────►  MCP Server（stdio, 19 工具） ──► 外部 Agent  │
+│             ▼                                                                  │
+│        发布中心 → Web 静态包（解压即托管）                                            │
+└───────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| 服务 | 端口 | 说明 |
+| --- | --- | --- |
+| ThingsBoard CE | 8080 / 1883 | 遥测接入、仪表盘、规则引擎、资产关系 |
+| Studio（编辑器） | 5190 | 低代码编辑 + 内嵌预览 + 各功能面板 |
+| Runtime | 5180 | 独立 3D/2D 运行时（可作为 iframe 嵌入大屏） |
+| ThingsBoard IoT Gateway | — | 容器 `dt-tb-gateway`，Modbus / OPC UA 协议转换 |
+
+## 快速开始
+
+### 前置条件
+
+| 项 | 要求 |
+| --- | --- |
+| 操作系统 | Windows 10/11、macOS、Linux（均已验证 Windows + Docker Desktop） |
+| Docker Desktop | 建议 4.x（含 WSL2 后端）；国内网络请配置镜像源 |
+| Node.js | ≥ 20（开发环境 v24） |
+| 磁盘 | ≥ 10 GB（TB 镜像 + 依赖 + 运行期数据） |
+
+### 1. 获取代码并安装依赖
+
+```bash
+git clone https://github.com/yywfyb/OpenDigitalTwinStudio.git
+cd OpenDigitalTwinStudio
+npm install                # 根目录（CAD 转换工具依赖）
+npm --prefix studio install
+npm --prefix viewer install
+npm --prefix mcp install
+npm --prefix simulator install
+npm --prefix simulator/plc install
+npm --prefix tools/verify install   # 端到端验证所需（puppeteer-core）
+```
+
+### 2. 启动 ThingsBoard
+
+```bash
+docker compose up -d                       # TB CE 3.9.1 + PostgreSQL 16
+docker compose ps                          # 等待 healthy
+curl http://127.0.0.1:8080/login           # 返回 200 即就绪（首次约 60–90 s）
+```
+
+### 3. 初始化（设备 / Widget / 大屏 / 治理规则）
+
+```bash
+node scripts/provision.mjs                 # TB 设备、3D Widget 类型、仪表盘、模拟器令牌
+npm run governance:provision               # 数据治理规则 + 资产注册表种子
+npm run analysis:provision                 # 分析规则 / 关注测点种子
+npm run simulation:provision               # 仿真场景与钩子种子
+```
+
+> 初始化脚本会把 TB 访问令牌写入 `logs/.tenant-password`、设备 MQTT 令牌写入 `simulator/devices.json`、
+> 网关令牌写入 `deploy/gateway/config/tb_gateway.yaml`——**这些文件已被 `.gitignore` 排除，请勿提交**。
+
+### 4. 启动模拟器、Studio 与 Runtime
+
+```bash
+node simulator/simulate.js                 # MQTT 遥测模拟（每 2s 一组）
+npm run sim:modbus                         # 可选：Modbus 从站模拟（:5020）
+npm run sim:opcua                          # 可选：OPC UA 服务端模拟（:4840）
+npm --prefix studio run studio             # Studio dev server → http://127.0.0.1:5190
+npm --prefix viewer run build              # 构建 Runtime 静态产物
+node scripts/serve-viewer.mjs              # Runtime 静态服务 → http://127.0.0.1:5180
+# 或用脚本托管 viewer 与模拟器（Windows）
+powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
+```
+
+> 开发态也可以用 `npm --prefix viewer run dev` 起 Vite 开发服务器（端口 **5173**）；默认对外的 Runtime 端口是 **5180**（由 `scripts/serve-viewer.mjs` 托管 `viewer/dist`，与发布产物一致）。
+
+### 5. 登录并体验
+
+| 入口 | 地址 | 账号 |
+| --- | --- | --- |
+| Studio | http://127.0.0.1:5190 | 首次启动自动生成，初始密码见 `logs/.auth-initial-passwords.json`（登录后请改密并删除该文件） |
+| Runtime | http://127.0.0.1:5180/?demo=1 | 无需登录 |
+| ThingsBoard | http://127.0.0.1:8080 | `tenant@thingsboard.org` / 见 `logs/.tenant-password` |
+
+> **默认口令**：初始化脚本会把 ThingsBoard 租户管理员密码统一改为 `DigitalTwin2026`（可用环境变量 `TB_ADMIN_PASSWORD` 覆盖），
+> 并写入 `logs/.tenant-password`。这是**仅本机自用**的默认值，部署到任何可被他人访问的环境前请务必修改：
+> `node studio/server/auth-cli.mjs reset --email admin@local --password "<新密码>"`（Studio 账号）
+> 或在 ThingsBoard 界面修改（TB 账号）。
+
+示例场景可直接打开：
+
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/factory.scene.json`（工厂产线）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/waterplant.scene.json`（数字水厂）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/render-demo.scene.json`（光照 / 阴影 / 渲染质量）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/animation-v2-demo.scene.json`（动画 v2）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/effects-demo.scene.json`（粒子增强）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/gateway-lab.scene.json`（Modbus / OPC UA 接入实验室）
+
+### 6. 接入真实设备
+
+把 MQTT 设备令牌写入 `simulator/devices.json`（结构参考 `simulator/devices.example.json`），
+或在 TB 中创建设备并在网关配置里填入。网关容器启动：
+
+```bash
+npm run gateway:provision                  # 生成网关配置（含令牌）
+npm run gateway:up                         # 构建并启动 dt-tb-gateway 容器
+```
+
+## 配置
+
+所有含密钥的配置都在 `.gitignore` 中，仓库只保留 `.example` 模板：
+
+| 文件 | 用途 | 是否含密钥 |
+| --- | --- | --- |
+| `.env` | `TB_VERSION` 等环境变量 | 否（但建议不入库） |
+| `data/ai/config.json` | AI 服务地址 / API Key（参考 `data/ai/config.example.json`） | **是** |
+| `mcp/config.json` | MCP Server 地址与服务令牌（参考 `mcp/config.example.json`） | **是** |
+| `simulator/devices.json` | 设备 MQTT 令牌（参考 `simulator/devices.example.json`） | **是** |
+| `deploy/gateway/config/tb_gateway.yaml` | ThingsBoard Gateway 主配置与访问令牌（参考 `tb_gateway.example.yaml`） | **是** |
+| `logs/.auth-initial-passwords.json`、`logs/.*-password` | 初始账号密码 | **是** |
+| `data/auth/db.json`、`data/auth/mcp-service.key` | 本地用户库（scrypt 哈希）与 MCP 服务密钥 | **是** |
+
+## 目录结构
+
+```
+OpenDigitalTwinStudio/
+├── studio/            # 低代码编辑器（Vue 3 + Vite + Babylon.js，5190）
+│   ├── src/components # 各功能面板（环境/材质/特效/动画/事件/编排/孪生体/治理/分析/仿真/发布…）
+│   ├── src/editor     # 编辑器内核：场景树、Inspector、Undo/Redo、Monaco 代码模式
+│   └── server/        # Studio 后端：鉴权、场景/资产/发布、治理、分析、仿真、AI 代理
+├── viewer/            # 运行时（Babylon.js SPA，5180）
+│   ├── src/runtime    # 场景构建、遥测绑定、动画、粒子、光照阴影、后处理、孪生体
+│   └── public/        # 场景、schema、示例模型、孪生体 bundle
+├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
+├── tools/             # worker、CAD 转换、样例生成、27 套 E2E 验证脚本
+├── scripts/           # 初始化（provision）、服务托管、环境探测
+├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
+├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
+├── docs/              # 开发日志、字段清单、集成方案、界面截图
+└── samples/           # 模型格式样例与来源许可说明
+```
+
+## 验证与测试
+
+仓库自带 **27 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+
+```bash
+bash logs/regression/run-regression.sh      # 全量 27 项（Windows 用 Git Bash）
+node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
+```
+
+| 套件 | 覆盖 |
+| --- | --- |
+| `verify-runtime` / `verify-studio*` | 场景构建、3D/2D 同屏、Inspector、Prefab、材质、事件脚本 |
+| `verify-animation` / `verify-effects` / `verify-render` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位） |
+| `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
+| `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
+| `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
+
+当前状态：**27/27 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）。
+
+## 路线图与未完成项
+
+| 阶段 | 内容 | 状态 |
+| --- | --- | --- |
+| 能力轨 | 接入 → 模型格式 → 数据治理 → 分析 → 仿真 | ✅ 已闭环 |
+| 视觉轨 ① | 动画 v2 | ✅ 已完成 |
+| 视觉轨 ② | 粒子增强 | ✅ 已完成 |
+| 视觉轨 ③ | 光照 / 阴影 / 渲染质量 | ✅ 已完成 |
+| **视觉轨 ④** | **自定义 shader（NodeMaterial / 片段着色器）** | 🚧 **未开始**：计划材质侧内联片段 + uniform 绑定 + 着色器编辑页签 |
+| **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **未开始**：计划复用 Web 产物与 `runtime-config` 约定 |
+| **生态整合** | **CESIUM-TREASURE-BOX（Cesium酱の百宝箱）融入** | 📄 **方案已出、待决策**：[`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) |
+| P3-M2 | LogicFlow 可视化逻辑编排 | 🚧 未开始 |
+| 长期 | 孪生体属性回写 TB、告警中心联动、SeaweedFS 资源库、Keycloak SSO、FMPy 仿真接入 | 🚧 未开始 |
+
+**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ④ 自定义 shader」入手（方案边界清晰、与既有材质库衔接紧密）。
+
+## 集成与致谢
+
+本项目**站在巨人的肩膀上**，以下开源项目被直接或间接使用：
+
+| 项目 | 用途 | 许可 |
+| --- | --- | --- |
+| [ThingsBoard](https://thingsboard.io/) CE 3.9.1 | IoT 平台底座：遥测、规则引擎、仪表盘、资产关系、多租户 | Apache-2.0 |
+| [ThingsBoard IoT Gateway](https://thingsboard.io/docs/iot-gateway/) 3.7.2 | Modbus / OPC UA 协议转换（容器 `dt-tb-gateway`） | Apache-2.0 |
+| [Babylon.js](https://www.babylonjs.com/) 9.39.0 | 3D 引擎：PBR、ShadowGenerator、GlowLayer、DefaultRenderingPipeline、NodeMaterial、glTF/OBJ/STL/FBX loader | Apache-2.0 |
+| [Vue](https://vuejs.org/) 3.5 | Studio 前端框架 | MIT |
+| [Vite](https://vite.dev/) | Studio / Runtime 构建与开发服务器 | MIT |
+| [Monaco Editor](https://microsoft.github.io/monaco-editor/) | 场景 JSON / 脚本 / 规则代码模式 | MIT |
+| [Apache ECharts](https://echarts.apache.org/) 5.6 | 2D 大屏图表组件 | Apache-2.0 |
+| [Ajv](https://ajv.js.org/) 8 | JSON Schema 场景校验（客户端 + 服务端同源） | MIT |
+| [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) | MCP Server 实现 | MIT |
+| [mqtt.js](https://github.com/mqttjs/MQTT.js) 5 | 设备遥测模拟与接入 | MIT |
+| [jsmodbus](https://github.com/ctmodbus/jsmodbus) | Modbus TCP 从站模拟 | MIT |
+| [node-opcua](https://github.com/node-opcua/node-opcua) | OPC UA 服务端模拟 | MIT |
+| [occt-import-js](https://github.com/kovacsv/occt-import-js) | OpenCASCADE WASM，CAD（STEP/IGES）离线转 GLB（仅 CLI 使用，不进运行时 bundle） | LGPL-2.1 |
+| [Moveable](https://github.com/daybrush/moveable) / [Selecto](https://github.com/daybrush/selecto) | 2D 自由画布交互 | MIT / Apache-2.0 |
+
+模型格式样例（CAD 原始文件）来自 `occt-import-js` 自带的公开测试模型，出处记录在
+[`samples/m2/SOURCES.md`](samples/m2/SOURCES.md)；其余示例模型均为本项目**程序化生成**，无第三方版权。
+
+> 本项目源码采用 Apache-2.0；引入的第三方组件保留各自许可，`occt-import-js`（LGPL-2.1）仅以独立进程调用方式使用。
+
+## 安全与隐私
+
+- 所有服务**仅监听本机**（127.0.0.1 / localhost），未对局域网开放；请勿在公网暴露 8080 / 1883；
+- 仓库**不含任何真实凭据**：密码、令牌、API Key 全部落在被忽略的运行期目录（见「配置」章节）；
+- `data/auth/`（用户库与 MCP 服务密钥）、`logs/`（密码文件、浏览器 profile）、`data/ai/config.json`（AI Key）请勿提交或外发；
+- 仿真与治理只写本地 `data/`，分析层只读 `gov_*` 与原始遥测，不修改治理数据；
+- AI 请求只发往你配置的模型服务商，调用前请确认数据合规与费用。
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/development-log.md`](docs/development-log.md) | 完整开发日志：每个里程碑的实现细节、字段表、验证记录、故障排查 |
+| [`docs/editor-fields.md`](docs/editor-fields.md) | 编辑器面板字段清单（逐控件、逐字段） |
+| [`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) | CESIUM-TREASURE-BOX 融入方案（待决策） |
+| [`docs/environment-check.md`](docs/environment-check.md) | 环境检查记录与镜像源说明 |
+| [`README-mcp.md`](README-mcp.md) | MCP Server 工具、资源、鉴权与审计说明 |
+
+## 贡献
+
+1. Fork 本仓库并从 `main` 切分支；
+2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 27 项全绿；
+4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
+5. 认领路线图中的条目请先开 Issue 讨论方案。
+
+## 许可证
+
+本项目源码以 **Apache License 2.0** 发布，详见 [`LICENSE`](LICENSE)。
+ThingsBoard CE、Babylon.js 等第三方组件遵循各自许可协议。
+
+## 致谢
+
+感谢 [ThingsBoard](https://thingsboard.io/) 社区与 [Babylon.js](https://www.babylonjs.com/) 团队提供了如此优秀的基础设施，
+使一套零 license 成本、可二开的数字孪生平台成为可能。
+
+<div align="center">
+  <sub>Made with ❤ by the OpenDigitalTwinStudio contributors</sub>
+</div>

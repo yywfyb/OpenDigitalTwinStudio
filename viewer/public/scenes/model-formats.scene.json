@@ -1,0 +1,130 @@
+{
+  "version": 2.0,
+  "id": "model-formats-demo",
+  "title": "M2 模型格式扩展演示（OBJ / STL / FBX / 点云 / CAD→GLB）",
+  "description": "schema v2.0：同屏展示 glTF、OBJ、STL、FBX 网格与 PLY/PCD/LAS 点云（LAS 用 maxPoints=5000 演示 stride 抽样），以及 STEP/IGES 离线转换得到的 GLB。全部样例由 scripts/gen-m2-samples.mjs 生成或转换，来源见 samples/m2/SOURCES.md。",
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.004,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [0.2, 1, 0.1],
+      "intensity": 0.85,
+      "diffuse": "#cfe0ff",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [0.35, -1, 0.25],
+      "intensity": 0.65,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [0, 9, -8],
+      "intensity": 0.4,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": false,
+      "intensity": 0.4
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.98,
+    "radius": 32,
+    "target": [-2, 1.6, -1],
+    "lowerRadiusLimit": 6,
+    "upperRadiusLimit": 90,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.3
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": { "width": 60, "height": 40 },
+      "material": { "baseColor": "#0d121c", "specularColor": "#000000" }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": { "position": [0, 0.02, 0] },
+      "params": { "width": 56, "depth": 36, "step": 2, "color": "#1a425c", "alpha": 0.5 }
+    },
+    {
+      "id": "duck01",
+      "name": "橡皮鸭（glTF，回归对照）",
+      "kind": "gltf",
+      "transform": { "position": [-17, 0, 4] },
+      "gltf": { "url": "/models/duck.glb", "unitScale": 1 }
+    },
+    {
+      "id": "valve01",
+      "name": "手轮闸阀（OBJ）",
+      "kind": "obj",
+      "transform": { "position": [-12.5, 0, 4] },
+      "obj": { "url": "/models/m2-valve.obj", "unitScale": 1 }
+    },
+    {
+      "id": "impeller01",
+      "name": "离心叶轮（STL 二进制）",
+      "kind": "stl",
+      "transform": { "position": [-9, 0, 4] },
+      "stl": { "url": "/models/m2-impeller.stl", "unitScale": 1 }
+    },
+    {
+      "id": "cabinet01",
+      "name": "控制柜（FBX 7.4 ASCII）",
+      "kind": "fbx",
+      "transform": { "position": [-5.5, 0, 4] },
+      "fbx": { "url": "/models/m2-cabinet.fbx", "unitScale": 1 }
+    },
+    {
+      "id": "cadstep01",
+      "name": "CAD 立方体（STEP → GLB，1.8m）",
+      "kind": "gltf",
+      "transform": { "position": [-1.5, 0, 4] },
+      "gltf": { "url": "/models/m2-cad-step.glb", "unitScale": 1 }
+    },
+    {
+      "id": "cadiges01",
+      "name": "CAD 立方体（IGES → GLB，1.6m）",
+      "kind": "gltf",
+      "transform": { "position": [2, 0, 4] },
+      "gltf": { "url": "/models/m2-cad-iges.glb", "unitScale": 1 }
+    },
+    {
+      "id": "tank01",
+      "name": "储罐扫描点云（PLY ASCII · 18000 点）",
+      "kind": "pointcloud",
+      "transform": { "position": [-11, 0, -5] },
+      "pointcloud": { "url": "/models/m2-scan.ply", "pointSize": 2.5 }
+    },
+    {
+      "id": "coil01",
+      "name": "盘管扫描点云（PCD binary · 12000 点）",
+      "kind": "pointcloud",
+      "transform": { "position": [-7, 0, -5] },
+      "pointcloud": { "url": "/models/m2-scan.pcd", "pointSize": 2.5 }
+    },
+    {
+      "id": "site01",
+      "name": "场地扫描点云（LAS 1.2 · 14000→抽样 5000 上限）",
+      "kind": "pointcloud",
+      "transform": { "position": [5, 0, -4] },
+      "pointcloud": { "url": "/models/m2-scan.las", "pointSize": 2.5, "maxPoints": 5000 }
+    }
+  ],
+  "bindings": { "rules": [], "batchRules": [] }
+}

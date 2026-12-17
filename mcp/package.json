@@ -1,0 +1,24 @@
+{
+  "name": "digital-twin-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenDigitalTwinStudio 数字孪生平台 MCP Server（stdio）：把场景、孪生体、遥测、AI 与运行状态暴露给外部 Agent",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "dt-mcp": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "verify": "node scripts/verify-mcp.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "digital-twin"
+  ],
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  }
+}

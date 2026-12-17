@@ -1,0 +1,15 @@
+{
+  "name": "dt-plc-sim",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Modbus TCP / OPC UA 模拟设备（M1 接入扩展链路级验证，开源库薄壳）",
+  "scripts": {
+    "modbus": "node modbus-sim.mjs",
+    "opcua": "node opcua-sim.mjs"
+  },
+  "dependencies": {
+    "jsmodbus": "^5.0.0",
+    "node-opcua": "2.193.0"
+  }
+}

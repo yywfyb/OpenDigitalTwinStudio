@@ -1,0 +1,37 @@
+{
+  "name": "digital-twin-mvp",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "studio": "npm --prefix studio run studio",
+    "studio:install": "npm --prefix studio install",
+    "validate:scene": "npm --prefix viewer run validate:scene",
+    "mcp": "npm --prefix mcp start",
+    "mcp:install": "npm --prefix mcp install",
+    "verify:mcp": "node mcp/scripts/verify-mcp.mjs",
+    "verify:auth": "node tools/verify/verify-auth.mjs",
+    "verify:gateway": "node tools/verify/verify-gateway.mjs",
+    "verify:models": "node tools/verify/verify-model-formats.mjs",
+    "verify:governance": "node tools/verify/verify-governance.mjs",
+    "governance:provision": "node scripts/provision-governance.mjs",
+    "governance:run": "node tools/governance-worker.mjs",
+    "governance:once": "node tools/governance-worker.mjs --once",
+    "verify:analysis": "node tools/verify/verify-analysis.mjs",
+    "analysis:provision": "node scripts/provision-analysis.mjs",
+    "analysis:run": "node tools/analysis-worker.mjs",
+    "analysis:once": "node tools/analysis-worker.mjs --once",
+    "verify:simulation": "node tools/verify/verify-simulation.mjs",
+    "simulation:provision": "node scripts/provision-simulation.mjs",
+    "samples:m2": "node scripts/gen-m2-samples.mjs",
+    "convert:cad": "node tools/convert-cad.mjs",
+    "auth:cli": "node studio/server/auth-cli.mjs",
+    "sim:modbus": "node simulator/plc/modbus-sim.mjs",
+    "sim:opcua": "node simulator/plc/opcua-sim.mjs",
+    "gateway:provision": "node scripts/provision-gateway.mjs",
+    "gateway:up": "docker compose -f deploy/gateway/docker-compose.yml up -d --build",
+    "gateway:down": "docker compose -f deploy/gateway/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "occt-import-js": "^0.0.23"
+  }
+}

@@ -1,0 +1,5324 @@
+{
+  "version": 1.6,
+  "id": "water-plant",
+  "title": "数字水厂 · 全流程孪生监控",
+  "description": "写实风格数字水厂：取水→絮凝→平流沉淀→V型过滤→消毒→清水池→送水泵房；设备由 Blender 按真实水厂尺度建模，遥测驱动泵旋转、温度色、告警闪烁与液位，配科技感 1920×1080 大屏。",
+  "metadata": {
+    "author": "qoder",
+    "source": "参考 B 站《UE5数字孪生水厂》(BV12RJazeEPM) 与 10 万 m³/d 净水厂典型设计尺寸（絮凝池 16.65×23.1×4.5 m、平流沉淀池宽 23.1 m、清水池 59.8×23.7×4.3 m、二级泵房 48×12.5 m）",
+    "models": "Blender 5.2 建模导出：wp-floc / wp-sed / wp-filter / wp-tank / wp-pump / wp-pumphouse / wp-building-* / wp-tree / wp-water / wp-sky"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5708,
+    "beta": 0.85,
+    "radius": 160,
+    "target": [
+      -8,
+      2,
+      0
+    ],
+    "lowerRadiusLimit": 14,
+    "upperRadiusLimit": 320,
+    "upperBetaLimit": 1.5,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#cfe3f5",
+    "fog": {
+      "mode": "none"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.72,
+      "diffuse": "#ffffff",
+      "groundColor": "#8fa5bb"
+    },
+    "directionalLight": {
+      "direction": [
+        0.45,
+        -1,
+        0.35
+      ],
+      "intensity": 0.78,
+      "diffuse": "#fff4dd"
+    },
+    "glow": {
+      "enabled": false,
+      "intensity": 0.2
+    },
+    "shadows": {
+      "enabled": true,
+      "mapSize": 2048,
+      "darkness": 0.5
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "postProcessing": {
+    "enabled": true,
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.35,
+      "threshold": 0.92,
+      "weight": 0.18,
+      "kernel": 48
+    },
+    "vignette": {
+      "enabled": false
+    },
+    "toneMapping": {
+      "enabled": true,
+      "type": "neutral",
+      "exposure": 1
+    }
+  },
+  "effects": [
+    {
+      "id": "fx-dosing-smoke",
+      "type": "steam",
+      "node": "dosingHouse",
+      "offset": [
+        0,
+        6.4,
+        0
+      ],
+      "intensity": 2,
+      "scale": 8
+    },
+    {
+      "id": "fx-power-smoke",
+      "type": "steam",
+      "node": "powerHouse",
+      "offset": [
+        2.5,
+        6.6,
+        -1
+      ],
+      "intensity": 1.5,
+      "scale": 6
+    },
+    {
+      "id": "fx-tank1-steam",
+      "type": "steam",
+      "node": "tank1",
+      "offset": [
+        0,
+        10.2,
+        0
+      ],
+      "intensity": 1,
+      "scale": 3
+    },
+    {
+      "id": "fx-tank2-steam",
+      "type": "steam",
+      "node": "tank2",
+      "offset": [
+        0,
+        10.2,
+        0
+      ],
+      "intensity": 0.9,
+      "scale": 3
+    },
+    {
+      "id": "fx-sed1-mist-a",
+      "type": "steam",
+      "node": "sed1",
+      "offset": [
+        -18,
+        2.4,
+        0
+      ],
+      "intensity": 0.6,
+      "scale": 3.2
+    },
+    {
+      "id": "fx-sed1-mist-b",
+      "type": "steam",
+      "node": "sed1",
+      "offset": [
+        0,
+        2.4,
+        0
+      ],
+      "intensity": 0.6,
+      "scale": 3.2
+    },
+    {
+      "id": "fx-sed1-mist-c",
+      "type": "steam",
+      "node": "sed1",
+      "offset": [
+        18,
+        2.4,
+        0
+      ],
+      "intensity": 0.6,
+      "scale": 3.2
+    },
+    {
+      "id": "fx-sed2-mist",
+      "type": "steam",
+      "node": "sed2",
+      "offset": [
+        0,
+        2.4,
+        0
+      ],
+      "intensity": 0.6,
+      "scale": 3.2
+    },
+    {
+      "id": "fx-filter-mist",
+      "type": "steam",
+      "node": "filter",
+      "offset": [
+        0,
+        3,
+        0
+      ],
+      "intensity": 0.5,
+      "scale": 3
+    }
+  ],
+  "materials": [
+    {
+      "id": "pave",
+      "name": "厂区铺装",
+      "type": "standard",
+      "params": {
+        "baseColor": "#c9ced2",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/concrete.png",
+        "uScale": 50,
+        "vScale": 38
+      }
+    },
+    {
+      "id": "asphaltH",
+      "name": "沥青路面（横向）",
+      "type": "standard",
+      "params": {
+        "baseColor": "#ffffff",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/asphalt.png",
+        "uScale": 44,
+        "vScale": 2
+      }
+    },
+    {
+      "id": "asphaltV",
+      "name": "沥青路面（纵向）",
+      "type": "standard",
+      "params": {
+        "baseColor": "#ffffff",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/asphalt.png",
+        "uScale": 2,
+        "vScale": 12
+      }
+    },
+    {
+      "id": "grassH",
+      "name": "草地（横向）",
+      "type": "standard",
+      "params": {
+        "baseColor": "#ffffff",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/grass.png",
+        "uScale": 46,
+        "vScale": 4
+      }
+    },
+    {
+      "id": "grassV",
+      "name": "草地（纵向）",
+      "type": "standard",
+      "params": {
+        "baseColor": "#ffffff",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/grass.png",
+        "uScale": 4,
+        "vScale": 24
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "厂区地面",
+      "kind": "ground",
+      "params": {
+        "width": 200,
+        "height": 150
+      },
+      "materialRef": "pave"
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 198,
+        "depth": 148,
+        "step": 8,
+        "color": "#8ea3b8",
+        "alpha": 0.1
+      }
+    },
+    {
+      "id": "roadFront",
+      "name": "厂前主干道",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -8,
+          0.04,
+          -46
+        ],
+        "scaling": [
+          176,
+          0.08,
+          7
+        ]
+      },
+      "materialRef": "asphaltH"
+    },
+    {
+      "id": "roadMid",
+      "name": "中部道路",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -8,
+          0.04,
+          -6
+        ],
+        "scaling": [
+          150,
+          0.08,
+          6
+        ]
+      },
+      "materialRef": "asphaltH"
+    },
+    {
+      "id": "roadBack",
+      "name": "后部道路",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -8,
+          0.04,
+          34
+        ],
+        "scaling": [
+          176,
+          0.08,
+          6
+        ]
+      },
+      "materialRef": "asphaltH"
+    },
+    {
+      "id": "roadLeft",
+      "name": "西侧道路",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -76,
+          0.04,
+          -6
+        ],
+        "scaling": [
+          6,
+          0.08,
+          46
+        ]
+      },
+      "materialRef": "asphaltV"
+    },
+    {
+      "id": "roadRight",
+      "name": "东侧道路",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          62,
+          0.04,
+          -6
+        ],
+        "scaling": [
+          6,
+          0.08,
+          46
+        ]
+      },
+      "materialRef": "asphaltV"
+    },
+    {
+      "id": "lawnFront",
+      "name": "前绿化带",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -8,
+          0.03,
+          -60
+        ],
+        "scaling": [
+          190,
+          0.06,
+          16
+        ]
+      },
+      "materialRef": "grassH"
+    },
+    {
+      "id": "lawnBack",
+      "name": "后绿化带",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -8,
+          0.03,
+          52
+        ],
+        "scaling": [
+          190,
+          0.06,
+          22
+        ]
+      },
+      "materialRef": "grassH"
+    },
+    {
+      "id": "lawnWest",
+      "name": "西绿化带",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -88,
+          0.03,
+          -6
+        ],
+        "scaling": [
+          16,
+          0.06,
+          100
+        ]
+      },
+      "materialRef": "grassV"
+    },
+    {
+      "id": "lawnEast",
+      "name": "东绿化带",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          76,
+          0.03,
+          -6
+        ],
+        "scaling": [
+          20,
+          0.06,
+          100
+        ]
+      },
+      "materialRef": "grassV"
+    },
+    {
+      "id": "intakeHouse",
+      "name": "取水泵房",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-building-power.glb"
+      },
+      "transform": {
+        "position": [
+          -68,
+          0,
+          -28
+        ],
+        "scaling": [
+          0.9,
+          0.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "intakePump",
+      "name": "取水提升泵",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-pump.glb"
+      },
+      "transform": {
+        "position": [
+          -55,
+          0,
+          -28
+        ]
+      },
+      "entityRef": "WP-Inlet"
+    },
+    {
+      "id": "pipeIntake",
+      "name": "取水管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.42,
+        "points": [
+          [
+            -62,
+            1.45,
+            -28
+          ],
+          [
+            -58.4,
+            1.45,
+            -28
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#2e9e6b",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pipeRaw",
+      "name": "原水管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.42,
+        "points": [
+          [
+            -56.4,
+            1.45,
+            -24.8
+          ],
+          [
+            -56.4,
+            1.45,
+            -20
+          ],
+          [
+            -50,
+            1.45,
+            -20
+          ],
+          [
+            -50,
+            1.9,
+            -24
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#2e9e6b",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "flocA",
+      "name": "1# 絮凝池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-floc.glb"
+      },
+      "transform": {
+        "position": [
+          -40,
+          0,
+          -28
+        ]
+      },
+      "entityRef": "WP-Floc"
+    },
+    {
+      "id": "flocAWater",
+      "name": "1# 絮凝池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          -40,
+          1,
+          -28
+        ],
+        "scaling": [
+          15.2,
+          1.6,
+          9.2
+        ]
+      },
+      "material": {
+        "baseColor": "#3f8fa3",
+        "emissiveColor": "#0c2f3a",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "flocB",
+      "name": "2# 絮凝池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-floc.glb"
+      },
+      "transform": {
+        "position": [
+          -22,
+          0,
+          -28
+        ]
+      }
+    },
+    {
+      "id": "flocBWater",
+      "name": "2# 絮凝池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          -22,
+          1,
+          -28
+        ],
+        "scaling": [
+          15.2,
+          1.6,
+          9.2
+        ]
+      },
+      "material": {
+        "baseColor": "#3f8fa3",
+        "emissiveColor": "#0c2f3a",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "pipeFlocAB",
+      "name": "絮凝池连通管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            -32,
+            1.6,
+            -28
+          ],
+          [
+            -30,
+            1.6,
+            -28
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#1b6fb5",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pipeFlocSed1",
+      "name": "絮凝→沉淀 1",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.42,
+        "points": [
+          [
+            -14,
+            1.6,
+            -28
+          ],
+          [
+            -10,
+            1.6,
+            -28
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#1b6fb5",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pipeFlocSed2",
+      "name": "絮凝→沉淀 2",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.42,
+        "points": [
+          [
+            -14,
+            1.6,
+            -24
+          ],
+          [
+            -12,
+            1.6,
+            -20
+          ],
+          [
+            -10,
+            1.6,
+            -14
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#1b6fb5",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "sed1",
+      "name": "1# 平流沉淀池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-sed.glb"
+      },
+      "transform": {
+        "position": [
+          20,
+          0,
+          -28
+        ]
+      },
+      "entityRef": "WP-Sediment"
+    },
+    {
+      "id": "sed1Water",
+      "name": "1# 沉淀池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          20,
+          0.8999999999999999,
+          -28
+        ],
+        "scaling": [
+          59.1,
+          1.6,
+          11.1
+        ]
+      },
+      "material": {
+        "baseColor": "#3a86a8",
+        "emissiveColor": "#0b2c3d",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "sed2",
+      "name": "2# 平流沉淀池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-sed.glb"
+      },
+      "transform": {
+        "position": [
+          20,
+          0,
+          -14
+        ]
+      }
+    },
+    {
+      "id": "sed2Water",
+      "name": "2# 沉淀池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          20,
+          0.8999999999999999,
+          -14
+        ],
+        "scaling": [
+          59.1,
+          1.6,
+          11.1
+        ]
+      },
+      "material": {
+        "baseColor": "#3a86a8",
+        "emissiveColor": "#0b2c3d",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "pipeSedFilter",
+      "name": "沉淀→滤池",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.45,
+        "points": [
+          [
+            50,
+            1,
+            -28
+          ],
+          [
+            56,
+            1,
+            -28
+          ],
+          [
+            56,
+            4.4,
+            -6
+          ],
+          [
+            -27,
+            4.4,
+            -6
+          ],
+          [
+            -27,
+            4.4,
+            2
+          ],
+          [
+            -27,
+            1,
+            10
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#1b6fb5",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pipeSed2Join",
+      "name": "沉淀 2 出水",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.45,
+        "points": [
+          [
+            50,
+            1,
+            -14
+          ],
+          [
+            56,
+            1,
+            -14
+          ],
+          [
+            56,
+            1,
+            -28
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#1b6fb5",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "filter",
+      "name": "V 型滤池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-filter.glb"
+      },
+      "transform": {
+        "position": [
+          -42,
+          0,
+          16
+        ]
+      },
+      "entityRef": "WP-Filter"
+    },
+    {
+      "id": "filterWater",
+      "name": "滤池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          -42,
+          1.0999999999999999,
+          16
+        ],
+        "scaling": [
+          29.2,
+          1.6,
+          11.2
+        ]
+      },
+      "material": {
+        "baseColor": "#3b93b8",
+        "emissiveColor": "#0c3142",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "pipeFilterContact",
+      "name": "滤池→接触池",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            -27,
+            1.3,
+            16
+          ],
+          [
+            -22,
+            1.3,
+            16
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#0f8fa8",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "contact",
+      "name": "消毒接触池",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-floc.glb"
+      },
+      "transform": {
+        "position": [
+          -16,
+          0,
+          16
+        ],
+        "scaling": [
+          0.75,
+          0.9,
+          0.8
+        ]
+      },
+      "entityRef": "WP-Disinfect"
+    },
+    {
+      "id": "contactWater",
+      "name": "接触池水体",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-water.glb"
+      },
+      "transform": {
+        "position": [
+          -16,
+          0.8,
+          16
+        ],
+        "scaling": [
+          11.2,
+          1.6,
+          7.2
+        ]
+      },
+      "material": {
+        "baseColor": "#3d9cc0",
+        "emissiveColor": "#0c3244",
+        "specularColor": "#9fd8ee",
+        "alpha": 0.94
+      }
+    },
+    {
+      "id": "pipeContactTank",
+      "name": "接触池→清水池",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            -10,
+            1.3,
+            16
+          ],
+          [
+            -2,
+            1.3,
+            16
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#0f8fa8",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "tank1",
+      "name": "1# 清水罐",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tank.glb"
+      },
+      "transform": {
+        "position": [
+          4,
+          0,
+          16
+        ]
+      },
+      "entityRef": "WP-ClearTank"
+    },
+    {
+      "id": "tank2",
+      "name": "2# 清水罐",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tank.glb"
+      },
+      "transform": {
+        "position": [
+          20,
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "id": "pipeTank12",
+      "name": "清水罐连通管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            10,
+            1.2,
+            16
+          ],
+          [
+            14,
+            1.2,
+            16
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pipeTankPump",
+      "name": "清水池→泵房",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.45,
+        "points": [
+          [
+            26,
+            1.2,
+            16
+          ],
+          [
+            27.5,
+            4.4,
+            16
+          ],
+          [
+            30,
+            4.4,
+            16
+          ],
+          [
+            30,
+            4.4,
+            19.6
+          ],
+          [
+            36,
+            4.4,
+            19.6
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "suctionHeader",
+      "name": "泵房吸入母管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.45,
+        "points": [
+          [
+            36,
+            1.45,
+            19.6
+          ],
+          [
+            58,
+            1.45,
+            19.6
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "dischargeHeader",
+      "name": "泵房排出母管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.42,
+        "points": [
+          [
+            36,
+            1.45,
+            12.4
+          ],
+          [
+            58,
+            1.45,
+            12.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpHouse",
+      "name": "送水泵房",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-pumphouse.glb"
+      },
+      "transform": {
+        "position": [
+          47,
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "id": "pump1",
+      "name": "1# 送水泵",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-pump.glb"
+      },
+      "transform": {
+        "position": [
+          40,
+          0,
+          16
+        ]
+      },
+      "entityRef": "WP-Pump-1"
+    },
+    {
+      "id": "pump2",
+      "name": "2# 送水泵",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-pump.glb"
+      },
+      "transform": {
+        "position": [
+          47,
+          0,
+          16
+        ]
+      },
+      "entityRef": "WP-Pump-2"
+    },
+    {
+      "id": "pump3",
+      "name": "3# 送水泵",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-pump.glb"
+      },
+      "transform": {
+        "position": [
+          54,
+          0,
+          16
+        ]
+      },
+      "entityRef": "WP-Pump-3"
+    },
+    {
+      "id": "pumpSuction1",
+      "name": "1#泵吸入管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            38.6,
+            1.45,
+            19.2
+          ],
+          [
+            38.6,
+            1.45,
+            19.6
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpDischarge1",
+      "name": "1#泵排出管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.36,
+        "points": [
+          [
+            38.6,
+            1.45,
+            12.8
+          ],
+          [
+            38.6,
+            1.45,
+            12.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpSuction2",
+      "name": "2#泵吸入管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            45.6,
+            1.45,
+            19.2
+          ],
+          [
+            45.6,
+            1.45,
+            19.6
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpDischarge2",
+      "name": "2#泵排出管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.36,
+        "points": [
+          [
+            45.6,
+            1.45,
+            12.8
+          ],
+          [
+            45.6,
+            1.45,
+            12.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpSuction3",
+      "name": "3#泵吸入管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.4,
+        "points": [
+          [
+            52.6,
+            1.45,
+            19.2
+          ],
+          [
+            52.6,
+            1.45,
+            19.6
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "pumpDischarge3",
+      "name": "3#泵排出管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.36,
+        "points": [
+          [
+            52.6,
+            1.45,
+            12.8
+          ],
+          [
+            52.6,
+            1.45,
+            12.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "outPipe",
+      "name": "城市供水干管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.5,
+        "points": [
+          [
+            58,
+            1.45,
+            12.4
+          ],
+          [
+            60,
+            4.4,
+            12.4
+          ],
+          [
+            78,
+            4.4,
+            12.4
+          ],
+          [
+            92,
+            4.4,
+            12.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#155a9e",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "controlBuilding",
+      "name": "中控楼",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-building-control.glb"
+      },
+      "transform": {
+        "position": [
+          -30,
+          0,
+          46
+        ]
+      }
+    },
+    {
+      "id": "labBuilding",
+      "name": "化验楼",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-building-lab.glb"
+      },
+      "transform": {
+        "position": [
+          -4,
+          0,
+          46
+        ]
+      }
+    },
+    {
+      "id": "powerHouse",
+      "name": "配电室",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-building-power.glb"
+      },
+      "transform": {
+        "position": [
+          18,
+          0,
+          46
+        ]
+      }
+    },
+    {
+      "id": "dosingHouse",
+      "name": "加药间",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-building-power.glb"
+      },
+      "transform": {
+        "position": [
+          -56,
+          0,
+          46
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "dosingPipe",
+      "name": "加药管",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.12,
+        "points": [
+          [
+            -56,
+            2.2,
+            41
+          ],
+          [
+            -56,
+            4.4,
+            30
+          ],
+          [
+            -52,
+            4.4,
+            2
+          ],
+          [
+            -46,
+            4.4,
+            -18
+          ],
+          [
+            -44,
+            2.6,
+            -23.4
+          ]
+        ],
+        "flow": {
+          "speed": 0.7
+        }
+      },
+      "material": {
+        "baseColor": "#ef7d1a",
+        "specularColor": "#5b6b7c"
+      }
+    },
+    {
+      "id": "treeF1",
+      "name": "行道树 1",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -70,
+          0,
+          -52
+        ],
+        "scaling": [
+          0.9,
+          0.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "treeF2",
+      "name": "行道树 2",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -58,
+          0,
+          -52
+        ],
+        "scaling": [
+          1,
+          1.0699999999999998,
+          1
+        ]
+      }
+    },
+    {
+      "id": "treeF3",
+      "name": "行道树 3",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -46,
+          0,
+          -52
+        ],
+        "scaling": [
+          1.1,
+          0.95,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeF4",
+      "name": "行道树 4",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -34,
+          0,
+          -52
+        ],
+        "scaling": [
+          0.9,
+          1.0699999999999998,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "treeF5",
+      "name": "行道树 5",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -22,
+          0,
+          -52
+        ],
+        "scaling": [
+          1,
+          0.95,
+          1
+        ]
+      }
+    },
+    {
+      "id": "treeF6",
+      "name": "行道树 6",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -10,
+          0,
+          -52
+        ],
+        "scaling": [
+          1.1,
+          1.0699999999999998,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeF7",
+      "name": "行道树 7",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          2,
+          0,
+          -52
+        ],
+        "scaling": [
+          0.9,
+          0.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "treeF8",
+      "name": "行道树 8",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          14,
+          0,
+          -52
+        ],
+        "scaling": [
+          1,
+          1.0699999999999998,
+          1
+        ]
+      }
+    },
+    {
+      "id": "treeF9",
+      "name": "行道树 9",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          26,
+          0,
+          -52
+        ],
+        "scaling": [
+          1.1,
+          0.95,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeF10",
+      "name": "行道树 10",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          38,
+          0,
+          -52
+        ],
+        "scaling": [
+          0.9,
+          1.0699999999999998,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "treeF11",
+      "name": "行道树 11",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          50,
+          0,
+          -52
+        ],
+        "scaling": [
+          1,
+          0.95,
+          1
+        ]
+      }
+    },
+    {
+      "id": "treeB1",
+      "name": "后院树 1",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -66,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeB2",
+      "name": "后院树 2",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -44,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeB3",
+      "name": "后院树 3",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -20,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeB4",
+      "name": "后院树 4",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          6,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeB5",
+      "name": "后院树 5",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          30,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeB6",
+      "name": "后院树 6",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          52,
+          0,
+          60
+        ],
+        "scaling": [
+          1.1,
+          1.2,
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "treeM1",
+      "name": "中部树 1",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -30,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "treeM2",
+      "name": "中部树 2",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -16,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "treeM3",
+      "name": "中部树 3",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          -2,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "treeM4",
+      "name": "中部树 4",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          12,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "treeM5",
+      "name": "中部树 5",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          28,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "treeM6",
+      "name": "中部树 6",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-tree.glb"
+      },
+      "transform": {
+        "position": [
+          44,
+          0,
+          32
+        ],
+        "scaling": [
+          0.85,
+          0.9,
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "sky",
+      "name": "天空",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-sky.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "guard1-path",
+      "name": "厂区巡逻路线",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.16,
+        "points": [
+          [
+            -80,
+            0.14,
+            -40
+          ],
+          [
+            66,
+            0.14,
+            -40
+          ],
+          [
+            66,
+            0.14,
+            28
+          ],
+          [
+            -80,
+            0.14,
+            28
+          ],
+          [
+            -80,
+            0.14,
+            -40
+          ]
+        ]
+      },
+      "material": {
+        "baseColor": "#f6b100",
+        "emissiveColor": "#3a2a00",
+        "specularColor": "#000000",
+        "alpha": 0.8
+      }
+    },
+    {
+      "id": "guard2-path",
+      "name": "中部巡逻路线",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.16,
+        "points": [
+          [
+            -64,
+            0.14,
+            -7.2
+          ],
+          [
+            54,
+            0.14,
+            -7.2
+          ],
+          [
+            54,
+            0.14,
+            -3.8
+          ],
+          [
+            -64,
+            0.14,
+            -3.8
+          ],
+          [
+            -64,
+            0.14,
+            -7.2
+          ]
+        ]
+      },
+      "material": {
+        "baseColor": "#f6b100",
+        "emissiveColor": "#3a2a00",
+        "specularColor": "#000000",
+        "alpha": 0.8
+      }
+    },
+    {
+      "id": "guard3-path",
+      "name": "泵房巡逻路线",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.16,
+        "points": [
+          [
+            28,
+            0.14,
+            6
+          ],
+          [
+            62,
+            0.14,
+            6
+          ],
+          [
+            62,
+            0.14,
+            25
+          ],
+          [
+            28,
+            0.14,
+            25
+          ],
+          [
+            28,
+            0.14,
+            6
+          ]
+        ]
+      },
+      "material": {
+        "baseColor": "#f6b100",
+        "emissiveColor": "#3a2a00",
+        "specularColor": "#000000",
+        "alpha": 0.8
+      }
+    },
+    {
+      "id": "guard1",
+      "name": "厂区巡逻",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-person.glb"
+      },
+      "transform": {
+        "position": [
+          -80,
+          0,
+          -40
+        ],
+        "scaling": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "guard2",
+      "name": "中部巡逻",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-person.glb"
+      },
+      "transform": {
+        "position": [
+          -64,
+          0,
+          -7.2
+        ],
+        "scaling": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "guard3",
+      "name": "泵房巡逻",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-person.glb"
+      },
+      "transform": {
+        "position": [
+          28,
+          0,
+          6
+        ],
+        "scaling": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "walk1-1",
+      "name": "外环步道 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -7,
+          0.07,
+          -40
+        ],
+        "scaling": [
+          148,
+          0.14,
+          2
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk1-2",
+      "name": "外环步道 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          66,
+          0.07,
+          -6
+        ],
+        "scaling": [
+          2,
+          0.14,
+          70
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk1-3",
+      "name": "外环步道 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -7,
+          0.07,
+          28
+        ],
+        "scaling": [
+          148,
+          0.14,
+          2
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk1-4",
+      "name": "外环步道 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -80,
+          0.07,
+          -6
+        ],
+        "scaling": [
+          2,
+          0.14,
+          70
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk2-1",
+      "name": "中部步道 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -5,
+          0.07,
+          -7.2
+        ],
+        "scaling": [
+          119.6,
+          0.14,
+          1.6
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk2-2",
+      "name": "中部步道 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          54,
+          0.07,
+          -5.5
+        ],
+        "scaling": [
+          1.6,
+          0.14,
+          5
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk2-3",
+      "name": "中部步道 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -5,
+          0.07,
+          -3.8
+        ],
+        "scaling": [
+          119.6,
+          0.14,
+          1.6
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk2-4",
+      "name": "中部步道 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -64,
+          0.07,
+          -5.5
+        ],
+        "scaling": [
+          1.6,
+          0.14,
+          5
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk3-1",
+      "name": "泵房步道 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          45,
+          0.07,
+          6
+        ],
+        "scaling": [
+          35.8,
+          0.14,
+          1.8
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk3-2",
+      "name": "泵房步道 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          62,
+          0.07,
+          15.5
+        ],
+        "scaling": [
+          1.8,
+          0.14,
+          20.8
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk3-3",
+      "name": "泵房步道 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          45,
+          0.07,
+          25
+        ],
+        "scaling": [
+          35.8,
+          0.14,
+          1.8
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "walk3-4",
+      "name": "泵房步道 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          28,
+          0.07,
+          15.5
+        ],
+        "scaling": [
+          1.8,
+          0.14,
+          20.8
+        ]
+      },
+      "material": {
+        "baseColor": "#dde2e8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-1",
+      "name": "斑马线 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -78.375,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-2",
+      "name": "斑马线 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -77.425,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-3",
+      "name": "斑马线 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -76.475,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-4",
+      "name": "斑马线 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -75.525,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-5",
+      "name": "斑马线 5",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -74.575,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra1-6",
+      "name": "斑马线 6",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -73.625,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-1",
+      "name": "斑马线 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          59.625,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-2",
+      "name": "斑马线 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          60.575,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-3",
+      "name": "斑马线 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          61.525,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-4",
+      "name": "斑马线 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          62.475,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-5",
+      "name": "斑马线 5",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          63.425,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra2-6",
+      "name": "斑马线 6",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          64.375,
+          0.075,
+          -40
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-1",
+      "name": "斑马线 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -78.375,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-2",
+      "name": "斑马线 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -77.425,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-3",
+      "name": "斑马线 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -76.475,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-4",
+      "name": "斑马线 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -75.525,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-5",
+      "name": "斑马线 5",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -74.575,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra3-6",
+      "name": "斑马线 6",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -73.625,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-1",
+      "name": "斑马线 1",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          59.625,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-2",
+      "name": "斑马线 2",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          60.575,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-3",
+      "name": "斑马线 3",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          61.525,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-4",
+      "name": "斑马线 4",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          62.475,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-5",
+      "name": "斑马线 5",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          63.425,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "zebra4-6",
+      "name": "斑马线 6",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          64.375,
+          0.075,
+          28
+        ],
+        "scaling": [
+          0.5,
+          0.02,
+          3.2
+        ]
+      },
+      "material": {
+        "baseColor": "#f4f6f8",
+        "specularColor": "#000000"
+      }
+    }
+  ],
+  "animations": [
+    {
+      "id": "guard1-route",
+      "name": "厂区巡逻 · 巡逻路线",
+      "duration": 194.55,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard1-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "guard1",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -80,
+                0,
+                -40
+              ]
+            },
+            {
+              "t": 66.36,
+              "v": [
+                66,
+                0,
+                -40
+              ]
+            },
+            {
+              "t": 97.27,
+              "v": [
+                66,
+                0,
+                28
+              ]
+            },
+            {
+              "t": 163.64,
+              "v": [
+                -80,
+                0,
+                28
+              ]
+            },
+            {
+              "t": 194.55,
+              "v": [
+                -80,
+                0,
+                -40
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 66.36,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 97.27,
+              "v": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 163.64,
+              "v": [
+                0,
+                3.141592653589793,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 194.55,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard1-walk",
+      "name": "厂区巡逻 · 行走",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard1-legL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.legL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-legR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.legR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-armL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.armL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-armR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.armR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard2-route",
+      "name": "中部巡逻 · 巡逻路线",
+      "duration": 134.89,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard2-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "guard2",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -64,
+                0,
+                -7.2
+              ]
+            },
+            {
+              "t": 65.56,
+              "v": [
+                54,
+                0,
+                -7.2
+              ]
+            },
+            {
+              "t": 67.44,
+              "v": [
+                54,
+                0,
+                -3.8
+              ]
+            },
+            {
+              "t": 133,
+              "v": [
+                -64,
+                0,
+                -3.8
+              ]
+            },
+            {
+              "t": 134.89,
+              "v": [
+                -64,
+                0,
+                -7.2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 65.56,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 67.44,
+              "v": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 133,
+              "v": [
+                0,
+                3.141592653589793,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 134.89,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard2-walk",
+      "name": "中部巡逻 · 行走",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard2-legL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.legL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-legR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.legR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-armL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.armL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-armR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.armR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard3-route",
+      "name": "泵房巡逻 · 巡逻路线",
+      "duration": 66.25,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard3-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "guard3",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                28,
+                0,
+                6
+              ]
+            },
+            {
+              "t": 21.25,
+              "v": [
+                62,
+                0,
+                6
+              ]
+            },
+            {
+              "t": 33.13,
+              "v": [
+                62,
+                0,
+                25
+              ]
+            },
+            {
+              "t": 54.38,
+              "v": [
+                28,
+                0,
+                25
+              ]
+            },
+            {
+              "t": 66.25,
+              "v": [
+                28,
+                0,
+                6
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard3-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard3",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 21.25,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 33.13,
+              "v": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 54.38,
+              "v": [
+                0,
+                3.141592653589793,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 66.25,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard3-walk",
+      "name": "泵房巡逻 · 行走",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard3-legL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard3.legL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard3-legR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard3.legR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard3-armL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard3.armL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard3-armR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard3.armR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "cleartank-level",
+        "source": {
+          "entity": "WP-ClearTank",
+          "key": "level"
+        },
+        "target": {
+          "node": "tank1.liquid"
+        },
+        "type": "level",
+        "params": {
+          "height": 6,
+          "baseY": 1
+        }
+      },
+      {
+        "id": "pump-flow-out",
+        "source": {
+          "entity": "WP-Pump-1",
+          "key": "flow"
+        },
+        "target": {
+          "node": "outPipe",
+          "path": "metadata.flowSpeed"
+        },
+        "type": "property",
+        "params": {
+          "min": 600,
+          "max": 1400,
+          "from": 0.35,
+          "to": 1.8
+        }
+      },
+      {
+        "id": "pump-flow-suction",
+        "source": {
+          "entity": "WP-Pump-1",
+          "key": "flow"
+        },
+        "target": {
+          "node": "suctionHeader",
+          "path": "metadata.flowSpeed"
+        },
+        "type": "property",
+        "params": {
+          "min": 600,
+          "max": 1400,
+          "from": 0.35,
+          "to": 1.8
+        }
+      },
+      {
+        "id": "pump-flow-discharge",
+        "source": {
+          "entity": "WP-Pump-1",
+          "key": "flow"
+        },
+        "target": {
+          "node": "dischargeHeader",
+          "path": "metadata.flowSpeed"
+        },
+        "type": "property",
+        "params": {
+          "min": 600,
+          "max": 1400,
+          "from": 0.35,
+          "to": 1.8
+        }
+      },
+      {
+        "id": "pump-flow-tank",
+        "source": {
+          "entity": "WP-Pump-1",
+          "key": "flow"
+        },
+        "target": {
+          "node": "pipeTankPump",
+          "path": "metadata.flowSpeed"
+        },
+        "type": "property",
+        "params": {
+          "min": 600,
+          "max": 1400,
+          "from": 0.35,
+          "to": 1.8
+        }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "wp-pumps-spin",
+        "match": {
+          "entityPattern": "WP-Pump-*",
+          "key": "rpm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.flywheel"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.03,
+          "axis": "x"
+        }
+      },
+      {
+        "id": "wp-pumps-heat",
+        "match": {
+          "entityPattern": "WP-Pump-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.motor"
+        },
+        "type": "heat",
+        "params": {
+          "min": 40,
+          "max": 85,
+          "cold": "#1668b3",
+          "hot": "#ff5252"
+        }
+      },
+      {
+        "id": "wp-pumps-alarm",
+        "match": {
+          "entityPattern": "WP-Pump-*",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1744"
+        }
+      },
+      {
+        "id": "wp-inlet-alarm",
+        "match": {
+          "entityPattern": "WP-Inlet",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1744"
+        }
+      },
+      {
+        "id": "wp-cleartank-alarm",
+        "match": {
+          "entityPattern": "WP-ClearTank",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1744"
+        }
+      }
+    ]
+  },
+  "ui": {
+    "theme": {
+      "accent": "#4fd1ff",
+      "text": "#f3f3f5",
+      "titleColor": "#8c8c95",
+      "panelBackground": "rgba(8,20,44,.86)",
+      "panelBorder": "rgba(255,255,255,.08)",
+      "panelRadius": 2,
+      "tech": false,
+      "chart": {
+        "axis": "#8c8c95",
+        "split": "rgba(255,255,255,.08)",
+        "legend": "#c4c4ca",
+        "tooltipBg": "#141417",
+        "tooltipBorder": "rgba(255,255,255,.16)"
+      }
+    },
+    "overlays": [
+      {
+        "id": "lbl-intake",
+        "type": "label",
+        "anchor": "intakePump",
+        "title": "进水总管 · 流量",
+        "keys": [
+          "flow"
+        ],
+        "offset": [
+          0,
+          4.4,
+          0
+        ],
+        "width": 6
+      },
+      {
+        "id": "lbl-floc",
+        "type": "label",
+        "anchor": "flocA",
+        "title": "絮凝池 · pH / 浊度",
+        "keys": [
+          "ph",
+          "turbidity"
+        ],
+        "offset": [
+          0,
+          6.2,
+          0
+        ],
+        "width": 6.4
+      },
+      {
+        "id": "lbl-sed",
+        "type": "label",
+        "anchor": "sed1",
+        "title": "沉淀池 · 浊度",
+        "keys": [
+          "turbidity"
+        ],
+        "offset": [
+          -14,
+          6,
+          0
+        ],
+        "width": 6
+      },
+      {
+        "id": "lbl-filter",
+        "type": "label",
+        "anchor": "filter",
+        "title": "滤池 · 浊度 / 水损",
+        "keys": [
+          "turbidity",
+          "headLoss"
+        ],
+        "offset": [
+          0,
+          6,
+          0
+        ],
+        "width": 6.4
+      },
+      {
+        "id": "lbl-contact",
+        "type": "label",
+        "anchor": "contact",
+        "title": "接触池 · 余氯",
+        "keys": [
+          "chlorine"
+        ],
+        "offset": [
+          0,
+          5.6,
+          0
+        ],
+        "width": 6
+      },
+      {
+        "id": "lbl-tank",
+        "type": "label",
+        "anchor": "tank1",
+        "title": "清水池 · 液位",
+        "keys": [
+          "level"
+        ],
+        "offset": [
+          0,
+          11.5,
+          0
+        ],
+        "width": 6
+      },
+      {
+        "id": "lbl-pump1",
+        "type": "label",
+        "anchor": "pump1",
+        "title": "1# 送水泵",
+        "keys": [
+          "rpm",
+          "temperature"
+        ],
+        "offset": [
+          0,
+          4.4,
+          0
+        ],
+        "width": 6
+      }
+    ],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "backgroundAlpha": 0,
+      "fit": "contain",
+      "layout": "flex"
+    },
+    "layout": {
+      "direction": "column",
+      "children": [
+        {
+          "height": 92,
+          "justify": "center",
+          "align": "center",
+          "children": [
+            {
+              "type": "stack",
+              "x": 0,
+              "y": 0,
+              "width": 1920,
+              "height": 92,
+              "children": [
+                "wp-title-img",
+                "wp-title",
+                "wp-tab-waterplant",
+                "wp-tab-campus"
+              ]
+            }
+          ]
+        },
+        {
+          "direction": "row",
+          "grow": 1,
+          "children": [
+            {
+              "direction": "column",
+              "width": 440,
+              "gap": 10,
+              "padding": "8px 0 8px 20px",
+              "children": [
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 96,
+                  "width": 420,
+                  "height": 132,
+                  "children": [
+                    "wp-kpi-frame",
+                    "wp-kpi-0",
+                    "wp-kpi-1",
+                    "wp-kpi-2"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 238,
+                  "width": 420,
+                  "height": 150,
+                  "children": [
+                    "wp-alarm-frame",
+                    "wp-alarm-list"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 398,
+                  "width": 420,
+                  "height": 210,
+                  "children": [
+                    "wp-flow-frame",
+                    "wp-flow-line"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 618,
+                  "width": 420,
+                  "height": 190,
+                  "children": [
+                    "wp-turb-frame",
+                    "wp-turb-line"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 818,
+                  "width": 420,
+                  "height": 182,
+                  "children": [
+                    "wp-pressure-frame",
+                    "wp-gauge-in",
+                    "wp-gauge-out"
+                  ]
+                }
+              ]
+            },
+            {
+              "direction": "column",
+              "grow": 1,
+              "children": [
+                {
+                  "grow": 1
+                },
+                {
+                  "height": 54,
+                  "justify": "center",
+                  "align": "center",
+                  "children": [
+                    {
+                      "type": "stack",
+                      "x": 452,
+                      "y": 1012,
+                      "width": 1016,
+                      "height": 54,
+                      "children": [
+                        "wp-flow-img"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "direction": "column",
+              "width": 440,
+              "gap": 10,
+              "padding": "8px 20px 8px 0",
+              "children": [
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 96,
+                  "width": 420,
+                  "height": 200,
+                  "children": [
+                    "wp-tank-frame",
+                    "wp-tank-gauge",
+                    "wp-tank-temp",
+                    "wp-tank-progress"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 306,
+                  "width": 420,
+                  "height": 200,
+                  "children": [
+                    "wp-pumpflow-frame",
+                    "wp-pump-bar"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 516,
+                  "width": 420,
+                  "height": 180,
+                  "children": [
+                    "wp-pumptemp-frame",
+                    "wp-pump-temp"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 706,
+                  "width": 420,
+                  "height": 160,
+                  "children": [
+                    "wp-pumprpm-frame",
+                    "wp-pump-rpm"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 876,
+                  "width": 420,
+                  "height": 192,
+                  "children": [
+                    "wp-dosing-frame",
+                    "wp-dosing-metric"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "components": [
+      {
+        "id": "wp-title-img",
+        "type": "image",
+        "name": "标题栏",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 92,
+        "rotation": 0,
+        "zIndex": 1,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%201920%2092'%20width%3D'1920'%20height%3D'92'%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'top'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%23041330'%20stop-opacity%3D'0.92'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23041330'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'plate'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230d3f8f'%20stop-opacity%3D'0.96'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23061a44'%20stop-opacity%3D'0.94'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'sl'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'sr'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.85'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'1920'%20height%3D'92'%20fill%3D'url(%23top)'%2F%3E%0A%20%20%3Cpath%20d%3D'M0%2044%20H610'%20stroke%3D'url(%23sl)'%20stroke-width%3D'2'%2F%3E%0A%20%20%3Cpath%20d%3D'M1310%2044%20H1920'%20stroke%3D'url(%23sr)'%20stroke-width%3D'2'%2F%3E%0A%20%20%3Cpath%20d%3D'M660%208%20H1260%20L1300%2044%20L1260%2080%20H660%20L620%2044%20Z'%20fill%3D'url(%23plate)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.65'%20stroke-width%3D'1.5'%2F%3E%0A%20%20%3Cpath%20d%3D'M596%2026%20L616%2044%20L596%2062'%20stroke%3D'%2300e5ff'%20stroke-width%3D'3'%20fill%3D'none'%2F%3E%0A%20%20%3Cpath%20d%3D'M1324%2026%20L1304%2044%20L1324%2062'%20stroke%3D'%2300e5ff'%20stroke-width%3D'3'%20fill%3D'none'%2F%3E%0A%20%20%3Crect%20x%3D'700'%20y%3D'6'%20width%3D'520'%20height%3D'2'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.85'%2F%3E%0A%20%20%3Crect%20x%3D'760'%20y%3D'82'%20width%3D'400'%20height%3D'2'%20fill%3D'%23ffb300'%20fill-opacity%3D'0.85'%2F%3E%0A%20%20%3Ctext%20x%3D'40'%20y%3D'40'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%238fe9ff'%20letter-spacing%3D'2'%3EWATER%20PLANT%20%C2%B7%20DIGITAL%20TWIN%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D'1880'%20y%3D'40'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%238fe9ff'%3E%E5%AE%89%E5%85%A8%E8%BF%90%E8%A1%8C%20128%20%E5%A4%A9%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D'1880'%20y%3D'62'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'12'%20fill%3D'%236fa8cc'%3E%E5%9C%A8%E7%BA%BF%E8%AE%BE%E5%A4%87%2012%2F12%20%C2%B7%20%E5%88%B7%E6%96%B0%201s%3C%2Ftext%3E%0A%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-title",
+        "type": "text",
+        "name": "标题",
+        "x": 660,
+        "y": 20,
+        "w": 600,
+        "h": 46,
+        "rotation": 0,
+        "zIndex": 2,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "数字孪生水厂 · 智慧驾驶舱",
+          "fontSize": 32,
+          "color": "#ffffff",
+          "bold": true,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-tab-waterplant",
+        "type": "text",
+        "name": "数字水厂",
+        "x": 1350,
+        "y": 24,
+        "w": 130,
+        "h": 38,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "数字水厂",
+          "fontSize": 15,
+          "color": "#ffffff",
+          "bold": true,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "rgba(0,229,255,.18)",
+          "borderColor": "#00e5ff",
+          "borderWidth": 1,
+          "borderRadius": 2,
+          "padding": 4,
+          "color": "#ffffff"
+        },
+        "events": []
+      },
+      {
+        "id": "wp-tab-campus",
+        "type": "text",
+        "name": "智慧厂区",
+        "x": 1490,
+        "y": 24,
+        "w": 130,
+        "h": 38,
+        "rotation": 0,
+        "zIndex": 4,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "智慧厂区",
+          "fontSize": 15,
+          "color": "#9fd8ef",
+          "bold": false,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "rgba(8,20,44,.82)",
+          "borderColor": "rgba(255,255,255,.18)",
+          "borderWidth": 1,
+          "borderRadius": 2,
+          "padding": 4,
+          "color": "#9fd8ef"
+        },
+        "events": [
+          {
+            "id": "go-campus",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "jump",
+                "url": "?scene=scenes/campus.scene.json",
+                "target": "_self"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wp-kpi-frame",
+        "type": "image",
+        "name": "运行总览面板",
+        "x": 20,
+        "y": 96,
+        "w": 420,
+        "h": 132,
+        "rotation": 0,
+        "zIndex": 5,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20132'%20width%3D'420'%20height%3D'132'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'131'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E8%BF%90%E8%A1%8C%E6%80%BB%E8%A7%88%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EPLANT%20STATUS%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cline%20x1%3D'144'%20y1%3D'46'%20x2%3D'144'%20y2%3D'120'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%3Cline%20x1%3D'276'%20y1%3D'46'%20x2%3D'276'%20y2%3D'120'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%0A%20%20%20%20%3Ctext%20x%3D'20'%20y%3D'58'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%23c4c4ca'%3E%E8%BF%9B%E6%B0%B4%E6%B5%81%E9%87%8F%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'20'%20y%3D'118'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'12'%20fill%3D'%238c8c95'%3E%E7%9B%AE%E6%A0%87%203200%20m%C2%B3%2Fh%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'152'%20y%3D'58'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%23c4c4ca'%3E%E5%87%BA%E5%8E%82%E6%B5%8A%E5%BA%A6%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'152'%20y%3D'118'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'12'%20fill%3D'%238c8c95'%3E%E6%AD%A3%E5%B8%B8%20%26lt%3B%200.5%20NTU%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'284'%20y%3D'58'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%23c4c4ca'%3E%E5%87%BA%E5%8E%82%E4%BD%99%E6%B0%AF%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'284'%20y%3D'118'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'12'%20fill%3D'%238c8c95'%3E%E6%AD%A3%E5%B8%B8%200.3%E2%80%931.0%20mg%2FL%3C%2Ftext%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20122%20V132%20H10'%2F%3E%3Cpath%20d%3D'M420%20122%20V132%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-kpi-0",
+        "type": "metric",
+        "name": "进水流量",
+        "x": 40,
+        "y": 158,
+        "w": 108,
+        "h": 46,
+        "rotation": 0,
+        "zIndex": 6,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "unit": "m³/h",
+          "precision": 0,
+          "fontSize": 26,
+          "color": "#f3f3f5"
+        },
+        "bindings": [
+          {
+            "entity": "WP-Inlet",
+            "key": "flow",
+            "label": "进水流量",
+            "unit": "m³/h",
+            "color": "#f3f3f5",
+            "precision": 0
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-kpi-1",
+        "type": "metric",
+        "name": "出厂浊度",
+        "x": 172,
+        "y": 158,
+        "w": 108,
+        "h": 46,
+        "rotation": 0,
+        "zIndex": 7,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "unit": "NTU",
+          "precision": 2,
+          "fontSize": 26,
+          "color": "#f3f3f5"
+        },
+        "bindings": [
+          {
+            "entity": "WP-Filter",
+            "key": "turbidity",
+            "label": "出厂浊度",
+            "unit": "NTU",
+            "color": "#f3f3f5",
+            "precision": 2
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-kpi-2",
+        "type": "metric",
+        "name": "出厂余氯",
+        "x": 304,
+        "y": 158,
+        "w": 108,
+        "h": 46,
+        "rotation": 0,
+        "zIndex": 8,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "unit": "mg/L",
+          "precision": 2,
+          "fontSize": 26,
+          "color": "#f3f3f5"
+        },
+        "bindings": [
+          {
+            "entity": "WP-Disinfect",
+            "key": "chlorine",
+            "label": "出厂余氯",
+            "unit": "mg/L",
+            "color": "#f3f3f5",
+            "precision": 2
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-alarm-frame",
+        "type": "image",
+        "name": "设备告警面板",
+        "x": 20,
+        "y": 238,
+        "w": 420,
+        "h": 150,
+        "rotation": 0,
+        "zIndex": 9,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20150'%20width%3D'420'%20height%3D'150'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'149'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E8%AE%BE%E5%A4%87%E5%91%8A%E8%AD%A6%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EALARMS%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20140%20V150%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20140%20V150%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-alarm-list",
+        "type": "metric",
+        "name": "告警",
+        "x": 32,
+        "y": 278,
+        "w": 396,
+        "h": 100,
+        "rotation": 0,
+        "zIndex": 10,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "precision": 0,
+          "fontSize": 24
+        },
+        "bindings": [
+          {
+            "entity": "WP-Inlet",
+            "key": "alarm",
+            "label": "进水总管",
+            "unit": "",
+            "color": "#f3f3f5"
+          },
+          {
+            "entity": "WP-Floc",
+            "key": "alarm",
+            "label": "絮凝池",
+            "unit": "",
+            "color": "#f3f3f5"
+          },
+          {
+            "entity": "WP-Filter",
+            "key": "alarm",
+            "label": "V 型滤池",
+            "unit": "",
+            "color": "#f3f3f5"
+          },
+          {
+            "entity": "WP-Disinfect",
+            "key": "alarm",
+            "label": "接触池",
+            "unit": "",
+            "color": "#f3f3f5"
+          },
+          {
+            "entity": "WP-ClearTank",
+            "key": "alarm",
+            "label": "清水池",
+            "unit": "",
+            "color": "#f3f3f5"
+          },
+          {
+            "entity": "WP-Pump-1",
+            "key": "alarm",
+            "label": "1# 送水泵",
+            "unit": "",
+            "color": "#f3f3f5"
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-flow-frame",
+        "type": "image",
+        "name": "流量趋势面板",
+        "x": 20,
+        "y": 398,
+        "w": 420,
+        "h": 210,
+        "rotation": 0,
+        "zIndex": 11,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20210'%20width%3D'420'%20height%3D'210'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'209'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B5%81%E9%87%8F%E8%B6%8B%E5%8A%BF%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EFLOW%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20200%20V210%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20200%20V210%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-flow-line",
+        "type": "echarts.line",
+        "name": "流量趋势",
+        "x": 32,
+        "y": 440,
+        "w": 396,
+        "h": 158,
+        "rotation": 0,
+        "zIndex": 12,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideHeader": true,
+          "smooth": true,
+          "area": true,
+          "showLegend": true,
+          "maxPoints": 60,
+          "yMin": 2800,
+          "yMax": 3600
+        },
+        "bindings": [
+          {
+            "entity": "WP-Inlet",
+            "key": "flow",
+            "label": "进水总管",
+            "unit": "m³/h",
+            "color": "#4fd1ff"
+          },
+          {
+            "entity": "WP-Filter",
+            "key": "flow",
+            "label": "滤池出水",
+            "unit": "m³/h",
+            "color": "#2f9fd0"
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-turb-frame",
+        "type": "image",
+        "name": "沿程浊度面板",
+        "x": 20,
+        "y": 618,
+        "w": 420,
+        "h": 190,
+        "rotation": 0,
+        "zIndex": 13,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20190'%20width%3D'420'%20height%3D'190'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'189'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B2%BF%E7%A8%8B%E6%B5%8A%E5%BA%A6%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3ETURBIDITY%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20180%20V190%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20180%20V190%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-turb-line",
+        "type": "echarts.line",
+        "name": "浊度趋势",
+        "x": 32,
+        "y": 660,
+        "w": 396,
+        "h": 138,
+        "rotation": 0,
+        "zIndex": 14,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideHeader": true,
+          "smooth": true,
+          "area": false,
+          "showLegend": true,
+          "maxPoints": 60,
+          "yMin": 0,
+          "yMax": 25
+        },
+        "bindings": [
+          {
+            "entity": "WP-Inlet",
+            "key": "turbidity",
+            "label": "原水",
+            "unit": "NTU",
+            "color": "#c4c4ca"
+          },
+          {
+            "entity": "WP-Sediment",
+            "key": "turbidity",
+            "label": "沉淀池",
+            "unit": "NTU",
+            "color": "#2f9f78"
+          },
+          {
+            "entity": "WP-Filter",
+            "key": "turbidity",
+            "label": "滤后",
+            "unit": "NTU",
+            "color": "#34c48b"
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pressure-frame",
+        "type": "image",
+        "name": "水压面板",
+        "x": 20,
+        "y": 818,
+        "w": 420,
+        "h": 182,
+        "rotation": 0,
+        "zIndex": 15,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20182'%20width%3D'420'%20height%3D'182'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'181'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B0%B4%E5%8E%8B%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EPRESSURE%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20172%20V182%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20172%20V182%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-gauge-in",
+        "type": "echarts.gauge",
+        "name": "进水压力",
+        "x": 32,
+        "y": 858,
+        "w": 188,
+        "h": 136,
+        "rotation": 0,
+        "zIndex": 16,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "title": "进水压力",
+          "min": 0,
+          "max": 0.6,
+          "unit": "MPa"
+        },
+        "bindings": [
+          {
+            "entity": "WP-Inlet",
+            "key": "pressure",
+            "label": "进水压力",
+            "unit": "MPa",
+            "color": "#4fd1ff",
+            "precision": 2
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-gauge-out",
+        "type": "echarts.gauge",
+        "name": "送水压力",
+        "x": 240,
+        "y": 858,
+        "w": 188,
+        "h": 136,
+        "rotation": 0,
+        "zIndex": 17,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "title": "送水压力",
+          "min": 0,
+          "max": 0.8,
+          "unit": "MPa"
+        },
+        "bindings": [
+          {
+            "entity": "WP-Pump-1",
+            "key": "pressure",
+            "label": "送水压力",
+            "unit": "MPa",
+            "color": "#7b96ff",
+            "precision": 2
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-tank-frame",
+        "type": "image",
+        "name": "清水池面板",
+        "x": 1480,
+        "y": 96,
+        "w": 420,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 18,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20200'%20width%3D'420'%20height%3D'200'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'199'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B8%85%E6%B0%B4%E6%B1%A0%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3ECLEAR%20WATER%20TANK%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20190%20V200%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20190%20V200%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-tank-gauge",
+        "type": "echarts.gauge",
+        "name": "液位",
+        "x": 1492,
+        "y": 136,
+        "w": 180,
+        "h": 154,
+        "rotation": 0,
+        "zIndex": 19,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "title": "液位",
+          "min": 0,
+          "max": 100,
+          "unit": "%"
+        },
+        "bindings": [
+          {
+            "entity": "WP-ClearTank",
+            "key": "level",
+            "label": "液位",
+            "unit": "%",
+            "color": "#4fd1ff",
+            "precision": 1
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        },
+        "events": [
+          {
+            "id": "tank-fly",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "flyTo",
+                "node": "tank1",
+                "durationMs": 900,
+                "radiusFactor": 2.2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wp-tank-temp",
+        "type": "metric",
+        "name": "水温",
+        "x": 1684,
+        "y": 138,
+        "w": 204,
+        "h": 68,
+        "rotation": 0,
+        "zIndex": 20,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "title": "水温",
+          "unit": "°C",
+          "precision": 1,
+          "fontSize": 24,
+          "color": "#f6b100"
+        },
+        "bindings": [
+          {
+            "entity": "WP-ClearTank",
+            "key": "temperature",
+            "label": "水温",
+            "unit": "°C",
+            "color": "#f6b100",
+            "precision": 1
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-tank-progress",
+        "type": "progress",
+        "name": "液位进度",
+        "x": 1684,
+        "y": 216,
+        "w": 204,
+        "h": 68,
+        "rotation": 0,
+        "zIndex": 21,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "title": "液位",
+          "max": 100,
+          "height": 8,
+          "color": "#4fd1ff",
+          "unit": "%"
+        },
+        "bindings": [
+          {
+            "entity": "WP-ClearTank",
+            "key": "level",
+            "label": "液位",
+            "unit": "%",
+            "color": "#4fd1ff",
+            "precision": 1
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pumpflow-frame",
+        "type": "image",
+        "name": "送水泵流量面板",
+        "x": 1480,
+        "y": 306,
+        "w": 420,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 22,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20200'%20width%3D'420'%20height%3D'200'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'199'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E9%80%81%E6%B0%B4%E6%B3%B5%E6%B5%81%E9%87%8F%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EPUMP%20FLOW%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20190%20V200%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20190%20V200%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pump-bar",
+        "type": "echarts.bar",
+        "name": "泵组流量",
+        "x": 1492,
+        "y": 348,
+        "w": 396,
+        "h": 148,
+        "rotation": 0,
+        "zIndex": 23,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideHeader": true,
+          "showLegend": true,
+          "maxPoints": 6
+        },
+        "bindings": [
+          {
+            "entity": "WP-Pump-1",
+            "key": "flow",
+            "label": "1# 泵",
+            "unit": "m³/h",
+            "color": "#4fd1ff"
+          },
+          {
+            "entity": "WP-Pump-2",
+            "key": "flow",
+            "label": "2# 泵",
+            "unit": "m³/h",
+            "color": "#2f9fd0"
+          },
+          {
+            "entity": "WP-Pump-3",
+            "key": "flow",
+            "label": "3# 泵",
+            "unit": "m³/h",
+            "color": "#1f6f9a"
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        },
+        "events": [
+          {
+            "id": "pump-fly",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "flyTo",
+                "node": "pump2",
+                "durationMs": 900,
+                "radiusFactor": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wp-pumptemp-frame",
+        "type": "image",
+        "name": "泵组温度面板",
+        "x": 1480,
+        "y": 516,
+        "w": 420,
+        "h": 180,
+        "rotation": 0,
+        "zIndex": 24,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20180'%20width%3D'420'%20height%3D'180'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'179'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B3%B5%E7%BB%84%E6%B8%A9%E5%BA%A6%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EPUMP%20TEMPERATURE%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20170%20V180%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20170%20V180%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pump-temp",
+        "type": "echarts.line",
+        "name": "泵组温度",
+        "x": 1492,
+        "y": 558,
+        "w": 396,
+        "h": 128,
+        "rotation": 0,
+        "zIndex": 25,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideHeader": true,
+          "smooth": true,
+          "area": false,
+          "showLegend": true,
+          "maxPoints": 60,
+          "yMin": 30,
+          "yMax": 90
+        },
+        "bindings": [
+          {
+            "entity": "WP-Pump-1",
+            "key": "temperature",
+            "label": "1# 泵",
+            "unit": "°C",
+            "color": "#f6b100"
+          },
+          {
+            "entity": "WP-Pump-2",
+            "key": "temperature",
+            "label": "2# 泵",
+            "unit": "°C",
+            "color": "#d99a00"
+          },
+          {
+            "entity": "WP-Pump-3",
+            "key": "temperature",
+            "label": "3# 泵",
+            "unit": "°C",
+            "color": "#b37f00"
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pumprpm-frame",
+        "type": "image",
+        "name": "泵组转速面板",
+        "x": 1480,
+        "y": 706,
+        "w": 420,
+        "h": 160,
+        "rotation": 0,
+        "zIndex": 26,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20160'%20width%3D'420'%20height%3D'160'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'159'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%B3%B5%E7%BB%84%E8%BD%AC%E9%80%9F%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EPUMP%20SPEED%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20150%20V160%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20150%20V160%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-pump-rpm",
+        "type": "metric",
+        "name": "泵组转速",
+        "x": 1492,
+        "y": 746,
+        "w": 396,
+        "h": 110,
+        "rotation": 0,
+        "zIndex": 27,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "precision": 0,
+          "fontSize": 24
+        },
+        "bindings": [
+          {
+            "entity": "WP-Pump-1",
+            "key": "rpm",
+            "label": "1# 送水泵",
+            "unit": " rpm",
+            "color": "#f3f3f5",
+            "precision": 0
+          },
+          {
+            "entity": "WP-Pump-2",
+            "key": "rpm",
+            "label": "2# 送水泵",
+            "unit": " rpm",
+            "color": "#f3f3f5",
+            "precision": 0
+          },
+          {
+            "entity": "WP-Pump-3",
+            "key": "rpm",
+            "label": "3# 送水泵",
+            "unit": " rpm",
+            "color": "#f3f3f5",
+            "precision": 0
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-dosing-frame",
+        "type": "image",
+        "name": "加药 · 消毒 · 污泥面板",
+        "x": 1480,
+        "y": 876,
+        "w": 420,
+        "h": 192,
+        "rotation": 0,
+        "zIndex": 28,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20192'%20width%3D'420'%20height%3D'192'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'191'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E5%8A%A0%E8%8D%AF%20%C2%B7%20%E6%B6%88%E6%AF%92%20%C2%B7%20%E6%B1%A1%E6%B3%A5%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EDOSING%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20182%20V192%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20182%20V192%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-dosing-metric",
+        "type": "metric",
+        "name": "加药与消毒",
+        "x": 1492,
+        "y": 916,
+        "w": 396,
+        "h": 142,
+        "rotation": 0,
+        "zIndex": 29,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "hideTitle": true,
+          "precision": 1,
+          "fontSize": 24
+        },
+        "bindings": [
+          {
+            "entity": "WP-Floc",
+            "key": "dosing",
+            "label": "PAC 投加",
+            "unit": " mg/L",
+            "color": "#f3f3f5",
+            "precision": 1
+          },
+          {
+            "entity": "WP-Disinfect",
+            "key": "uv",
+            "label": "紫外强度",
+            "unit": " %",
+            "color": "#f3f3f5",
+            "precision": 1
+          },
+          {
+            "entity": "WP-Sediment",
+            "key": "sludge",
+            "label": "污泥浓度",
+            "unit": " mg/L",
+            "color": "#f3f3f5",
+            "precision": 0
+          }
+        ],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-flow-img",
+        "type": "image",
+        "name": "工艺流程",
+        "x": 452,
+        "y": 1012,
+        "w": 1016,
+        "h": 54,
+        "rotation": 0,
+        "zIndex": 30,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%201120%2054'%20width%3D'1120'%20height%3D'54'%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'n'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230d3a7a'%20stop-opacity%3D'0.92'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23061a3d'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'12'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%23ffb300'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'12'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%23ffb300'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'68'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E5%8F%96%E6%B0%B4%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M128%2027%20H142'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M142%2022%20L149%2027%20L142%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'150'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'150'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'206'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E7%B5%AE%E5%87%9D%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M266%2027%20H280'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M280%2022%20L287%2027%20L280%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'288'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'288'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'344'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E6%B2%89%E6%B7%80%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M404%2027%20H418'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M418%2022%20L425%2027%20L418%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'426'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'426'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'482'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E8%BF%87%E6%BB%A4%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M542%2027%20H556'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M556%2022%20L563%2027%20L556%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'564'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'564'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'620'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E6%B6%88%E6%AF%92%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M680%2027%20H694'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M694%2022%20L701%2027%20L694%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'702'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'702'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'758'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E6%B8%85%E6%B0%B4%E6%B1%A0%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M818%2027%20H832'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M832%2022%20L839%2027%20L832%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'840'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'840'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'896'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E9%80%81%E6%B0%B4%E6%B3%B5%E6%88%BF%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D'M956%2027%20H970'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.6'%20stroke-width%3D'2'%2F%3E%3Cpath%20d%3D'M970%2022%20L977%2027%20L970%2032%20Z'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.7'%2F%3E%3Cg%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'978'%20y%3D'8'%20width%3D'112'%20height%3D'38'%20rx%3D'2'%20fill%3D'url(%23n)'%20stroke%3D'%23ffb300'%20stroke-opacity%3D'0.6'%20stroke-width%3D'1.2'%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D'978'%20y%3D'8'%20width%3D'112'%20height%3D'2'%20fill%3D'%23ffb300'%2F%3E%0A%20%20%20%20%20%20%3Ctext%20x%3D'1034'%20y%3D'33'%20text-anchor%3D'middle'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20fill%3D'%23f3f3f5'%3E%E5%9F%8E%E5%B8%82%E7%AE%A1%E7%BD%91%3C%2Ftext%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%0A%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "WP-*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "Modbus-Motor-01": {
+    "connectorId": "d48ab274-012b-4443-94c9-fafb4d880887",
+    "connectorName": "Modbus Connector",
+    "deviceType": "plc-modbus",
+    "renaming": null
+  },
+  "Opcua-Pump-01": {
+    "connectorId": "8d376ec5-f3e2-4b73-abe2-716ef1e3e09f",
+    "connectorName": "OPC-UA Connector",
+    "deviceType": "default",
+    "renaming": null
+  }
+}

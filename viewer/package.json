@@ -1,0 +1,22 @@
+{
+  "name": "dt-viewer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "validate:scene": "node scripts/validate-scene.mjs",
+    "build": "npm run validate:scene && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5180"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.39.0",
+    "@babylonjs/inspector": "9.39.0",
+    "@babylonjs/loaders": "9.39.0",
+    "ajv": "^8.20.0",
+    "echarts": "^5.6.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

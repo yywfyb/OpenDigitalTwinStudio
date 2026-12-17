@@ -1,0 +1,75 @@
+# ============================================================================
+# OpenDigitalTwinStudio —— .gitignore
+# 原则：任何含凭据、个人信息、运行期产物、体积较大的文件一律不入库。
+# ============================================================================
+
+# ---------- 依赖 ----------
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# ---------- 构建产物 ----------
+dist/
+**/dist/
+build/
+**/build/
+*.tsbuildinfo
+.vite/
+.cache/
+
+# ---------- 运行期数据（含凭据与业务数据） ----------
+# 注意：Git 无法重新纳入被整目录排除的子项，故逐层排除并仅放回示例文件
+data/*
+!data/ai/
+data/ai/*
+!data/ai/config.example.json
+!data/twins/
+data/twins/*
+!data/twins/examples/
+
+# ---------- 日志、截图、临时产物（含密码文件与浏览器 profile） ----------
+logs/
+*.log
+logs/**
+
+# ---------- 备份与归档 ----------
+backups/
+*.bak
+*.bak-*
+*.tmp
+
+# ---------- 敏感配置与凭据 ----------
+.env
+.env.*
+!.env.example
+data/auth/
+mcp/config.json
+simulator/devices.json
+deploy/gateway/config/tb_gateway.yaml
+deploy/gateway/config/tb_gateway.json
+deploy/gateway/logs/
+mcp-service.key
+*.pem
+*.key
+!tools/**/*.key
+
+# ---------- 个人资产（不随仓库分发） ----------
+viewer/public/models/jijing-*
+viewer/public/scenes/jijing-plant.scene.json
+viewer/public/assets/library/uploads/
+
+# ---------- 本机路径与 IDE ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 操作系统与工具缓存 ----------
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+*.lcov

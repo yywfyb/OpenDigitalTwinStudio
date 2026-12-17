@@ -1,0 +1,1557 @@
+{
+  "version": 1.6,
+  "id": "factory-mvp",
+  "title": "数字孪生 · 工厂产线 MVP",
+  "description": "程序化工厂场景：主电机 / 循环泵 / 储液罐 + 管道，遥测驱动旋转/温度色/告警闪烁/液位。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "migrated from viewer/src/factory.js + config/mapping.json (2026-12)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [
+      0,
+      2.6,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": {
+        "position": [
+          -13,
+          1.2357,
+          0.889
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-nodematerial"
+    },
+    {
+      "id": "pump01",
+      "name": "2# 循环泵",
+      "kind": "procedural.pump",
+      "entityRef": "Pump-01",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          0.0094
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          13,
+          0.5,
+          0
+        ]
+      },
+      "materialRef": "mat-brushed-steel"
+    },
+    {
+      "id": "pipe01",
+      "name": "进液管 A",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            -11.4,
+            1.6,
+            0
+          ],
+          [
+            -8.5,
+            3.1,
+            0
+          ],
+          [
+            -4.5,
+            3.1,
+            0
+          ],
+          [
+            -2.2,
+            1.9,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pipe02",
+      "name": "出液管 B",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            2,
+            1.9,
+            0
+          ],
+          [
+            4.6,
+            3.1,
+            0
+          ],
+          [
+            7.6,
+            3.1,
+            0
+          ],
+          [
+            10.6,
+            2.3,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "decor",
+      "name": "点缀",
+      "kind": "group",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crate1",
+      "name": "货箱 1",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -19.8185,
+          0.8,
+          -9.4375
+        ],
+        "rotation": [
+          0,
+          0.3,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.6
+      }
+    },
+    {
+      "id": "crate2",
+      "name": "货箱 2",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -16.2,
+          0.6,
+          -11.5
+        ],
+        "rotation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "params": {
+        "size": 1.2
+      }
+    },
+    {
+      "id": "crate3",
+      "name": "货箱 3",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          18.5,
+          1,
+          -10.5
+        ],
+        "rotation": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "params": {
+        "size": 2
+      }
+    },
+    {
+      "id": "crate4",
+      "name": "货箱 4",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          17.2,
+          0.5,
+          -12.3
+        ],
+        "rotation": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "params": {
+        "size": 1
+      }
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "motor01-rpm-spin",
+        "source": {
+          "entity": "Motor-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "motor01.shaft"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.02,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "pump01-rpm-spin",
+        "source": {
+          "entity": "Pump-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "pump01.flywheel"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.03,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "tank01-level",
+        "source": {
+          "entity": "Tank-01",
+          "key": "level"
+        },
+        "target": {
+          "node": "tank01.liquid"
+        },
+        "type": "level",
+        "params": {
+          "height": 4,
+          "baseY": 0
+        }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "motors-temperature-heat",
+        "match": {
+          "entityPattern": "Motor-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 95
+        }
+      },
+      {
+        "id": "pumps-temperature-heat",
+        "match": {
+          "entityPattern": "Pump-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 90
+        }
+      },
+      {
+        "id": "tanks-temperature-heat",
+        "match": {
+          "entityPattern": "Tank-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.shell"
+        },
+        "type": "heat",
+        "params": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      {
+        "id": "all-alarm-blink",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1a1a"
+        }
+      }
+    ]
+  },
+  "ui": {
+    "overlays": [
+      {
+        "id": "motor01-label",
+        "type": "label",
+        "anchor": "motor01",
+        "title": "1# 主电机",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          5.2,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "pump01-label",
+        "type": "label",
+        "anchor": "pump01",
+        "title": "2# 循环泵",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          4.9,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "tank01-label",
+        "type": "label",
+        "anchor": "tank01",
+        "title": "3# 储液罐",
+        "keys": [
+          "level",
+          "temperature"
+        ],
+        "offset": [
+          0,
+          6.8,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "kpi-overlay-slot",
+        "type": "panel",
+        "title": "KPI 面板占位（P2）",
+        "layout": {
+          "x": 0.02,
+          "y": 0.72,
+          "w": 0.2,
+          "h": 0.2
+        }
+      }
+    ],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "background": "#05080f",
+      "backgroundAlpha": 0,
+      "fit": "contain"
+    },
+    "components": [
+      {
+        "id": "echarts-line-1",
+        "type": "echarts.line",
+        "name": "ECharts 折线图",
+        "x": 0,
+        "y": 0,
+        "w": 520,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 1,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "转速趋势",
+          "smooth": true,
+          "area": true,
+          "showLegend": true,
+          "maxPoints": 60
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "label": "",
+            "unit": "",
+            "color": "#4fd1ff"
+          }
+        ]
+      },
+      {
+        "id": "echarts-gauge-1",
+        "type": "echarts.gauge",
+        "name": "ECharts 仪表盘",
+        "x": 129,
+        "y": 438,
+        "w": 260,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 2,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "仪表盘",
+          "min": 0,
+          "max": 120,
+          "unit": "°C"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "",
+            "unit": "",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "image-1",
+        "type": "image",
+        "name": "图片",
+        "x": 143,
+        "y": 857,
+        "w": 320,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.78)",
+          "borderWidth": 1,
+          "borderColor": "rgba(88,166,255,.22)",
+          "borderRadius": 10,
+          "padding": 0
+        },
+        "config": {
+          "src": "",
+          "fit": "contain",
+          "opacity": 1
+        },
+        "bindings": []
+      },
+      {
+        "id": "progress-1",
+        "type": "progress",
+        "name": "进度条",
+        "x": 1560,
+        "y": 0,
+        "w": 360,
+        "h": 96,
+        "rotation": 0,
+        "zIndex": 4,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "进度",
+          "max": 100,
+          "height": 10,
+          "color": "#4fd1ff"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "level",
+            "label": "",
+            "unit": "",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "echarts-bar-1",
+        "type": "echarts.bar",
+        "name": "ECharts 柱状图",
+        "x": 1500,
+        "y": 341,
+        "w": 420,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 5,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "柱状图",
+          "smooth": false,
+          "showLegend": true,
+          "maxPoints": 30
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "",
+            "unit": "",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "text-1",
+        "type": "text",
+        "name": "文本",
+        "x": 1563,
+        "y": 945,
+        "w": 320,
+        "h": 64,
+        "rotation": 0,
+        "zIndex": 6,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0,
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "文本标题",
+          "fontSize": 22,
+          "color": "#eaf6ff",
+          "bold": true,
+          "align": "left"
+        },
+        "bindings": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "id": "fx-mxivhreq-yq4",
+      "type": "custom",
+      "enabled": true,
+      "node": "pump01",
+      "offset": [
+        0,
+        1,
+        0
+      ],
+      "intensity": 1,
+      "nodeParticleSystemSet": {
+        "tags": null,
+        "name": "fx-custom-mxivhres",
+        "editorData": {
+          "locations": [
+            {
+              "blockId": 972,
+              "x": 720,
+              "y": 80,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 973,
+              "x": 480,
+              "y": 220,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 974,
+              "x": 240,
+              "y": 20,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 975,
+              "x": 0,
+              "y": 0,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 976,
+              "x": 240,
+              "y": 320,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 977,
+              "x": 0,
+              "y": 300,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 978,
+              "x": 0,
+              "y": 420,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 979,
+              "x": 480,
+              "y": 380,
+              "isCollapsed": false
+            }
+          ],
+          "frames": [],
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "customType": "BABYLON.NodeParticleSystemSet",
+        "blocks": [
+          {
+            "customType": "BABYLON.SystemBlock",
+            "id": 972,
+            "name": "Particle system",
+            "visibleOnFrame": false,
+            "inputs": [
+              {
+                "name": "particle",
+                "inputName": "particle",
+                "targetBlockId": 973,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "emitRate",
+                "valueType": "number",
+                "value": 10
+              },
+              {
+                "name": "texture",
+                "inputName": "texture",
+                "targetBlockId": 979,
+                "targetConnectionName": "texture",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "translationPivot"
+              },
+              {
+                "name": "textureMask"
+              },
+              {
+                "name": "targetStopDuration",
+                "valueType": "number",
+                "value": 0
+              },
+              {
+                "name": "onStart"
+              },
+              {
+                "name": "onEnd"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "system"
+              }
+            ],
+            "capacity": 1000,
+            "manualEmitCount": -1,
+            "blendMode": 0,
+            "updateSpeed": 0.0167,
+            "preWarmCycles": 0,
+            "preWarmStepOffset": 1,
+            "isBillboardBased": true,
+            "billBoardMode": 7,
+            "isLocal": false,
+            "disposeOnStop": false,
+            "doNoStart": false,
+            "renderingGroupId": 0,
+            "startDelay": 0,
+            "customShader": null
+          },
+          {
+            "customType": "BABYLON.UpdatePositionBlock",
+            "id": 973,
+            "name": "Update position",
+            "visibleOnFrame": false,
+            "inputs": [
+              {
+                "name": "particle",
+                "inputName": "particle",
+                "targetBlockId": 974,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "position",
+                "inputName": "position",
+                "targetBlockId": 976,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ]
+          },
+          {
+            "customType": "BABYLON.BoxShapeBlock",
+            "id": 974,
+            "name": "Box shape",
+            "visibleOnFrame": false,
+            "inputs": [
+              {
+                "name": "particle",
+                "inputName": "particle",
+                "targetBlockId": 975,
+                "targetConnectionName": "particle",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "direction1",
+                "valueType": "BABYLON.Vector3",
+                "value": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "name": "direction2",
+                "valueType": "BABYLON.Vector3",
+                "value": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              {
+                "name": "minEmitBox",
+                "valueType": "BABYLON.Vector3",
+                "value": [
+                  -0.5,
+                  -0.5,
+                  -0.5
+                ]
+              },
+              {
+                "name": "maxEmitBox",
+                "valueType": "BABYLON.Vector3",
+                "value": [
+                  0.5,
+                  0.5,
+                  0.5
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ]
+          },
+          {
+            "customType": "BABYLON.CreateParticleBlock",
+            "id": 975,
+            "name": "Create particle",
+            "visibleOnFrame": false,
+            "inputs": [
+              {
+                "name": "emitPower",
+                "valueType": "number",
+                "value": 1
+              },
+              {
+                "name": "lifeTime",
+                "valueType": "number",
+                "value": 1
+              },
+              {
+                "name": "color",
+                "valueType": "BABYLON.Color4",
+                "value": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "colorDead",
+                "valueType": "BABYLON.Color4",
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "name": "scale",
+                "valueType": "BABYLON.Vector2",
+                "value": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "angle",
+                "valueType": "number",
+                "value": 0
+              },
+              {
+                "name": "size",
+                "valueType": "number",
+                "value": 1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "particle"
+              }
+            ]
+          },
+          {
+            "customType": "BABYLON.ParticleMathBlock",
+            "id": 976,
+            "name": "Add",
+            "visibleOnFrame": false,
+            "inputs": [
+              {
+                "name": "left",
+                "inputName": "left",
+                "targetBlockId": 977,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "right",
+                "inputName": "right",
+                "targetBlockId": 978,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "operation": 0
+          },
+          {
+            "customType": "BABYLON.ParticleInputBlock",
+            "id": 977,
+            "name": "Position",
+            "visibleOnFrame": false,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 8,
+            "contextualValue": 1,
+            "systemSource": 0,
+            "min": 0,
+            "max": 0,
+            "groupInInspector": "",
+            "displayInInspector": true
+          },
+          {
+            "customType": "BABYLON.ParticleInputBlock",
+            "id": 978,
+            "name": "Scaled direction",
+            "visibleOnFrame": false,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 8,
+            "contextualValue": 6,
+            "systemSource": 0,
+            "min": 0,
+            "max": 0,
+            "groupInInspector": "",
+            "displayInInspector": true
+          },
+          {
+            "customType": "BABYLON.ParticleTextureSourceBlock",
+            "id": 979,
+            "name": "Texture",
+            "visibleOnFrame": false,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "texture"
+              }
+            ],
+            "url": "https://assets.babylonjs.com/core/textures/flare.png",
+            "serializedCachedData": false,
+            "invertY": true
+          }
+        ]
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-nodematerial",
+      "name": "测试节点材质 mat-nodematerial",
+      "type": "node",
+      "params": {},
+      "textures": {},
+      "nodeMaterial": {
+        "tags": null,
+        "ignoreAlpha": false,
+        "maxSimultaneousLights": 4,
+        "mode": 0,
+        "forceAlphaBlending": false,
+        "_imageProcessingConfiguration": {
+          "tags": null,
+          "colorCurves": {
+            "tags": null,
+            "_globalHue": 30,
+            "_globalDensity": 0,
+            "_globalSaturation": 0,
+            "_globalExposure": 0,
+            "_highlightsHue": 30,
+            "_highlightsDensity": 0,
+            "_highlightsSaturation": 0,
+            "_highlightsExposure": 0,
+            "_midtonesHue": 30,
+            "_midtonesDensity": 0,
+            "_midtonesSaturation": 0,
+            "_midtonesExposure": 0
+          },
+          "_colorCurvesEnabled": false,
+          "_colorGradingEnabled": false,
+          "_colorGradingWithGreenDepth": true,
+          "_colorGradingBGR": true,
+          "_exposure": 1,
+          "_toneMappingEnabled": true,
+          "_toneMappingType": 1,
+          "_contrast": 1,
+          "_whiteBalanceEnabled": false,
+          "_temperature": 6500,
+          "_tint": 0,
+          "vignetteStretch": 0,
+          "vignetteCenterX": 0,
+          "vignetteCenterY": 0,
+          "vignetteWeight": 1.2,
+          "vignetteColor": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "vignetteCameraFov": 0.5,
+          "_vignetteBlendMode": 0,
+          "_vignetteEnabled": true,
+          "_ditheringEnabled": false,
+          "_ditheringIntensity": 0.00392156862745098,
+          "_skipFinalColorClamp": false,
+          "_applyByPostProcess": true,
+          "_isEnabled": true,
+          "outputTextureWidth": 0,
+          "outputTextureHeight": 0
+        },
+        "pointsCloud": false,
+        "fillMode": 0,
+        "id": "nme-tmp-mxivjmc2",
+        "name": "studio-nme-mxivjvx6",
+        "checkReadyOnEveryCall": false,
+        "checkReadyOnlyOnce": false,
+        "state": "",
+        "alpha": 1,
+        "backFaceCulling": true,
+        "textureRepetitionMode": 0,
+        "textureRepetitionHexTilingParams": [
+          1,
+          0.6,
+          7,
+          0.5
+        ],
+        "cullBackFaces": true,
+        "_alphaMode": [
+          2
+        ],
+        "_needDepthPrePass": false,
+        "disableDepthWrite": false,
+        "disableColorWrite": false,
+        "forceDepthWrite": false,
+        "depthFunction": 0,
+        "separateCullingPass": false,
+        "fogEnabled": true,
+        "pointSize": 1,
+        "zOffset": 0,
+        "zOffsetUnits": 0,
+        "_isVertexOutputInvariant": false,
+        "editorData": {
+          "locations": [
+            {
+              "blockId": 1038,
+              "x": 820,
+              "y": 140,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1039,
+              "x": 580,
+              "y": 80,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1040,
+              "x": 300,
+              "y": 0,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1041,
+              "x": 0,
+              "y": 0,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1042,
+              "x": 0,
+              "y": 160,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1043,
+              "x": 280,
+              "y": 220,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1044,
+              "x": 300,
+              "y": 340,
+              "isCollapsed": false
+            },
+            {
+              "blockId": 1045,
+              "x": 0,
+              "y": 400,
+              "isCollapsed": false
+            }
+          ],
+          "frames": [],
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "customType": "BABYLON.NodeMaterial",
+        "outputNodes": [
+          1038,
+          1044
+        ],
+        "blocks": [
+          {
+            "customType": "BABYLON.VertexOutputBlock",
+            "id": 1038,
+            "name": "VertexOutput",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [
+              {
+                "name": "vector",
+                "inputName": "vector",
+                "targetBlockId": 1039,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "customType": "BABYLON.TransformBlock",
+            "id": 1039,
+            "name": "WorldPos * ViewProjectionTransform",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [
+              {
+                "name": "vector",
+                "inputName": "vector",
+                "targetBlockId": 1040,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "transform",
+                "inputName": "transform",
+                "targetBlockId": 1043,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "output"
+              },
+              {
+                "name": "xyz"
+              }
+            ],
+            "complementZ": 0,
+            "complementW": 1
+          },
+          {
+            "customType": "BABYLON.TransformBlock",
+            "id": 1040,
+            "name": "WorldPos",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [
+              {
+                "name": "vector",
+                "inputName": "vector",
+                "targetBlockId": 1041,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "transform",
+                "inputName": "transform",
+                "targetBlockId": 1042,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "output"
+              },
+              {
+                "name": "xyz"
+              }
+            ],
+            "complementZ": 0,
+            "complementW": 1
+          },
+          {
+            "customType": "BABYLON.InputBlock",
+            "id": 1041,
+            "name": "position",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 8,
+            "mode": 1,
+            "animationType": 0,
+            "min": 0,
+            "max": 0,
+            "isBoolean": false,
+            "matrixMode": 0,
+            "isConstant": false,
+            "groupInInspector": "",
+            "convertToGammaSpace": false,
+            "convertToLinearSpace": false
+          },
+          {
+            "customType": "BABYLON.InputBlock",
+            "id": 1042,
+            "name": "World",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 128,
+            "mode": 0,
+            "systemValue": 1,
+            "animationType": 0,
+            "min": 0,
+            "max": 0,
+            "isBoolean": false,
+            "matrixMode": 0,
+            "isConstant": false,
+            "groupInInspector": "",
+            "convertToGammaSpace": false,
+            "convertToLinearSpace": false
+          },
+          {
+            "customType": "BABYLON.InputBlock",
+            "id": 1043,
+            "name": "ViewProjection",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 128,
+            "mode": 0,
+            "systemValue": 4,
+            "animationType": 0,
+            "min": 0,
+            "max": 0,
+            "isBoolean": false,
+            "matrixMode": 0,
+            "isConstant": false,
+            "groupInInspector": "",
+            "convertToGammaSpace": false,
+            "convertToLinearSpace": false
+          },
+          {
+            "customType": "BABYLON.FragmentOutputBlock",
+            "id": 1044,
+            "name": "FragmentOutput",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 2,
+            "inputs": [
+              {
+                "name": "rgba",
+                "inputName": "rgba",
+                "targetBlockId": 1045,
+                "targetConnectionName": "output",
+                "isExposedOnFrame": true,
+                "exposedPortPosition": -1
+              },
+              {
+                "name": "rgb"
+              },
+              {
+                "name": "a"
+              },
+              {
+                "name": "glow"
+              }
+            ],
+            "outputs": [],
+            "convertToGammaSpace": false,
+            "convertToLinearSpace": false,
+            "useLogarithmicDepth": false
+          },
+          {
+            "customType": "BABYLON.InputBlock",
+            "id": 1045,
+            "name": "color",
+            "comments": "",
+            "visibleInInspector": false,
+            "visibleOnFrame": false,
+            "target": 1,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "output"
+              }
+            ],
+            "type": 64,
+            "mode": 0,
+            "animationType": 0,
+            "min": 0,
+            "max": 0,
+            "isBoolean": false,
+            "matrixMode": 0,
+            "isConstant": false,
+            "groupInInspector": "",
+            "convertToGammaSpace": false,
+            "convertToLinearSpace": false,
+            "valueType": "BABYLON.Color4",
+            "value": [
+              0.8,
+              0.8,
+              0.8,
+              1
+            ]
+          }
+        ],
+        "uniqueId": 1037
+      }
+    },
+    {
+      "id": "mat-brushed-steel",
+      "name": "拉丝钢",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#3366aa",
+        "metallic": 0.8,
+        "roughness": 0.4,
+        "emissiveColor": "#000000",
+        "alpha": 1
+      },
+      "textures": {
+        "albedo": "/assets/textures/tex-mxivft86-13la68.png"
+      }
+    }
+  ],
+  "postProcessing": {
+    "enabled": true,
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.7,
+      "threshold": 0.85,
+      "weight": 0.3,
+      "kernel": 64
+    },
+    "vignette": {
+      "enabled": true,
+      "weight": 0.35,
+      "color": "#000000",
+      "stretch": 0
+    },
+    "toneMapping": {
+      "enabled": true,
+      "type": "aces",
+      "exposure": 1
+    }
+  }
+}

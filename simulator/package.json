@@ -1,0 +1,9 @@
+{
+  "name": "dt-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "mqtt": "^5.10.0"
+  }
+}

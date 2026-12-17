@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "pump-01",
+  "name": "2# 循环泵 · 离心泵孪生",
+  "typeId": "centrifugal-pump",
+  "deviceName": "Pump-01",
+  "sceneNode": "pump01",
+  "enabled": true,
+  "constantOverrides": { "model": "CP-200B" },
+  "createdAt": "2026-12-11T00:00:00.000Z"
+}

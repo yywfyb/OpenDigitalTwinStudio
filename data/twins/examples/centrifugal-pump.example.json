@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "centrifugal-pump",
+  "name": "离心泵",
+  "version": 1,
+  "description": "示例孪生体类型：常数属性（型号/额定参数）+ 感知属性（转速/温度/告警）+ 业务属性（效率分级/负载率/健康指数）+ 超温事件 + 停机/通知行为。",
+  "attributes": {
+    "constant": [
+      { "key": "model", "name": "型号", "dataType": "string", "value": "CP-200" },
+      { "key": "ratedRpm", "name": "额定转速", "dataType": "number", "unit": "rpm", "value": 1500 },
+      { "key": "ratedPower", "name": "额定功率", "dataType": "number", "unit": "kW", "value": 75 }
+    ],
+    "sensed": [
+      { "key": "rpm", "name": "转速", "dataType": "number", "unit": "rpm", "telemetryKey": "rpm" },
+      { "key": "temperature", "name": "温度", "dataType": "number", "unit": "°C", "telemetryKey": "temperature" },
+      { "key": "alarm", "name": "告警", "dataType": "boolean", "telemetryKey": "alarm" }
+    ],
+    "business": [
+      {
+        "key": "efficiencyGrade",
+        "name": "效率分级",
+        "dataType": "string",
+        "expr": "rpm >= 1100 ? 'A' : rpm >= 900 ? 'B' : 'C'",
+        "description": "按转速区间派生 A/B/C 分级"
+      },
+      {
+        "key": "loadPercent",
+        "name": "负载率",
+        "dataType": "number",
+        "unit": "%",
+        "precision": 1,
+        "expr": "clamp(rpm / ratedRpm * 100, 0, 130)"
+      },
+      {
+        "key": "healthIndex",
+        "name": "健康指数",
+        "dataType": "number",
+        "precision": 0,
+        "expr": "round(clamp(100 - abs(temperature - 48) * 2, 0, 100), 0)",
+        "description": "温度偏离 48°C 越多，健康指数越低"
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "overheat",
+      "name": "超温",
+      "description": "温度超过 52°C 触发",
+      "attr": "temperature",
+      "op": "gt",
+      "threshold": 52,
+      "level": "warning",
+      "message": "温度 {value}°C 超过阈值 {threshold}°C（孪生体超温）",
+      "cooldownMs": 15000
+    }
+  ],
+  "behaviors": [
+    {
+      "id": "shutdown",
+      "name": "停机",
+      "type": "control",
+      "description": "下发断电 RPC（执行接入留待 P3-M2 编排）",
+      "params": { "rpc": "setPower", "value": false }
+    },
+    {
+      "id": "notify",
+      "name": "通知",
+      "type": "notify",
+      "description": "向运维推送事件通知",
+      "params": { "channel": "toast", "level": "warning" }
+    }
+  ]
+}

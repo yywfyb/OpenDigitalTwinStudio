@@ -1,0 +1,471 @@
+{
+  "version": 1.7,
+  "id": "animation-demo",
+  "title": "动画时间线演示 v1.7",
+  "description": "schema v1.7 动画时间线：节点/材质/相机/glTF 轨道 + 关键帧缓动 + load/click/select/script 触发器。加载后电机旋转与信标悬浮自动播放；点击货箱播放相机环绕动作；点击信标经脚本沙箱 ctx.playAnimation 触发；选中任意节点时储罐材质闪烁。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "P4-M2 animation timeline demo (schema v1.7)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [
+      0,
+      2.6,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": {
+        "position": [
+          -6,
+          1.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          6,
+          0.5,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-beacon"
+    },
+    {
+      "id": "crate01",
+      "name": "货箱（点击弹跳）",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          0,
+          0.8,
+          3
+        ],
+        "rotation": [
+          0,
+          0.3,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.6
+      }
+    },
+    {
+      "id": "pulse01",
+      "name": "信标（glTF 动画组）",
+      "kind": "gltf",
+      "transform": {
+        "position": [
+          0,
+          1.8,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1.6,
+          1.6,
+          1.6
+        ]
+      },
+      "gltf": {
+        "url": "/models/pulse.gltf",
+        "unitScale": 1
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-beacon",
+      "name": "信标青",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#39d2ff",
+        "metallic": 0.1,
+        "roughness": 0.35,
+        "emissiveColor": "#0da8cc",
+        "alpha": 1
+      },
+      "textures": {}
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "ui": {
+    "overlays": [],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    }
+  },
+  "events": [
+    {
+      "id": "evt-crate-camera",
+      "enabled": true,
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "crate01"
+        }
+      },
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "anim-camera-orbit",
+          "restart": true
+        }
+      ]
+    },
+    {
+      "id": "evt-pulse-script",
+      "enabled": true,
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "pulse01"
+        }
+      },
+      "actions": [
+        {
+          "type": "script",
+          "timeoutMs": 2000,
+          "script": "// v1.7：脚本动作也可驱动动画时间线\nctx.log('信标点击 → 播放相机环绕');\nctx.playAnimation('anim-camera-orbit', { restart: true });\n"
+        }
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "id": "anim-load-motor",
+      "name": "电机旋转（加载循环）",
+      "duration": 4,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "trk-motor-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "motor01",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                6.283,
+                0
+              ],
+              "easing": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anim-load-pulse",
+      "name": "信标悬浮（glTF 加载循环）",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "trk-pulse-group",
+          "kind": "gltf",
+          "channel": "group",
+          "node": "pulse01",
+          "group": "Pulse"
+        }
+      ]
+    },
+    {
+      "id": "anim-click-crate",
+      "name": "货箱弹跳（点击）",
+      "duration": 1,
+      "loop": false,
+      "trigger": {
+        "type": "click",
+        "nodePattern": "crate01"
+      },
+      "tracks": [
+        {
+          "id": "trk-crate-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "crate01",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                0.8,
+                3
+              ],
+              "easing": "easeOut"
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0,
+                2.6,
+                3
+              ],
+              "easing": "easeInOut"
+            },
+            {
+              "t": 1,
+              "v": [
+                0,
+                0.8,
+                3
+              ],
+              "easing": "easeIn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anim-select-beacon",
+      "name": "储罐选中闪烁（选中）",
+      "duration": 2,
+      "loop": false,
+      "trigger": {
+        "type": "select",
+        "nodePattern": "*"
+      },
+      "tracks": [
+        {
+          "id": "trk-beacon-color",
+          "kind": "material",
+          "channel": "color",
+          "material": "mat-beacon",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": "#39d2ff",
+              "easing": "easeInOut"
+            },
+            {
+              "t": 1,
+              "v": "#ffb454",
+              "easing": "easeInOut"
+            },
+            {
+              "t": 2,
+              "v": "#39d2ff",
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "id": "trk-beacon-alpha",
+          "kind": "material",
+          "channel": "alpha",
+          "material": "mat-beacon",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1,
+              "easing": "easeOut"
+            },
+            {
+              "t": 1,
+              "v": 0.35,
+              "easing": "easeIn"
+            },
+            {
+              "t": 2,
+              "v": 1,
+              "easing": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anim-camera-orbit",
+      "name": "相机环绕（脚本触发）",
+      "duration": 3,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "trk-cam-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -1.53,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 3,
+              "v": 0.6,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "id": "trk-cam-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 44,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 3,
+              "v": 30,
+              "easing": "linear"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

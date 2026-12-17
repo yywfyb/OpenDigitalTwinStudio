@@ -1,0 +1,355 @@
+{
+  "version": 2,
+  "id": "render-demo",
+  "title": "渲染质量示例（③ 光照 / 阴影 / IBL）",
+  "description": "视觉轨 ③：程序化 IBL 环境反射（studio 预设）+ PCF 软阴影（ShadowGenerator high）+ 三灯 specular/range + 辉光核与采样 + 后处理 MSAA 4×/FXAA/锐化/对比度/ACES。支持 ?renderQuality=low 一键降档。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "视觉轨 ③ render demo (schema 2.0)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.95,
+    "beta": 1.02,
+    "radius": 34,
+    "target": [
+      0,
+      2.2,
+      0
+    ],
+    "lowerRadiusLimit": 10,
+    "upperRadiusLimit": 90,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#0a1020",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.0025,
+      "start": 20,
+      "end": 120,
+      "color": "#0a1020"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.68,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433",
+      "specular": "#2a3444"
+    },
+    "directionalLight": {
+      "direction": [
+        -0.45,
+        -1,
+        0.35
+      ],
+      "intensity": 2.4,
+      "diffuse": "#fff2d8",
+      "specular": "#fff6e8"
+    },
+    "pointLight": {
+      "position": [
+        7,
+        7,
+        -6
+      ],
+      "intensity": 0.7,
+      "diffuse": "#2673ff",
+      "range": 45
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.6,
+      "blurKernelSize": 96,
+      "samples": 2
+    },
+    "skybox": {
+      "type": "none"
+    },
+    "ibl": {
+      "enabled": true,
+      "preset": "studio",
+      "intensity": 1.1,
+      "rotationY": 35,
+      "blur": 0.2,
+      "size": 128
+    },
+    "shadows": {
+      "enabled": true,
+      "mapSize": 2048,
+      "darkness": 0.32,
+      "filter": "pcf",
+      "quality": "high",
+      "bias": 0.003,
+      "normalBias": 0.04,
+      "blurScale": 2,
+      "blurBoxOffset": 1,
+      "frustumEdgeFalloff": 0.3,
+      "transparencyShadow": false
+    }
+  },
+  "materials": [
+    {
+      "id": "mat-chrome",
+      "name": "抛光金属",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#c8d2dc",
+        "metallic": 1,
+        "roughness": 0.15
+      },
+      "textures": {}
+    },
+    {
+      "id": "mat-paint",
+      "name": "粗糙漆黑",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2f6f4f",
+        "metallic": 0.1,
+        "roughness": 0.85
+      },
+      "textures": {}
+    },
+    {
+      "id": "mat-copper",
+      "name": "拉丝铜",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#b87333",
+        "metallic": 0.9,
+        "roughness": 0.35
+      },
+      "textures": {}
+    },
+    {
+      "id": "mat-beacon",
+      "name": "发光青",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#0a2a33",
+        "metallic": 0,
+        "roughness": 0.4,
+        "emissiveColor": "#25e0ff",
+        "emissiveIntensity": 2.5
+      },
+      "textures": {}
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#34405a",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "chrome-crate",
+      "name": "抛光金属箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 3
+      },
+      "transform": {
+        "position": [
+          -7,
+          1.5,
+          2
+        ],
+        "rotation": [
+          0,
+          0.4,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-chrome"
+    },
+    {
+      "id": "paint-crate",
+      "name": "粗糙漆面箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.4
+      },
+      "transform": {
+        "position": [
+          -3.2,
+          1.2,
+          5
+        ],
+        "rotation": [
+          0,
+          -0.3,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-paint"
+    },
+    {
+      "id": "copper-tank",
+      "name": "铜储罐",
+      "kind": "procedural.tank",
+      "params": {
+        "platform": [
+          7,
+          7
+        ]
+      },
+      "transform": {
+        "position": [
+          4,
+          0,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-copper"
+    },
+    {
+      "id": "motor01",
+      "name": "主电机",
+      "kind": "procedural.motor",
+      "params": {
+        "platform": [
+          7,
+          6
+        ]
+      },
+      "transform": {
+        "position": [
+          10,
+          0,
+          5
+        ],
+        "rotation": [
+          0,
+          -0.5,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-chrome"
+    },
+    {
+      "id": "beacon",
+      "name": "发光信标",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 1
+      },
+      "transform": {
+        "position": [
+          0,
+          5.4,
+          0
+        ],
+        "rotation": [
+          0.3,
+          0.6,
+          0.2
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-beacon"
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "postProcessing": {
+    "enabled": true,
+    "samples": 4,
+    "fxaa": true,
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.6,
+      "threshold": 0.8,
+      "weight": 0.35,
+      "kernel": 64
+    },
+    "vignette": {
+      "enabled": true,
+      "weight": 0.5,
+      "color": "#000000",
+      "stretch": 0
+    },
+    "toneMapping": {
+      "enabled": true,
+      "type": "aces",
+      "exposure": 1.2
+    },
+    "sharpen": {
+      "enabled": true,
+      "edgeAmount": 0.35,
+      "colorAmount": 0.2
+    },
+    "imageProcessing": {
+      "enabled": true,
+      "contrast": 1.15
+    }
+  },
+  "ui": {
+    "overlays": []
+  },
+  "events": [
+    {
+      "id": "render-demo-hint",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "beacon"
+        }
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "message": "③ 渲染示例：IBL studio + PCF 软阴影 + MSAA 4×（?renderQuality=low 可降档）",
+          "level": "info"
+        }
+      ]
+    }
+  ],
+  "effects": []
+}

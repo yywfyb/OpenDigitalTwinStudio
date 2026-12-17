@@ -1,0 +1,20 @@
+name: dt-gateway
+
+# M1 接入扩展：ThingsBoard IoT Gateway（Modbus TCP / OPC UA → TB）
+# 说明：
+# - 网关通过 MQTT(1883) 连接宿主上的 ThingsBoard（与既有 MQTT 直连链路并存，端口不变）
+# - 模拟器在宿主 127.0.0.1:5020(Modbus) / :4840(OPC UA)，经 host.docker.internal 访问
+# - config/tb_gateway.yaml 含网关访问令牌，由 scripts/provision-gateway.mjs 生成，已被 .gitignore 排除
+# - 本地镜像 dt-tb-gateway:3.7.2-asyncua1 由 Dockerfile 基于 thingsboard/tb-gateway:3.7.2 构建，
+#   仅把 asyncua 固定回 1.x（镜像内置 2.2.0 与 OPC UA connector 代码不兼容）
+services:
+  tb-gateway:
+    image: dt-tb-gateway:3.7.2-asyncua1
+    build: .
+    container_name: dt-tb-gateway
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./config:/thingsboard_gateway/config
+      - ./logs:/thingsboard_gateway/logs

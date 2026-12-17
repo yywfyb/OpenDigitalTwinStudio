@@ -1,0 +1,30 @@
+{
+  "name": "dt-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "studio": "vite --host 127.0.0.1 --port 5190 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 5190 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5191"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.39.0",
+    "@babylonjs/inspector": "9.39.0",
+    "@babylonjs/loaders": "9.39.0",
+    "@babylonjs/materials": "9.39.0",
+    "@babylonjs/node-editor": "9.39.0",
+    "@babylonjs/node-particle-editor": "9.39.0",
+    "adm-zip": "^0.5.16",
+    "ajv": "^8.20.0",
+    "monaco-editor": "^0.55.1",
+    "moveable": "^0.53.0",
+    "selecto": "^1.26.3",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.2"
+  }
+}

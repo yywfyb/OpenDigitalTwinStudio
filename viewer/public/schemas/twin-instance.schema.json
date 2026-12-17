@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-twin-mvp.local/schemas/twin-instance.schema.json",
+  "title": "Digital Twin Instance v1 (P3-M1)",
+  "description": "孪生体实例：类型引用 + ThingsBoard 设备绑定 + 场景节点锚点 + 常数属性覆盖。",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "typeId", "deviceName"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "实例 id（如 pump-01）"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "typeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,63}$",
+      "description": "孪生体类型 id（twin-type.schema.json）"
+    },
+    "deviceName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "绑定的 ThingsBoard Device 名称（也支持 Asset 名称，语义等价）"
+    },
+    "sceneNode": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "场景节点 id（可选，用于 Studio 一键定位/预填绑定）"
+    },
+    "enabled": { "type": "boolean", "default": true },
+    "constantOverrides": {
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$" },
+      "additionalProperties": { "type": ["number", "string", "boolean"] }
+    },
+    "createdAt": { "type": "string", "maxLength": 40 }
+  }
+}

@@ -1,0 +1,748 @@
+{
+  "version": 1.1,
+  "id": "gateway-lab",
+  "title": "接入实验室 · Modbus / OPC UA 网关链路",
+  "description": "网关链路演示：Modbus 电机（Modbus-Motor-01）与 OPC UA 泵（Opcua-Pump-01）经 ThingsBoard IoT Gateway 进入遥测；储液罐保留 MQTT 直连（Tank-01），三种接入方式同屏共存。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "derived from factory.scene.json (M1 gateway lab, 2026-12)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [
+      0,
+      2.6,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Modbus-Motor-01",
+      "transform": {
+        "position": [
+          -13,
+          1.2357,
+          0.889
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "pump01",
+      "name": "2# 循环泵",
+      "kind": "procedural.pump",
+      "entityRef": "Opcua-Pump-01",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          0.0094
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          13,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pipe01",
+      "name": "进液管 A",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            -11.4,
+            1.6,
+            0
+          ],
+          [
+            -8.5,
+            3.1,
+            0
+          ],
+          [
+            -4.5,
+            3.1,
+            0
+          ],
+          [
+            -2.2,
+            1.9,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pipe02",
+      "name": "出液管 B",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            2,
+            1.9,
+            0
+          ],
+          [
+            4.6,
+            3.1,
+            0
+          ],
+          [
+            7.6,
+            3.1,
+            0
+          ],
+          [
+            10.6,
+            2.3,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "decor",
+      "name": "点缀",
+      "kind": "group",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crate1",
+      "name": "货箱 1",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -19.8185,
+          0.8,
+          -9.4375
+        ],
+        "rotation": [
+          0,
+          0.3,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.6
+      }
+    },
+    {
+      "id": "crate2",
+      "name": "货箱 2",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -16.2,
+          0.6,
+          -11.5
+        ],
+        "rotation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "params": {
+        "size": 1.2
+      }
+    },
+    {
+      "id": "crate3",
+      "name": "货箱 3",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          18.5,
+          1,
+          -10.5
+        ],
+        "rotation": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "params": {
+        "size": 2
+      }
+    },
+    {
+      "id": "crate4",
+      "name": "货箱 4",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          17.2,
+          0.5,
+          -12.3
+        ],
+        "rotation": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "params": {
+        "size": 1
+      }
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "motor01-rpm-spin",
+        "source": {
+          "entity": "Modbus-Motor-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "motor01.shaft"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.02,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "pump01-rpm-spin",
+        "source": {
+          "entity": "Opcua-Pump-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "pump01.flywheel"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.03,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "tank01-level",
+        "source": {
+          "entity": "Tank-01",
+          "key": "level"
+        },
+        "target": {
+          "node": "tank01.liquid"
+        },
+        "type": "level",
+        "params": {
+          "height": 4,
+          "baseY": 0
+        }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "motors-temperature-heat",
+        "match": {
+          "entityPattern": "Modbus-Motor-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 95
+        }
+      },
+      {
+        "id": "pumps-temperature-heat",
+        "match": {
+          "entityPattern": "Opcua-Pump-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 90
+        }
+      },
+      {
+        "id": "tanks-temperature-heat",
+        "match": {
+          "entityPattern": "Tank-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.shell"
+        },
+        "type": "heat",
+        "params": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      {
+        "id": "all-alarm-blink",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1a1a"
+        }
+      }
+    ]
+  },
+  "ui": {
+    "overlays": [
+      {
+        "id": "motor01-label",
+        "type": "label",
+        "anchor": "motor01",
+        "title": "1# 主电机（Modbus）",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          5.2,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "pump01-label",
+        "type": "label",
+        "anchor": "pump01",
+        "title": "2# 循环泵（OPC UA）",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          4.9,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "tank01-label",
+        "type": "label",
+        "anchor": "tank01",
+        "title": "3# 储液罐（MQTT）",
+        "keys": [
+          "level",
+          "temperature"
+        ],
+        "offset": [
+          0,
+          6.8,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "kpi-overlay-slot",
+        "type": "panel",
+        "title": "KPI 面板占位（P2）",
+        "layout": {
+          "x": 0.02,
+          "y": 0.72,
+          "w": 0.2,
+          "h": 0.2
+        }
+      }
+    ],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "background": "#05080f",
+      "backgroundAlpha": 0,
+      "fit": "contain"
+    },
+    "components": [
+      {
+        "id": "echarts-line-1",
+        "type": "echarts.line",
+        "name": "ECharts 折线图",
+        "x": 0,
+        "y": 0,
+        "w": 520,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 1,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "转速趋势",
+          "smooth": true,
+          "area": true,
+          "showLegend": true,
+          "maxPoints": 60
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "label": "",
+            "unit": "",
+            "color": "#4fd1ff"
+          }
+        ]
+      },
+      {
+        "id": "echarts-gauge-1",
+        "type": "echarts.gauge",
+        "name": "ECharts 仪表盘",
+        "x": 129,
+        "y": 438,
+        "w": 260,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 2,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "仪表盘",
+          "min": 0,
+          "max": 120,
+          "unit": "°C"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "",
+            "unit": "",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "image-1",
+        "type": "image",
+        "name": "图片",
+        "x": 143,
+        "y": 857,
+        "w": 320,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 3,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.78)",
+          "borderWidth": 1,
+          "borderColor": "rgba(88,166,255,.22)",
+          "borderRadius": 10,
+          "padding": 0
+        },
+        "config": {
+          "src": "",
+          "fit": "contain",
+          "opacity": 1
+        },
+        "bindings": []
+      },
+      {
+        "id": "progress-1",
+        "type": "progress",
+        "name": "进度条",
+        "x": 1560,
+        "y": 0,
+        "w": 360,
+        "h": 96,
+        "rotation": 0,
+        "zIndex": 4,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "进度",
+          "max": 100,
+          "height": 10,
+          "color": "#4fd1ff"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "level",
+            "label": "",
+            "unit": "",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "echarts-bar-1",
+        "type": "echarts.bar",
+        "name": "ECharts 柱状图",
+        "x": 1500,
+        "y": 341,
+        "w": 420,
+        "h": 260,
+        "rotation": 0,
+        "zIndex": 5,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderWidth": 1,
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "padding": 10,
+          "color": "#d7e3f4"
+        },
+        "config": {
+          "title": "柱状图",
+          "smooth": false,
+          "showLegend": true,
+          "maxPoints": 30
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "",
+            "unit": "",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "text-1",
+        "type": "text",
+        "name": "文本",
+        "x": 1563,
+        "y": 945,
+        "w": 320,
+        "h": 64,
+        "rotation": 0,
+        "zIndex": 6,
+        "locked": false,
+        "visible": true,
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0,
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "文本标题",
+          "fontSize": 22,
+          "color": "#eaf6ff",
+          "bold": true,
+          "align": "left"
+        },
+        "bindings": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,889 @@
+{
+  "version": 2,
+  "id": "effects-demo",
+  "title": "粒子增强演示（② 预设 + 参数覆盖 + 事件/遥测驱动）",
+  "description": "②粒子增强演示：smokePlume/flow/alarmPulse 新预设 + colors/lifetime/size/emitRate/direction+spread/gravity/blendMode/maxParticles 覆盖；fx-pulse 初始 enabled=false（延迟构建，告警时激活）；fx-burst emitRate=0 仅一次性 burst；点击主电机触发脚本（ctx.effect），遥测 rpm→flow 强度/发射率、温度→plume 颜色映射（编排 valueExpr）。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "P4-M2+ visual track ② particles enhance demo (schema 2.0)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.53,
+    "beta": 0.95,
+    "radius": 36,
+    "target": [
+      0,
+      2.4,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 90,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": {
+        "position": [
+          -13,
+          1.2357,
+          0.889
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "pump01",
+      "name": "2# 循环泵",
+      "kind": "procedural.pump",
+      "entityRef": "Pump-01",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          0.0094
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          13,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pipe01",
+      "name": "进液管 A",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            -11.4,
+            1.6,
+            0
+          ],
+          [
+            -8.5,
+            3.1,
+            0
+          ],
+          [
+            -4.5,
+            3.1,
+            0
+          ],
+          [
+            -2.2,
+            1.9,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pipe02",
+      "name": "出液管 B",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            2,
+            1.9,
+            0
+          ],
+          [
+            4.6,
+            3.1,
+            0
+          ],
+          [
+            7.6,
+            3.1,
+            0
+          ],
+          [
+            10.6,
+            2.3,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "decor",
+      "name": "点缀",
+      "kind": "group",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crate1",
+      "name": "货箱 1",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -19.8185,
+          0.8,
+          -9.4375
+        ],
+        "rotation": [
+          0,
+          0.3,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.6
+      }
+    },
+    {
+      "id": "crate2",
+      "name": "货箱 2",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -16.2,
+          0.6,
+          -11.5
+        ],
+        "rotation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "params": {
+        "size": 1.2
+      }
+    },
+    {
+      "id": "crate3",
+      "name": "货箱 3",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          18.5,
+          1,
+          -10.5
+        ],
+        "rotation": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "params": {
+        "size": 2
+      }
+    },
+    {
+      "id": "crate4",
+      "name": "货箱 4",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          17.2,
+          0.5,
+          -12.3
+        ],
+        "rotation": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "params": {
+        "size": 1
+      }
+    },
+    {
+      "id": "robot01",
+      "name": "glTF robot.glb",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/robot.glb",
+        "unitScale": 1
+      },
+      "transform": {
+        "position": [
+          -7,
+          0,
+          6
+        ]
+      }
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "motor01-rpm-spin",
+        "source": {
+          "entity": "Motor-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "motor01.shaft"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.02,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "pump01-rpm-spin",
+        "source": {
+          "entity": "Pump-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "pump01.flywheel"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.03,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "tank01-level",
+        "source": {
+          "entity": "Tank-01",
+          "key": "level"
+        },
+        "target": {
+          "node": "tank01.liquid"
+        },
+        "type": "level",
+        "params": {
+          "height": 4,
+          "baseY": 0
+        }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "motors-temperature-heat",
+        "match": {
+          "entityPattern": "Motor-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 95
+        }
+      },
+      {
+        "id": "pumps-temperature-heat",
+        "match": {
+          "entityPattern": "Pump-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 90
+        }
+      },
+      {
+        "id": "tanks-temperature-heat",
+        "match": {
+          "entityPattern": "Tank-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.shell"
+        },
+        "type": "heat",
+        "params": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      {
+        "id": "all-alarm-blink",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1a1a"
+        }
+      }
+    ]
+  },
+  "ui": {
+    "overlays": [
+      {
+        "id": "motor01-label",
+        "type": "label",
+        "anchor": "motor01",
+        "title": "1# 主电机",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          5.2,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "pump01-label",
+        "type": "label",
+        "anchor": "pump01",
+        "title": "2# 循环泵",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          4.9,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "tank01-label",
+        "type": "label",
+        "anchor": "tank01",
+        "title": "3# 储液罐",
+        "keys": [
+          "level",
+          "temperature"
+        ],
+        "offset": [
+          0,
+          6.8,
+          0
+        ],
+        "width": 4.6
+      }
+    ],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "background": "#05080f",
+      "backgroundAlpha": 0,
+      "fit": "contain"
+    },
+    "components": []
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    },
+    {
+      "id": "evt-alarm-pulse",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "Motor-*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "effect",
+          "effect": "fx-pulse",
+          "enabled": true,
+          "burst": 12,
+          "color": "#ff3b1f"
+        }
+      ]
+    },
+    {
+      "id": "evt-alarm-clear",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "Motor-*",
+          "key": "alarm"
+        },
+        "when": "falsy"
+      },
+      "actions": [
+        {
+          "type": "effect",
+          "effect": "fx-pulse",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "id": "evt-click-fx-script",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "motor01"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        },
+        {
+          "type": "script",
+          "timeoutMs": 2000,
+          "script": "ctx.effect('fx-burst', { burst: 60 });\nctx.effect('fx-flow', { intensity: 1.9 });\nctx.effect('fx-mist', { color: '#ffd24a', colorEnd: '#ff731f' });\nctx.log('fx script burst', ctx.event.type, ctx.event.node);\nctx.toast('粒子脚本：火花 burst 60 + 气流加速 + 蒸汽变色', 'info', 2500);"
+        }
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "id": "fx-flow",
+      "type": "flow",
+      "enabled": true,
+      "node": "pump01",
+      "offset": [
+        0,
+        2.6,
+        0
+      ],
+      "intensity": 1,
+      "colors": {
+        "start": "#8feaff",
+        "end": "#2f9bff",
+        "alphaStart": 0.85,
+        "alphaEnd": 0.55
+      },
+      "lifetime": [
+        0.6,
+        1.1
+      ],
+      "size": [
+        0.08,
+        0.16
+      ],
+      "emitRate": 60,
+      "direction": [
+        1,
+        0.15,
+        0
+      ],
+      "spread": 18,
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "blendMode": "additive",
+      "maxParticles": 600
+    },
+    {
+      "id": "fx-plume",
+      "type": "smokePlume",
+      "enabled": true,
+      "node": "tank01",
+      "offset": [
+        0,
+        6.6,
+        0
+      ],
+      "intensity": 1,
+      "colors": {
+        "start": "#767d8b",
+        "end": "#4b515d",
+        "alphaStart": 0.55,
+        "alphaEnd": 0.38
+      },
+      "lifetime": [
+        2.8,
+        4.6
+      ],
+      "size": [
+        0.55,
+        1.1
+      ],
+      "emitRate": 36,
+      "direction": [
+        0,
+        1.85,
+        0
+      ],
+      "spread": 22,
+      "gravity": [
+        0.1,
+        0.55,
+        0.05
+      ],
+      "blendMode": "standard",
+      "maxParticles": 800
+    },
+    {
+      "id": "fx-pulse",
+      "type": "alarmPulse",
+      "enabled": false,
+      "node": "motor01",
+      "offset": [
+        0,
+        4.4,
+        0
+      ],
+      "intensity": 1,
+      "colors": {
+        "start": "#ff6a4d",
+        "end": "#ff2a1a",
+        "alphaStart": 0.9,
+        "alphaEnd": 0.7
+      },
+      "lifetime": [
+        0.8,
+        1.2
+      ],
+      "size": [
+        0.8,
+        1.2
+      ],
+      "emitRate": 16,
+      "direction": [
+        0,
+        0.45,
+        0
+      ],
+      "spread": 20,
+      "gravity": [
+        0,
+        0.3,
+        0
+      ],
+      "blendMode": "additive",
+      "maxParticles": 240
+    },
+    {
+      "id": "fx-burst",
+      "type": "spark",
+      "enabled": true,
+      "node": "motor01",
+      "offset": [
+        0,
+        2.8,
+        0
+      ],
+      "intensity": 1,
+      "colors": {
+        "start": "#ffe27a",
+        "end": "#ff8a1f",
+        "alphaStart": 0.95,
+        "alphaEnd": 0.85
+      },
+      "lifetime": [
+        0.3,
+        0.8
+      ],
+      "size": [
+        0.03,
+        0.09
+      ],
+      "emitRate": 0,
+      "direction": [
+        0,
+        1.1,
+        0
+      ],
+      "spread": 55,
+      "gravity": [
+        0,
+        -5,
+        0
+      ],
+      "blendMode": "additive",
+      "maxParticles": 300
+    },
+    {
+      "id": "fx-mist",
+      "type": "steam",
+      "enabled": true,
+      "node": "tank01",
+      "offset": [
+        2.4,
+        3.2,
+        0
+      ],
+      "intensity": 0.9,
+      "colors": {
+        "start": "#dff3ff",
+        "end": "#a9d4ff",
+        "alphaStart": 0.42,
+        "alphaEnd": 0.26
+      },
+      "lifetime": [
+        1.4,
+        2.4
+      ],
+      "size": [
+        0.35,
+        0.8
+      ],
+      "emitRate": 24,
+      "direction": [
+        0,
+        1.2,
+        0
+      ],
+      "spread": 28,
+      "gravity": [
+        0.05,
+        0.45,
+        0
+      ],
+      "blendMode": "standard",
+      "maxParticles": 500
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "orch-rpm-flow",
+      "name": "rpm → 气流强度/发射率",
+      "enabled": true,
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "Pump-01",
+          "key": "rpm"
+        },
+        "edge": "change"
+      },
+      "actions": [
+        {
+          "type": "effect",
+          "effect": "fx-flow",
+          "param": "intensity",
+          "valueExpr": "telemetry['Pump-01'].rpm",
+          "min": 800,
+          "max": 1100,
+          "outMin": 0.4,
+          "outMax": 2
+        },
+        {
+          "type": "effect",
+          "effect": "fx-flow",
+          "param": "emitRate",
+          "valueExpr": "telemetry['Pump-01'].rpm",
+          "min": 800,
+          "max": 1100,
+          "outMin": 20,
+          "outMax": 180
+        }
+      ]
+    },
+    {
+      "id": "orch-temp-plume-color",
+      "name": "温度 → 烟柱颜色",
+      "enabled": true,
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "Motor-01",
+          "key": "temperature"
+        },
+        "edge": "change"
+      },
+      "actions": [
+        {
+          "type": "effect",
+          "effect": "fx-plume",
+          "param": "color",
+          "valueExpr": "telemetry['Motor-01'].temperature",
+          "min": 45,
+          "max": 85
+        }
+      ]
+    },
+    {
+      "id": "orch-fx-burst",
+      "name": "自定义事件 → 火花 burst",
+      "enabled": true,
+      "trigger": {
+        "type": "custom",
+        "name": "fx-burst"
+      },
+      "actions": [
+        {
+          "type": "effect",
+          "effect": "fx-burst",
+          "burst": 40
+        }
+      ]
+    }
+  ]
+}

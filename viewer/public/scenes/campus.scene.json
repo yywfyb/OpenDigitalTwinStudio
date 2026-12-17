@@ -1,0 +1,1453 @@
+{
+  "version": 1.6,
+  "id": "campus",
+  "title": "智慧厂区 · 数字孪生",
+  "description": "按 CAD 总平面图建模的厂区数字孪生：车间一/二、3F 车间、职工宿舍、员工食堂、生产管理用房、圆形多功能厅、庭院绿化、景观水池、篮球场、停车场与围墙。",
+  "metadata": {
+    "author": "qoder",
+    "source": "厂区总平面图 CAD（用地面积 21440 ㎡，总建筑面积 31853 ㎡，建筑密度 39.6%，容积率 1.486，绿地率 27.3%，停车位 126）",
+    "models": "Blender 5.2 建模导出：wp-campus-site / wp-campus-workshop1 / -workshop3f / -workshop2 / -dormitory / -canteen / -admin / -round_hall"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5708,
+    "beta": 0.85,
+    "radius": 200,
+    "target": [
+      0,
+      2,
+      0
+    ],
+    "lowerRadiusLimit": 20,
+    "upperRadiusLimit": 420,
+    "upperBetaLimit": 1.5,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#cfe3f5",
+    "fog": {
+      "mode": "none"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.72,
+      "diffuse": "#ffffff",
+      "groundColor": "#8fa5bb"
+    },
+    "directionalLight": {
+      "direction": [
+        0.45,
+        -1,
+        0.35
+      ],
+      "intensity": 0.78,
+      "diffuse": "#fff4dd"
+    },
+    "glow": {
+      "enabled": false,
+      "intensity": 0.2
+    },
+    "shadows": {
+      "enabled": true,
+      "mapSize": 2048,
+      "darkness": 0.5
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "postProcessing": {
+    "enabled": true,
+    "bloom": {
+      "enabled": true,
+      "intensity": 0.35,
+      "threshold": 0.92,
+      "weight": 0.18,
+      "kernel": 48
+    },
+    "vignette": {
+      "enabled": false
+    },
+    "toneMapping": {
+      "enabled": true,
+      "type": "neutral",
+      "exposure": 1
+    }
+  },
+  "nodes": [
+    {
+      "id": "campusSite",
+      "name": "厂区场地",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-site.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "workshop1",
+      "name": "车间一（T 类车间 · 4F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-workshop1.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "workshop3f",
+      "name": "1#/2#/3# 车间（3F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-workshop3f.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "workshop2",
+      "name": "车间二（T 类车间 · 2F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-workshop2.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "dormitory",
+      "name": "职工宿舍（6F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-dormitory.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "canteen",
+      "name": "员工食堂（1F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-canteen.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "name": "生产管理用房（5F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-admin.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "roundHall",
+      "name": "圆形多功能厅（2F）",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-campus-round_hall.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "sky",
+      "name": "天空",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-sky.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "guard1-path",
+      "name": "厂区巡逻路线",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.16,
+        "points": [
+          [
+            -98,
+            0.14,
+            -47
+          ],
+          [
+            98,
+            0.14,
+            -47
+          ],
+          [
+            98,
+            0.14,
+            47
+          ],
+          [
+            -98,
+            0.14,
+            47
+          ],
+          [
+            -98,
+            0.14,
+            -47
+          ]
+        ]
+      },
+      "material": {
+        "baseColor": "#f6b100",
+        "emissiveColor": "#3a2a00",
+        "specularColor": "#000000",
+        "alpha": 0.8
+      }
+    },
+    {
+      "id": "guard2-path",
+      "name": "中部巡逻路线",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.16,
+        "points": [
+          [
+            19,
+            0.14,
+            -40
+          ],
+          [
+            19,
+            0.14,
+            47
+          ],
+          [
+            25,
+            0.14,
+            47
+          ],
+          [
+            25,
+            0.14,
+            -40
+          ],
+          [
+            19,
+            0.14,
+            -40
+          ]
+        ]
+      },
+      "material": {
+        "baseColor": "#f6b100",
+        "emissiveColor": "#3a2a00",
+        "specularColor": "#000000",
+        "alpha": 0.8
+      }
+    },
+    {
+      "id": "guard1",
+      "name": "厂区巡逻",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-person.glb"
+      },
+      "transform": {
+        "position": [
+          -98,
+          0,
+          -47
+        ],
+        "scaling": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "guard2",
+      "name": "中部巡逻",
+      "kind": "gltf",
+      "gltf": {
+        "url": "/models/wp-person.glb"
+      },
+      "transform": {
+        "position": [
+          19,
+          0,
+          -40
+        ],
+        "scaling": [
+          2,
+          2,
+          2
+        ]
+      }
+    }
+  ],
+  "animations": [
+    {
+      "id": "guard1-route",
+      "name": "厂区巡逻 · 巡逻路线",
+      "duration": 263.64,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard1-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "guard1",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -98,
+                0,
+                -47
+              ]
+            },
+            {
+              "t": 89.09,
+              "v": [
+                98,
+                0,
+                -47
+              ]
+            },
+            {
+              "t": 131.82,
+              "v": [
+                98,
+                0,
+                47
+              ]
+            },
+            {
+              "t": 220.91,
+              "v": [
+                -98,
+                0,
+                47
+              ]
+            },
+            {
+              "t": 263.64,
+              "v": [
+                -98,
+                0,
+                -47
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 89.09,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 131.82,
+              "v": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 220.91,
+              "v": [
+                0,
+                3.141592653589793,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 263.64,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard1-walk",
+      "name": "厂区巡逻 · 行走",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard1-legL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.legL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-legR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.legR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-armL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.armL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard1-armR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard1.armR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard2-route",
+      "name": "中部巡逻 · 巡逻路线",
+      "duration": 103.33,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard2-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "guard2",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                19,
+                0,
+                -40
+              ]
+            },
+            {
+              "t": 48.33,
+              "v": [
+                19,
+                0,
+                47
+              ]
+            },
+            {
+              "t": 51.67,
+              "v": [
+                25,
+                0,
+                47
+              ]
+            },
+            {
+              "t": 100,
+              "v": [
+                25,
+                0,
+                -40
+              ]
+            },
+            {
+              "t": 103.33,
+              "v": [
+                19,
+                0,
+                -40
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 48.33,
+              "v": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 51.67,
+              "v": [
+                0,
+                3.141592653589793,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "v": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "easing": "step"
+            },
+            {
+              "t": 103.33,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard2-walk",
+      "name": "中部巡逻 · 行走",
+      "duration": 1,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "tracks": [
+        {
+          "id": "guard2-legL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.legL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-legR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.legR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.5,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.5,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-armL",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.armL",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guard2-armR",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "guard2.armR",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "v": [
+                -0.4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0.4,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "ui": {
+    "theme": {
+      "accent": "#4fd1ff",
+      "text": "#f3f3f5",
+      "titleColor": "#8c8c95",
+      "panelBackground": "rgba(8,20,44,.86)",
+      "panelBorder": "rgba(255,255,255,.08)",
+      "panelRadius": 2,
+      "tech": false,
+      "chart": {
+        "axis": "#8c8c95",
+        "split": "rgba(255,255,255,.08)",
+        "legend": "#c4c4ca",
+        "tooltipBg": "#141417",
+        "tooltipBorder": "rgba(255,255,255,.16)"
+      }
+    },
+    "overlays": [],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "backgroundAlpha": 0,
+      "fit": "contain",
+      "layout": "flex"
+    },
+    "layout": {
+      "direction": "column",
+      "children": [
+        {
+          "height": 92,
+          "justify": "center",
+          "align": "center",
+          "children": [
+            {
+              "type": "stack",
+              "x": 0,
+              "y": 0,
+              "width": 1920,
+              "height": 92,
+              "children": [
+                "wp-title-img",
+                "wp-title",
+                "wp-tab-waterplant",
+                "wp-tab-campus"
+              ]
+            }
+          ]
+        },
+        {
+          "direction": "row",
+          "grow": 1,
+          "children": [
+            {
+              "direction": "column",
+              "width": 440,
+              "gap": 10,
+              "padding": "8px 0 8px 20px",
+              "children": [
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 96,
+                  "width": 420,
+                  "height": 250,
+                  "children": [
+                    "ov-frame",
+                    "ov-text"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 356,
+                  "width": 420,
+                  "height": 230,
+                  "children": [
+                    "bd-frame",
+                    "bd-text"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 20,
+                  "y": 596,
+                  "width": 420,
+                  "height": 200,
+                  "children": [
+                    "zn-frame",
+                    "zn-text"
+                  ]
+                }
+              ]
+            },
+            {
+              "direction": "column",
+              "grow": 1,
+              "children": [
+                {
+                  "grow": 1
+                }
+              ]
+            },
+            {
+              "direction": "column",
+              "width": 440,
+              "gap": 10,
+              "padding": "8px 20px 8px 0",
+              "children": [
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 96,
+                  "width": 420,
+                  "height": 220,
+                  "children": [
+                    "ind-frame",
+                    "ind-text"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 326,
+                  "width": 420,
+                  "height": 200,
+                  "children": [
+                    "gate-frame",
+                    "gate-text"
+                  ]
+                },
+                {
+                  "type": "stack",
+                  "x": 1480,
+                  "y": 536,
+                  "width": 420,
+                  "height": 190,
+                  "children": [
+                    "note-frame",
+                    "note-text"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "components": [
+      {
+        "id": "wp-title-img",
+        "type": "image",
+        "name": "标题栏",
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 92,
+        "rotation": 0,
+        "zIndex": 31,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%201920%2092'%20width%3D'1920'%20height%3D'92'%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'top'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%23041330'%20stop-opacity%3D'0.92'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23041330'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'plate'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230d3f8f'%20stop-opacity%3D'0.96'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23061a44'%20stop-opacity%3D'0.94'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'sl'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'sr'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.85'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'1920'%20height%3D'92'%20fill%3D'url(%23top)'%2F%3E%0A%20%20%3Cpath%20d%3D'M0%2044%20H610'%20stroke%3D'url(%23sl)'%20stroke-width%3D'2'%2F%3E%0A%20%20%3Cpath%20d%3D'M1310%2044%20H1920'%20stroke%3D'url(%23sr)'%20stroke-width%3D'2'%2F%3E%0A%20%20%3Cpath%20d%3D'M660%208%20H1260%20L1300%2044%20L1260%2080%20H660%20L620%2044%20Z'%20fill%3D'url(%23plate)'%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.65'%20stroke-width%3D'1.5'%2F%3E%0A%20%20%3Cpath%20d%3D'M596%2026%20L616%2044%20L596%2062'%20stroke%3D'%2300e5ff'%20stroke-width%3D'3'%20fill%3D'none'%2F%3E%0A%20%20%3Cpath%20d%3D'M1324%2026%20L1304%2044%20L1324%2062'%20stroke%3D'%2300e5ff'%20stroke-width%3D'3'%20fill%3D'none'%2F%3E%0A%20%20%3Crect%20x%3D'700'%20y%3D'6'%20width%3D'520'%20height%3D'2'%20fill%3D'%2300e5ff'%20fill-opacity%3D'0.85'%2F%3E%0A%20%20%3Crect%20x%3D'760'%20y%3D'82'%20width%3D'400'%20height%3D'2'%20fill%3D'%23ffb300'%20fill-opacity%3D'0.85'%2F%3E%0A%20%20%3Ctext%20x%3D'40'%20y%3D'40'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%238fe9ff'%20letter-spacing%3D'2'%3ECAMPUS%20%C2%B7%20DIGITAL%20TWIN%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D'1880'%20y%3D'40'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'13'%20fill%3D'%238fe9ff'%3E%E7%94%A8%E5%9C%B0%2021440%20%E3%8E%A1%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D'1880'%20y%3D'62'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'12'%20fill%3D'%236fa8cc'%3E%E6%80%BB%E5%BB%BA%E7%AD%91%E9%9D%A2%E7%A7%AF%2031853%20%E3%8E%A1%3C%2Ftext%3E%0A%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-title",
+        "type": "text",
+        "name": "标题",
+        "x": 660,
+        "y": 20,
+        "w": 600,
+        "h": 46,
+        "rotation": 0,
+        "zIndex": 32,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "智慧厂区 · 数字孪生",
+          "fontSize": 32,
+          "color": "#ffffff",
+          "bold": true,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "wp-tab-waterplant",
+        "type": "text",
+        "name": "数字水厂",
+        "x": 1350,
+        "y": 24,
+        "w": 130,
+        "h": 38,
+        "rotation": 0,
+        "zIndex": 33,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "数字水厂",
+          "fontSize": 15,
+          "color": "#9fd8ef",
+          "bold": false,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "rgba(8,20,44,.82)",
+          "borderColor": "rgba(255,255,255,.18)",
+          "borderWidth": 1,
+          "borderRadius": 2,
+          "padding": 4,
+          "color": "#9fd8ef"
+        },
+        "events": [
+          {
+            "id": "go-waterplant",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "jump",
+                "url": "?scene=scenes/waterplant.scene.json",
+                "target": "_self"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wp-tab-campus",
+        "type": "text",
+        "name": "智慧厂区",
+        "x": 1490,
+        "y": 24,
+        "w": 130,
+        "h": 38,
+        "rotation": 0,
+        "zIndex": 34,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "智慧厂区",
+          "fontSize": 15,
+          "color": "#ffffff",
+          "bold": true,
+          "align": "center"
+        },
+        "bindings": [],
+        "style": {
+          "background": "rgba(0,229,255,.18)",
+          "borderColor": "#00e5ff",
+          "borderWidth": 1,
+          "borderRadius": 2,
+          "padding": 4,
+          "color": "#ffffff"
+        },
+        "events": []
+      },
+      {
+        "id": "ov-frame",
+        "type": "image",
+        "name": "厂区概况面板",
+        "x": 20,
+        "y": 96,
+        "w": 420,
+        "h": 250,
+        "rotation": 0,
+        "zIndex": 35,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20250'%20width%3D'420'%20height%3D'250'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'249'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E5%8E%82%E5%8C%BA%E6%A6%82%E5%86%B5%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3ESITE%20OVERVIEW%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20240%20V250%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20240%20V250%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "ov-text",
+        "type": "text",
+        "name": "厂区概况",
+        "x": 32,
+        "y": 140,
+        "w": 396,
+        "h": 196,
+        "rotation": 0,
+        "zIndex": 36,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "用地面积　　　21440 ㎡\n总建筑面积　　31853 ㎡\n建筑占地面积　8495 ㎡\n建筑密度　　　39.6%\n容积率　　　　1.486\n绿地率　　　　27.3%\n绿地面积　　　5853 ㎡\n停车位　　　　126 个",
+          "fontSize": 15,
+          "color": "#e6f7ff",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "bd-frame",
+        "type": "image",
+        "name": "主要建筑面板",
+        "x": 20,
+        "y": 356,
+        "w": 420,
+        "h": 230,
+        "rotation": 0,
+        "zIndex": 37,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20230'%20width%3D'420'%20height%3D'230'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'229'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E4%B8%BB%E8%A6%81%E5%BB%BA%E7%AD%91%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EMAIN%20BUILDINGS%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20220%20V230%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20220%20V230%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "bd-text",
+        "type": "text",
+        "name": "主要建筑",
+        "x": 32,
+        "y": 400,
+        "w": 396,
+        "h": 176,
+        "rotation": 0,
+        "zIndex": 38,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "车间一（T 类车间）　4F　16819 ㎡\n车间二（T 类车间）　2F　3001 ㎡\n1#/2#/3# 车间　　　3F　——\n职工宿舍　　　　　　6F　6946 ㎡\n生产管理用房　　　　5F　5041 ㎡\n员工食堂　　　　　　1F　——\n圆形多功能厅　　　　2F　——",
+          "fontSize": 15,
+          "color": "#e6f7ff",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "zn-frame",
+        "type": "image",
+        "name": "功能分区面板",
+        "x": 20,
+        "y": 596,
+        "w": 420,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 39,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20200'%20width%3D'420'%20height%3D'200'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'199'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E5%8A%9F%E8%83%BD%E5%88%86%E5%8C%BA%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EZONES%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20190%20V200%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20190%20V200%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "zn-text",
+        "type": "text",
+        "name": "功能分区",
+        "x": 32,
+        "y": 640,
+        "w": 396,
+        "h": 146,
+        "rotation": 0,
+        "zIndex": 40,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "西侧：生产区（车间一 / 车间二 / 3F 车间）\n中部：庭院绿化、景观水池、南北向道路\n东侧：生活区（宿舍 / 食堂 / 篮球场）\n东南：生产管理用房、圆形广场、停车场",
+          "fontSize": 15,
+          "color": "#e6f7ff",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "ind-frame",
+        "type": "image",
+        "name": "技术经济指标面板",
+        "x": 1480,
+        "y": 96,
+        "w": 420,
+        "h": 220,
+        "rotation": 0,
+        "zIndex": 41,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20220'%20width%3D'420'%20height%3D'220'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'219'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E6%8A%80%E6%9C%AF%E7%BB%8F%E6%B5%8E%E6%8C%87%E6%A0%87%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EINDICATORS%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20210%20V220%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20210%20V220%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "ind-text",
+        "type": "text",
+        "name": "技术经济指标",
+        "x": 1492,
+        "y": 140,
+        "w": 396,
+        "h": 166,
+        "rotation": 0,
+        "zIndex": 42,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "生产管理用房建筑面积　5041.07 ㎡\n车间一建筑面积　　　　16819.01 ㎡\n车间二建筑面积　　　　3000.95 ㎡\n职工宿舍建筑面积　　　6945.68 ㎡\n容积率 1.486　建筑密度 39.6%　绿地率 27.3%",
+          "fontSize": 15,
+          "color": "#e6f7ff",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "gate-frame",
+        "type": "image",
+        "name": "出入口与交通面板",
+        "x": 1480,
+        "y": 326,
+        "w": 420,
+        "h": 200,
+        "rotation": 0,
+        "zIndex": 43,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20200'%20width%3D'420'%20height%3D'200'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'199'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E5%87%BA%E5%85%A5%E5%8F%A3%E4%B8%8E%E4%BA%A4%E9%80%9A%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3EENTRANCES%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20190%20V200%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20190%20V200%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "gate-text",
+        "type": "text",
+        "name": "出入口",
+        "x": 1492,
+        "y": 370,
+        "w": 396,
+        "h": 146,
+        "rotation": 0,
+        "zIndex": 44,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "厂区主入口：南侧中部\n厂区次入口：南侧西段\n后勤入口：东侧\n内部道路：南北向 6 m 主干道 + 环形支路\n停车位 126 个（南侧停车场 + 篮球场西侧）",
+          "fontSize": 15,
+          "color": "#e6f7ff",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "note-frame",
+        "type": "image",
+        "name": "建模说明面板",
+        "x": 1480,
+        "y": 536,
+        "w": 420,
+        "h": 190,
+        "rotation": 0,
+        "zIndex": 45,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "src": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20190'%20width%3D'420'%20height%3D'190'%3E%0A%20%20%20%20%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'bg'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b1730'%20stop-opacity%3D'0.86'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%23060d1f'%20stop-opacity%3D'0.82'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'hb'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0.85'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%230b56b8'%20stop-opacity%3D'0'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D'ln'%20x1%3D'0'%20y1%3D'0'%20x2%3D'1'%20y2%3D'0'%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.9'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'0.4'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.3'%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D'1'%20stop-color%3D'%2300e5ff'%20stop-opacity%3D'0.05'%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20x%3D'0.5'%20y%3D'0.5'%20width%3D'419'%20height%3D'189'%20rx%3D'2'%20fill%3D'url(%23bg)'%20stroke%3D'rgba(255%2C255%2C255%2C.08)'%2F%3E%0A%20%20%20%20%3Cpath%20d%3D'M0%200%20H235%20L253%2034%20H0%20Z'%20fill%3D'url(%23hb)'%2F%3E%0A%20%20%20%20%3Crect%20x%3D'0'%20y%3D'0'%20width%3D'3'%20height%3D'34'%20fill%3D'%2300e5ff'%2F%3E%0A%20%20%20%20%3Ctext%20x%3D'14'%20y%3D'22'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'16'%20font-weight%3D'600'%20fill%3D'%23f3f3f5'%3E%E5%BB%BA%E6%A8%A1%E8%AF%B4%E6%98%8E%3C%2Ftext%3E%0A%20%20%20%20%3Ctext%20x%3D'408'%20y%3D'21'%20text-anchor%3D'end'%20font-family%3D'Microsoft%20YaHei%2C%20Segoe%20UI%2C%20sans-serif'%20font-size%3D'11'%20fill%3D'%238c8c95'%20letter-spacing%3D'1'%3ENOTES%3C%2Ftext%3E%0A%20%20%20%20%3Cline%20x1%3D'0'%20y1%3D'34.5'%20x2%3D'420'%20y2%3D'34.5'%20stroke%3D'url(%23ln)'%20stroke-width%3D'1'%2F%3E%0A%20%20%20%20%3Cg%20stroke%3D'%2300e5ff'%20stroke-opacity%3D'0.55'%20stroke-width%3D'1.5'%20fill%3D'none'%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%2010%20V0%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%2010%20V0%20H410'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M0%20180%20V190%20H10'%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D'M420%20180%20V190%20H410'%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fsvg%3E",
+          "fit": "fill"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      },
+      {
+        "id": "note-text",
+        "type": "text",
+        "name": "建模说明",
+        "x": 1492,
+        "y": 580,
+        "w": 396,
+        "h": 136,
+        "rotation": 0,
+        "zIndex": 46,
+        "locked": false,
+        "visible": true,
+        "config": {
+          "text": "场景按 CAD 总平面图（5.45 px/m 标定）建模：\n用地范围约 205 × 109 m，建筑层数按图面标注，\n层高按 3.2–5 m 估算；道路、绿化、水池、\n篮球场、停车场、围墙与行道树均按图布置。",
+          "fontSize": 13,
+          "color": "#9fd8ef",
+          "bold": false,
+          "align": "left"
+        },
+        "bindings": [],
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    }
+  ]
+}

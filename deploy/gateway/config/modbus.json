@@ -1,0 +1,28 @@
+{
+  "master": {
+    "slaves": [
+      {
+        "type": "tcp",
+        "host": "host.docker.internal",
+        "port": 5020,
+        "method": "socket",
+        "unitId": 1,
+        "deviceName": "Modbus-Motor-01",
+        "deviceType": "plc-modbus",
+        "pollPeriod": 2000,
+        "timeout": 5,
+        "byteOrder": "BIG",
+        "wordOrder": "BIG",
+        "attributes": [],
+        "timeseries": [
+          { "tag": "rpm", "functionCode": 3, "type": "16uint", "address": 0, "objectsCount": 1 },
+          { "tag": "temperature", "functionCode": 3, "type": "16uint", "address": 1, "objectsCount": 1 },
+          { "tag": "alarm", "functionCode": 3, "type": "16uint", "address": 2, "objectsCount": 1 }
+        ],
+        "attributeUpdates": [],
+        "rpc": []
+      }
+    ]
+  },
+  "id": "d48ab274-012b-4443-94c9-fafb4d880887"
+}

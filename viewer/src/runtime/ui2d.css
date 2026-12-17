@@ -1,0 +1,133 @@
+/* 2D 自由画布（Runtime + Studio 共用） */
+.dt-ui-root {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dt-ui-page {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.dt-ui-item {
+  pointer-events: auto;
+  transform-origin: center center;
+}
+
+.dt-ui-item[data-comp-events]:not([data-comp-events="0"]) {
+  cursor: pointer;
+}
+
+/* v1.5：跟随选中实体的组件在选中时给出轻微描边，便于演示联动 */
+.dt-ui-item.dt-ui-follow-active {
+  box-shadow: 0 0 0 1px rgba(79, 209, 255, .55), 0 0 18px rgba(79, 209, 255, .18);
+  border-radius: 10px;
+}
+
+.dt-ui-comp {
+  user-select: none;
+}
+
+.dt-ui-chart {
+  width: 100%;
+  height: 100%;
+}
+
+.dt-ui-chart canvas {
+  outline: none;
+}
+
+.dt-ui-image {
+  background: rgba(8, 14, 24, .4);
+}
+
+.dt-ui-metric-value {
+  display: inline-block;
+}
+
+.dt-ui-flip .dt-ui-metric-value,
+.dt-ui-flip .dt-ui-metric-row > span:last-child {
+  animation: dt-ui-flip .28s ease;
+}
+
+@keyframes dt-ui-flip {
+  0% { transform: rotateX(64deg); opacity: .35; }
+  100% { transform: rotateX(0); opacity: 1; }
+}
+
+/* 纯 2D 大屏模式：隐藏 3D 画布与非必要 HUD */
+body.ui-screen #renderCanvas {
+  visibility: hidden;
+}
+
+body.ui-screen #legend,
+body.ui-screen #brand {
+  display: none;
+}
+
+/* 科技感主题（scene.ui.theme.tech = true）：角标 + 发光边框 + 标题色条 */
+.dt-ui-tech .dt-ui-comp {
+  box-shadow: 0 10px 28px rgba(0, 12, 34, .45), inset 0 0 26px rgba(0, 229, 255, .05);
+}
+
+.dt-ui-tech .dt-ui-comp::before,
+.dt-ui-tech .dt-ui-comp::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dt-ui-tech .dt-ui-comp::before {
+  left: 0;
+  top: 0;
+  border-left: 2px solid var(--dt-accent);
+  border-top: 2px solid var(--dt-accent);
+}
+
+.dt-ui-tech .dt-ui-comp::after {
+  right: 0;
+  bottom: 0;
+  border-right: 2px solid var(--dt-accent);
+  border-bottom: 2px solid var(--dt-accent);
+}
+
+.dt-ui-tech .dt-ui-head {
+  letter-spacing: .1em;
+  padding-left: 8px;
+  border-left: 3px solid var(--dt-accent);
+  font-size: 13px !important;
+}
+
+.dt-ui-tech .dt-ui-progress-track {
+  background: rgba(0, 229, 255, .14) !important;
+}
+
+/* 装饰性 SVG 图片（面板外框/标题栏）保持透明底 */
+.dt-ui-tech .dt-ui-image {
+  background: transparent !important;
+}
+
+/* flex 布局模式（scene.ui.canvas.layout = 'flex'）：页面铺满视口，容器用 flexbox */
+.dt-ui-page[data-layout="flex"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dt-ui-box {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dt-ui-box[data-box="stack"] {
+  overflow: visible;
+}

@@ -1,0 +1,53 @@
+# 数字孪生低代码大屏 MVP - ThingsBoard CE 3.9.1（长期可运行版本，无 license / 无运行时长限制）
+# 依据官方文档：https://thingsboard.io/docs/user-guide/install/docker/
+# 3.9.x 不属于 4.x 的 license 体系，社区版可长期免费运行，界面无 Development mode 水印。
+# 首次部署：
+#   docker compose run --rm -e INSTALL_TB=true -e LOAD_DEMO=true thingsboard-ce
+# 日常启停：
+#   docker compose up -d / docker compose down
+name: digital-twin-mvp
+
+services:
+  postgres:
+    restart: unless-stopped
+    image: "postgres:16"
+    environment:
+      POSTGRES_DB: thingsboard
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d thingsboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  thingsboard-ce:
+    restart: unless-stopped
+    image: "thingsboard/tb-node:${TB_VERSION:-3.9.1}"
+    ports:
+      - "8080:8080"     # Web UI / REST
+      - "1883:1883"     # MQTT
+      - "8883:8883"     # MQTT over TLS
+      - "7070:7070"     # Edge RPC
+      - "5683-5688:5683-5688/udp"  # CoAP / LwM2M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+    environment:
+      TB_SERVICE_ID: tb-ce-node
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/thingsboard
+      SPRING_DATASOURCE_PASSWORD: postgres
+    volumes:
+      - ./tb-node/conf:/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+    name: tb39-postgres-data
+    driver: local

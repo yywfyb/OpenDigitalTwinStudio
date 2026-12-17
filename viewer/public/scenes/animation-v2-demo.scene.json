@@ -1,0 +1,579 @@
+{
+  "version": 2,
+  "id": "animation-v2-demo",
+  "title": "动画时间线演示 v2",
+  "description": "动画 v2 演示：合成层 + 权重混合（replace/additive）+ 样条 interp + 新缓动（bounceOut）+ 时间标记 markers（toast / highlight / playAnimation weight+speed / script）。加载后 crateB 基线往返循环；可通过标记编排或 window.__DT_RUNTIME__.timeline 驱动其它动画。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "P4-M2 animation v2 demo (schema 2.0)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [
+      0,
+      2.6,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "crateA",
+      "name": "货箱 A（混合演示）",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          -2,
+          0.8,
+          2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.4
+      }
+    },
+    {
+      "id": "crateB",
+      "name": "货箱 B（叠加演示）",
+      "kind": "procedural.crate",
+      "transform": {
+        "position": [
+          2.5,
+          0.8,
+          2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "params": {
+        "size": 1.4
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机（样条演示）",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": {
+        "position": [
+          -6,
+          1.2,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐（弹跳缓动）",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          6,
+          0.5,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-beacon"
+    },
+    {
+      "id": "pulse01",
+      "name": "信标（glTF）",
+      "kind": "gltf",
+      "transform": {
+        "position": [
+          0,
+          1.8,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1.6,
+          1.6,
+          1.6
+        ]
+      },
+      "gltf": {
+        "url": "/models/pulse.gltf",
+        "unitScale": 1
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-beacon",
+      "name": "信标青",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#39d2ff",
+        "metallic": 0.1,
+        "roughness": 0.35,
+        "emissiveColor": "#0da8cc",
+        "alpha": 1
+      },
+      "textures": {}
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "ui": {
+    "overlays": [],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    }
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim-v2-base-move",
+      "name": "底层位移（layer 0）",
+      "duration": 4,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "replace",
+      "layer": 0,
+      "tracks": [
+        {
+          "id": "trk-v2-base-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "crateA",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -2,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 4,
+              "v": [
+                6,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    },
+    {
+      "id": "anim-v2-half-move",
+      "name": "上层半权重位移（layer 1, weight 0.5）",
+      "duration": 4,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "replace",
+      "layer": 1,
+      "tracks": [
+        {
+          "id": "trk-v2-half-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "crateA",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                -2,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 4,
+              "v": [
+                8,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    },
+    {
+      "id": "anim-v2-b-base",
+      "name": "货箱 B 往返（加载循环基线）",
+      "duration": 4,
+      "loop": true,
+      "trigger": {
+        "type": "load"
+      },
+      "blend": "replace",
+      "layer": 0,
+      "tracks": [
+        {
+          "id": "trk-v2-bbase-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "crateB",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                2.5,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 2,
+              "v": [
+                2.5,
+                0.8,
+                4
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 4,
+              "v": [
+                2.5,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    },
+    {
+      "id": "anim-v2-additive-bob",
+      "name": "货箱 B 叠加起伏（additive, layer 5）",
+      "duration": 2,
+      "loop": true,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "additive",
+      "layer": 5,
+      "tracks": [
+        {
+          "id": "trk-v2-bob-pos",
+          "kind": "node",
+          "channel": "position",
+          "node": "crateB",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                2.5,
+                0.8,
+                2
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 1,
+              "v": [
+                2.5,
+                1.8,
+                2
+              ],
+              "easing": "sineInOut"
+            },
+            {
+              "t": 2,
+              "v": [
+                2.5,
+                0.8,
+                2
+              ],
+              "easing": "sineInOut"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    },
+    {
+      "id": "anim-v2-showcase",
+      "name": "标记编排（markers）",
+      "duration": 3,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "replace",
+      "layer": 0,
+      "tracks": [],
+      "markers": [
+        {
+          "t": 1,
+          "name": "m-toast",
+          "actions": [
+            {
+              "type": "toast",
+              "message": "动画标记：t=1 提示",
+              "level": "info",
+              "ttlMs": 3000
+            },
+            {
+              "type": "highlightNode",
+              "node": "tank01",
+              "color": "#ffb454",
+              "ttlMs": 1500
+            }
+          ]
+        },
+        {
+          "t": 1.5,
+          "name": "m-play",
+          "actions": [
+            {
+              "type": "playAnimation",
+              "animation": "anim-v2-additive-bob",
+              "restart": true,
+              "weight": 0.5,
+              "speed": 2
+            }
+          ]
+        },
+        {
+          "t": 2,
+          "name": "m-script",
+          "actions": [
+            {
+              "type": "script",
+              "timeoutMs": 2000,
+              "script": "ctx.log('marker script fired');\nctx.toast('脚本动作：标记触发', 'info', 3000);\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anim-v2-spline",
+      "name": "电机样条旋转（interp spline）",
+      "duration": 2,
+      "loop": true,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "replace",
+      "layer": 0,
+      "tracks": [
+        {
+          "id": "trk-v2-spline-rot",
+          "kind": "node",
+          "channel": "rotation",
+          "node": "motor01",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 1,
+              "v": [
+                0,
+                1.5708,
+                0
+              ],
+              "interp": "spline"
+            },
+            {
+              "t": 2,
+              "v": [
+                0,
+                0,
+                0
+              ],
+              "interp": "spline"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    },
+    {
+      "id": "anim-v2-ease-bounce",
+      "name": "储罐弹跳缩放（bounceOut）",
+      "duration": 1,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "blend": "replace",
+      "layer": 0,
+      "tracks": [
+        {
+          "id": "trk-v2-bounce-scale",
+          "kind": "node",
+          "channel": "scaling",
+          "node": "tank01",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                1,
+                1,
+                1
+              ],
+              "easing": "linear"
+            },
+            {
+              "t": 1,
+              "v": [
+                1,
+                1.5,
+                1
+              ],
+              "easing": "bounceOut"
+            }
+          ]
+        }
+      ],
+      "markers": []
+    }
+  ]
+}

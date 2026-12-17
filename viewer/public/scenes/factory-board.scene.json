@@ -1,0 +1,722 @@
+{
+  "version": 1.1,
+  "id": "factory-board",
+  "title": "数字孪生 · 产线看板（3D + 2D）",
+  "description": "P2 示例：在工厂 3D 场景上叠加 2D 自由画布组件（指标卡/ECharts/仪表盘/进度条），遥测实时驱动。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "migrated from viewer/src/factory.js + config/mapping.json (2026-12)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.5325,
+    "beta": 0.952,
+    "radius": 44,
+    "target": [
+      0,
+      2.6,
+      0
+    ],
+    "lowerRadiusLimit": 12,
+    "upperRadiusLimit": 80,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#05080f",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.006,
+      "color": "#05090f"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.75,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433"
+    },
+    "directionalLight": {
+      "direction": [
+        0.35,
+        -1,
+        0.25
+      ],
+      "intensity": 0.5,
+      "diffuse": "#fff5e0"
+    },
+    "pointLight": {
+      "position": [
+        0,
+        9,
+        -8
+      ],
+      "intensity": 0.5,
+      "diffuse": "#2673ff"
+    },
+    "glow": {
+      "enabled": true,
+      "intensity": 0.55
+    },
+    "skybox": {
+      "type": "none"
+    }
+  },
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 60,
+        "height": 40
+      },
+      "material": {
+        "baseColor": "#0d121c",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "grid",
+      "name": "参考网格",
+      "kind": "grid",
+      "transform": {
+        "position": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      "params": {
+        "width": 56,
+        "depth": 36,
+        "step": 2,
+        "color": "#1a425c",
+        "alpha": 0.5
+      }
+    },
+    {
+      "id": "motor01",
+      "name": "1# 主电机",
+      "kind": "procedural.motor",
+      "entityRef": "Motor-01",
+      "transform": {
+        "position": [
+          -13,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pump01",
+      "name": "2# 循环泵",
+      "kind": "procedural.pump",
+      "entityRef": "Pump-01",
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "tank01",
+      "name": "3# 储液罐",
+      "kind": "procedural.tank",
+      "entityRef": "Tank-01",
+      "transform": {
+        "position": [
+          13,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pipe01",
+      "name": "进液管 A",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            -11.4,
+            1.6,
+            0
+          ],
+          [
+            -8.5,
+            3.1,
+            0
+          ],
+          [
+            -4.5,
+            3.1,
+            0
+          ],
+          [
+            -2.2,
+            1.9,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pipe02",
+      "name": "出液管 B",
+      "kind": "procedural.pipe",
+      "params": {
+        "radius": 0.17,
+        "points": [
+          [
+            2,
+            1.9,
+            0
+          ],
+          [
+            4.6,
+            3.1,
+            0
+          ],
+          [
+            7.6,
+            3.1,
+            0
+          ],
+          [
+            10.6,
+            2.3,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "decor",
+      "name": "点缀",
+      "kind": "group",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crate1",
+      "name": "货箱 1",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -18,
+          0.8,
+          -10
+        ],
+        "rotation": [
+          0,
+          0.3,
+          0
+        ]
+      },
+      "params": {
+        "size": 1.6
+      }
+    },
+    {
+      "id": "crate2",
+      "name": "货箱 2",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          -16.2,
+          0.6,
+          -11.5
+        ],
+        "rotation": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "params": {
+        "size": 1.2
+      }
+    },
+    {
+      "id": "crate3",
+      "name": "货箱 3",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          18.5,
+          1,
+          -10.5
+        ],
+        "rotation": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "params": {
+        "size": 2
+      }
+    },
+    {
+      "id": "crate4",
+      "name": "货箱 4",
+      "kind": "procedural.crate",
+      "parent": "decor",
+      "transform": {
+        "position": [
+          17.2,
+          0.5,
+          -12.3
+        ],
+        "rotation": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "params": {
+        "size": 1
+      }
+    }
+  ],
+  "bindings": {
+    "rules": [
+      {
+        "id": "motor01-rpm-spin",
+        "source": {
+          "entity": "Motor-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "motor01.shaft"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.02,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "pump01-rpm-spin",
+        "source": {
+          "entity": "Pump-01",
+          "key": "rpm"
+        },
+        "target": {
+          "node": "pump01.flywheel"
+        },
+        "type": "spin",
+        "params": {
+          "factor": 0.03,
+          "axis": "y"
+        }
+      },
+      {
+        "id": "tank01-level",
+        "source": {
+          "entity": "Tank-01",
+          "key": "level"
+        },
+        "target": {
+          "node": "tank01.liquid"
+        },
+        "type": "level",
+        "params": {
+          "height": 4,
+          "baseY": 0
+        }
+      }
+    ],
+    "batchRules": [
+      {
+        "id": "motors-temperature-heat",
+        "match": {
+          "entityPattern": "Motor-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 95
+        }
+      },
+      {
+        "id": "pumps-temperature-heat",
+        "match": {
+          "entityPattern": "Pump-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.body"
+        },
+        "type": "heat",
+        "params": {
+          "min": 30,
+          "max": 90
+        }
+      },
+      {
+        "id": "tanks-temperature-heat",
+        "match": {
+          "entityPattern": "Tank-*",
+          "key": "temperature"
+        },
+        "target": {
+          "nodeTemplate": "{root}.shell"
+        },
+        "type": "heat",
+        "params": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      {
+        "id": "all-alarm-blink",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "target": {
+          "nodeTemplate": "{root}.beacon"
+        },
+        "type": "blink",
+        "params": {
+          "color": "#ff1a1a"
+        }
+      }
+    ]
+  },
+  "ui": {
+    "overlays": [
+      {
+        "id": "motor01-label",
+        "type": "label",
+        "anchor": "motor01",
+        "title": "1# 主电机",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          5.2,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "pump01-label",
+        "type": "label",
+        "anchor": "pump01",
+        "title": "2# 循环泵",
+        "keys": [
+          "rpm",
+          "temperature",
+          "alarm"
+        ],
+        "offset": [
+          0,
+          4.9,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "tank01-label",
+        "type": "label",
+        "anchor": "tank01",
+        "title": "3# 储液罐",
+        "keys": [
+          "level",
+          "temperature"
+        ],
+        "offset": [
+          0,
+          6.8,
+          0
+        ],
+        "width": 4.6
+      },
+      {
+        "id": "kpi-overlay-slot",
+        "type": "panel",
+        "title": "KPI 面板占位（P2）",
+        "layout": {
+          "x": 0.02,
+          "y": 0.72,
+          "w": 0.2,
+          "h": 0.2
+        }
+      }
+    ],
+    "selection": {
+      "enabled": true,
+      "panel": "entity-detail"
+    },
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay",
+      "background": "#05080f",
+      "backgroundAlpha": 0,
+      "fit": "contain"
+    },
+    "components": [
+      {
+        "id": "metric-motor-rpm",
+        "type": "metric",
+        "name": "1# 电机转速",
+        "x": 36,
+        "y": 94,
+        "w": 250,
+        "h": 124,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "borderWidth": 1,
+          "padding": 14
+        },
+        "config": {
+          "title": "1# 电机转速",
+          "unit": "rpm",
+          "precision": 0,
+          "fontSize": 38,
+          "color": "#4fd1ff"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "unit": "rpm",
+            "color": "#4fd1ff"
+          }
+        ]
+      },
+      {
+        "id": "metric-tank-level",
+        "type": "metric",
+        "name": "储罐液位",
+        "x": 300,
+        "y": 94,
+        "w": 250,
+        "h": 124,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "borderWidth": 1,
+          "padding": 14
+        },
+        "config": {
+          "title": "3# 储罐液位",
+          "unit": "%",
+          "precision": 1,
+          "fontSize": 38,
+          "color": "#4ade80"
+        },
+        "bindings": [
+          {
+            "entity": "Tank-01",
+            "key": "level",
+            "unit": "%",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "gauge-motor-temp",
+        "type": "echarts.gauge",
+        "name": "电机温度仪表",
+        "x": 36,
+        "y": 236,
+        "w": 300,
+        "h": 262,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "borderWidth": 1,
+          "padding": 10
+        },
+        "config": {
+          "title": "1# 电机温度",
+          "min": 0,
+          "max": 120,
+          "unit": "°C"
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "temperature",
+            "label": "温度",
+            "unit": "°C",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "line-rpm",
+        "type": "echarts.line",
+        "name": "转速趋势",
+        "x": 352,
+        "y": 236,
+        "w": 640,
+        "h": 262,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "borderWidth": 1,
+          "padding": 10
+        },
+        "config": {
+          "title": "转速趋势（实时滚动）",
+          "smooth": true,
+          "area": true,
+          "showLegend": true,
+          "maxPoints": 60
+        },
+        "bindings": [
+          {
+            "entity": "Motor-01",
+            "key": "rpm",
+            "label": "1# 电机",
+            "unit": "rpm",
+            "color": "#4fd1ff"
+          },
+          {
+            "entity": "Pump-01",
+            "key": "rpm",
+            "label": "2# 循环泵",
+            "unit": "rpm",
+            "color": "#ffb454"
+          }
+        ]
+      },
+      {
+        "id": "progress-tank",
+        "type": "progress",
+        "name": "储罐液位进度",
+        "x": 36,
+        "y": 516,
+        "w": 430,
+        "h": 110,
+        "rotation": 0,
+        "zIndex": 10,
+        "style": {
+          "background": "rgba(10,20,34,.82)",
+          "borderColor": "#1e3a52",
+          "borderRadius": 10,
+          "borderWidth": 1,
+          "padding": 14
+        },
+        "config": {
+          "title": "3# 储罐液位",
+          "max": 100,
+          "height": 12,
+          "color": "#4ade80"
+        },
+        "bindings": [
+          {
+            "entity": "Tank-01",
+            "key": "level",
+            "label": "液位",
+            "unit": "%",
+            "color": "#4ade80"
+          }
+        ]
+      },
+      {
+        "id": "title-board",
+        "type": "text",
+        "name": "看板标题",
+        "x": 36,
+        "y": 24,
+        "w": 900,
+        "h": 52,
+        "rotation": 0,
+        "zIndex": 20,
+        "style": {
+          "background": "transparent",
+          "borderWidth": 0,
+          "borderRadius": 0,
+          "padding": 0
+        },
+        "config": {
+          "text": "数字孪生 · 产线实时看板",
+          "fontSize": 26,
+          "color": "#eaf6ff",
+          "bold": true,
+          "align": "left"
+        },
+        "bindings": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "select-on-click",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "*"
+        }
+      },
+      "actions": [
+        {
+          "type": "select",
+          "panel": "entity-detail"
+        }
+      ]
+    },
+    {
+      "id": "alarm-toast",
+      "trigger": {
+        "type": "telemetry",
+        "match": {
+          "entityPattern": "*",
+          "key": "alarm"
+        },
+        "when": "truthy"
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "level": "warning",
+          "message": "{label} 告警（{key}）",
+          "ttlMs": 5000
+        }
+      ]
+    }
+  ]
+}

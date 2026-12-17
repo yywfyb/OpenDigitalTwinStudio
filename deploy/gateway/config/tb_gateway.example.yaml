@@ -1,0 +1,23 @@
+# ThingsBoard IoT Gateway 主配置（样例）
+# 实际使用：运行 `node scripts/provision-gateway.mjs` 生成 tb_gateway.yaml（含网关访问令牌，勿提交）
+thingsboard:
+  host: host.docker.internal
+  port: 1883
+  remoteShell: false
+  remoteConfiguration: false
+  security:
+    accessToken: "<由 provision-gateway.mjs 写入>"
+  qos: 1
+
+storage:
+  type: memory
+  read_records_count: 100
+  max_records_count: 100000
+
+connectors:
+  - name: Modbus Connector
+    type: modbus
+    configuration: modbus.json
+  - name: OPC-UA Connector
+    type: opcua
+    configuration: opcua.json

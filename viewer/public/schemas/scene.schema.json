@@ -1,0 +1,3092 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-twin-mvp.local/schemas/scene.schema.json",
+  "title": "Digital Twin Scene Schema v2.0",
+  "description": "OpenDigitalTwinStudio 数字孪生平台 Runtime 场景定义 v2.0（兼容 v1–v1.9）：nodes（程序化节点/模型引用/变换/材质/可见性，v1.6 起支持 materialRef 引用材质库，v1.8 起支持 componentState 组件启用状态；v2.0 模型格式扩展（因 JSON 数值 1.10 与 1.1 等价，版本号直接升至 2.0）：kind 新增 obj/stl/fbx（Babylon 内置 loader）与 pointcloud（PLY/PCD/LAS 轻量解析 + 抽样）、materials（PBR/Standard/NodeMaterial 材质库 + 纹理）、environment（灯光/天空/雾）、bindings（设备测点→属性/动画/颜色，支持批量规则与孪生体属性）、ui（3D 标签 + 2D 自由画布组件，支持 click/hover 事件与 $selection 跟随）、events（点击/告警动作 + script 沙箱脚本）、animations（v1.7 时间线：节点/材质/相机/glTF AnimationGroup 轨道 + 关键帧 + 缓动 + 循环，触发器 load/click/select/script）、v1.9 事件编排 orchestrations（低代码条件/分支/延时/序列/变量 + 代码模式）、variables（会话变量）、orchestrationConfig（deviceRpc 白名单）、3D 辅助（clipping/annotations/tour/effects 含 NPE 自定义粒子）、postProcessing（Bloom/暗角/色调映射）。",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "bindings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "enum": [
+        1,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        1.6,
+        1.7,
+        1.8,
+        1.9,
+        2
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]*$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "camera": {
+      "$ref": "#/$defs/camera"
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "description": "3D 节点列表；纯 2D 大屏（ui.canvas.mode=screen）可为空"
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/materialLibraryItem"
+      },
+      "description": "v1.6：场景材质库；节点通过 materialRef 引用，Runtime 构建 PBR/Standard/NodeMaterial"
+    },
+    "bindings": {
+      "$ref": "#/$defs/bindings"
+    },
+    "ui": {
+      "$ref": "#/$defs/ui"
+    },
+    "clipping": {
+      "$ref": "#/$defs/clipping"
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/annotation"
+      }
+    },
+    "tour": {
+      "$ref": "#/$defs/tour"
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    },
+    "postProcessing": {
+      "$ref": "#/$defs/postProcessing"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/eventRule"
+      }
+    },
+    "scripts": {
+      "type": "object",
+      "description": "P2-M3：可复用脚本表（id → JS 代码），事件动作可用 scriptId 引用；代码在 Runtime Web Worker 沙箱执行",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20000
+      }
+    },
+    "animations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/animation"
+      },
+      "description": "v1.7：动画时间线（节点/材质/相机/glTF 轨道 + 关键帧），Studio 预览与 Runtime 触发播放共用"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variable"
+      },
+      "description": "v1.9：会话变量（Runtime 内存态，不持久化）；条件/动作通过 variables.<name> 访问"
+    },
+    "orchestrations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/orchestration"
+      },
+      "description": "v1.9：事件编排（低代码可视化 + JSON 代码模式）：触发器 + 条件/分支/延时/序列/变量 + 沙箱脚本"
+    },
+    "orchestrationConfig": {
+      "$ref": "#/$defs/orchestrationConfig"
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "componentToggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "false=该组件在 Runtime 不生效；缺省 true（未出现的组件键同样视为启用）"
+        }
+      },
+      "description": "v1.8：单个组件的启用状态（仅记录非默认值，旧场景无需该字段）"
+    },
+    "componentState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "$ref": "#/$defs/componentToggle"
+        },
+        "fx": {
+          "$ref": "#/$defs/componentToggle"
+        },
+        "animation": {
+          "$ref": "#/$defs/componentToggle"
+        },
+        "events": {
+          "$ref": "#/$defs/componentToggle"
+        },
+        "bindings": {
+          "$ref": "#/$defs/componentToggle"
+        },
+        "label": {
+          "$ref": "#/$defs/componentToggle"
+        }
+      },
+      "description": "v1.8：节点组件启用状态；仅显式禁用时记录 {enabled:false}，无默认值、可整体缺省"
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "rotation": {
+          "$ref": "#/$defs/vec3"
+        },
+        "scaling": {
+          "$ref": "#/$defs/vec3"
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseColor": {
+          "$ref": "#/$defs/color"
+        },
+        "emissiveColor": {
+          "$ref": "#/$defs/color"
+        },
+        "specularColor": {
+          "$ref": "#/$defs/color"
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "materialTextureUrl": {
+      "type": "string",
+      "pattern": "^/assets/(textures|library)/[A-Za-z0-9][A-Za-z0-9._/-]*\\.(png|jpe?g|webp)$",
+      "description": "纹理地址：/assets/textures/<文件>（v1.6 纹理库）或 /assets/library/uploads/<文件>"
+    },
+    "materialParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseColor": {
+          "$ref": "#/$defs/color"
+        },
+        "metallic": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.7
+        },
+        "emissiveColor": {
+          "$ref": "#/$defs/color"
+        },
+        "emissiveIntensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 1
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "specularColor": {
+          "$ref": "#/$defs/color",
+          "description": "Standard 材质高光色；PBR 忽略"
+        }
+      }
+    },
+    "materialTextures": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "albedo": {
+          "$ref": "#/$defs/materialTextureUrl"
+        },
+        "normal": {
+          "$ref": "#/$defs/materialTextureUrl"
+        },
+        "emissive": {
+          "$ref": "#/$defs/materialTextureUrl"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 512,
+          "description": "纹理平铺次数（UV 缩放）"
+        },
+        "uScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 512,
+          "description": "U 方向平铺次数"
+        },
+        "vScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 512,
+          "description": "V 方向平铺次数"
+        }
+      }
+    },
+    "materialLibraryItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "enum": [
+            "pbr",
+            "standard",
+            "node"
+          ],
+          "description": "pbr=PBRMaterial；standard=StandardMaterial；node=NodeMaterial（NME 序列化）"
+        },
+        "params": {
+          "$ref": "#/$defs/materialParams"
+        },
+        "textures": {
+          "$ref": "#/$defs/materialTextures"
+        },
+        "nodeMaterial": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "NME 序列化对象（node 类型必填）；Runtime 通过 NodeMaterial.Parse 还原，不需要加载编辑器包"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "node"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "nodeMaterial"
+            ]
+          }
+        }
+      ]
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "group",
+            "ground",
+            "grid",
+            "gltf",
+            "obj",
+            "stl",
+            "fbx",
+            "pointcloud",
+            "procedural.motor",
+            "procedural.pump",
+            "procedural.tank",
+            "procedural.pipe",
+            "procedural.crate"
+          ],
+          "description": "节点类型；gltf/obj/stl/fbx=引用 /models/ 下的网格模型（资源目录）；pointcloud=引用 /models/ 下的 PLY/PCD/LAS 点云（轻量解析 + 抽样）"
+        },
+        "gltf": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "模型地址，约定放在 /models/ 资源目录，如 /models/robot.glb"
+            },
+            "unitScale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "单位换算系数：glTF 约定单位=米，场景单位=米；默认 1，等价于节点 transform.scaling 的额外倍率"
+            }
+          },
+          "description": "kind=gltf 时的模型引用参数（加载失败时 Runtime 渲染占位线框并告警）"
+        },
+        "obj": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Wavefront OBJ 模型地址，约定放在 /models/ 资源目录，如 /models/valve.obj"
+            },
+            "unitScale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "单位换算系数：OBJ 无单位约定，按作者导出单位换算到米（如毫米导出填 0.001）；默认 1"
+            }
+          },
+          "description": "v2.0：kind=obj 时的模型引用参数（Babylon 内置 OBJ loader 加载；不支持 .mtl 伴随文件，使用默认材质或节点 material/materialRef）"
+        },
+        "stl": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "STL 模型地址（二进制或 ASCII），约定放在 /models/ 资源目录，如 /models/impeller.stl"
+            },
+            "unitScale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "单位换算系数：STL 无单位约定，按作者导出单位换算到米；默认 1"
+            }
+          },
+          "description": "v2.0：kind=stl 时的模型引用参数（Babylon 内置 STL loader 加载）"
+        },
+        "fbx": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "FBX 模型地址（二进制或 ASCII），约定放在 /models/ 资源目录，如 /models/cabinet.fbx"
+            },
+            "unitScale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "单位换算系数：默认 1（loader 默认 unitScale=preserve 不自动换算）；按需调整到米"
+            }
+          },
+          "description": "v2.0：kind=fbx 时的模型引用参数（Babylon 9 内置纯 TS FBX loader 加载，不依赖 Autodesk FBX SDK；不支持动画/蒙皮/约束）"
+        },
+        "pointcloud": {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "点云地址，约定放在 /models/ 资源目录，如 /models/scan.ply"
+            },
+            "format": {
+              "enum": [
+                "ply",
+                "pcd",
+                "las"
+              ],
+              "description": "点云格式；缺省时按文件魔数/URL 扩展名自动识别"
+            },
+            "pointSize": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "渲染点尺寸（像素，WebGL 点精灵大小），默认 2"
+            },
+            "maxPoints": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 2000000,
+              "description": "渲染抽样上限：总点数超过该值时按 stride=ceil(total/maxPoints) 均匀抽样；默认 150000，硬上限 2000000"
+            },
+            "unitScale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "单位换算系数：点云坐标按文件原样读取，默认 1；整体缩放用该字段"
+            }
+          },
+          "description": "v2.0：kind=pointcloud 时的点云引用参数（PLY ascii/binary、PCD ascii/binary、LAS 1.0–1.4 点格式 0–3/6–8；无 RGB 时按高程色带着色）"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "entityRef": {
+          "type": "string",
+          "description": "ThingsBoard 数据源/设备名称；用于遥测匹配、批量绑定与点击选中"
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "material": {
+          "$ref": "#/$defs/material",
+          "description": "覆盖该节点主网格的材质（主网格由 kind 的 builder 决定）；与 materialRef 同时存在时 materialRef 优先"
+        },
+        "materialRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$",
+          "description": "v1.6：引用顶层 materials[].id，材质应用到该节点下全部网格；优先于旧 material 覆盖"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "kind 专属参数（尺寸、管道折点、地面宽高等）"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "componentState": {
+          "$ref": "#/$defs/componentState"
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "arcRotate"
+        },
+        "alpha": {
+          "type": "number"
+        },
+        "beta": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "target": {
+          "$ref": "#/$defs/vec3"
+        },
+        "lowerRadiusLimit": {
+          "type": "number"
+        },
+        "upperRadiusLimit": {
+          "type": "number"
+        },
+        "upperBetaLimit": {
+          "type": "number"
+        },
+        "wheelDeltaPercentage": {
+          "type": "number"
+        },
+        "panningSensibility": {
+          "type": "number"
+        },
+        "minZ": {
+          "type": "number"
+        }
+      }
+    },
+    "lightHemi": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "$ref": "#/$defs/vec3"
+        },
+        "intensity": {
+          "type": "number"
+        },
+        "diffuse": {
+          "$ref": "#/$defs/color"
+        },
+        "groundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "③：关闭后该灯不参与照明"
+        },
+        "specular": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "lightDirectional": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "$ref": "#/$defs/vec3"
+        },
+        "intensity": {
+          "type": "number"
+        },
+        "diffuse": {
+          "$ref": "#/$defs/color"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "③：关闭后该灯不参与照明，阴影同时失效"
+        },
+        "specular": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "lightPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "intensity": {
+          "type": "number"
+        },
+        "diffuse": {
+          "$ref": "#/$defs/color"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "specular": {
+          "$ref": "#/$defs/color"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "③：点光衰减距离；缺省为 Babylon 默认（不衰减）"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clearColor": {
+          "$ref": "#/$defs/color"
+        },
+        "fog": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "exp",
+                "exp2",
+                "linear"
+              ]
+            },
+            "density": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "end": {
+              "type": "number"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            }
+          }
+        },
+        "hemisphericLight": {
+          "$ref": "#/$defs/lightHemi"
+        },
+        "directionalLight": {
+          "$ref": "#/$defs/lightDirectional"
+        },
+        "pointLight": {
+          "$ref": "#/$defs/lightPoint"
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "intensity": {
+              "type": "number"
+            },
+            "blurKernelSize": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 256,
+              "default": 64,
+              "description": "③：辉光模糊核尺寸"
+            },
+            "samples": {
+              "type": "integer",
+              "enum": [1, 2, 4],
+              "default": 1,
+              "description": "③：辉光主纹理 MSAA 采样数（低质量档位强制 1）"
+            }
+          }
+        },
+        "skybox": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "enum": [
+                "none",
+                "color"
+              ]
+            }
+          },
+          "description": "天空盒占位：P1 仅支持 none/纯色背景（clearColor），贴图天空盒后续阶段扩展"
+        },
+        "shadows": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "mapSize": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 4096,
+              "default": 2048
+            },
+            "darkness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.35
+            },
+            "filter": {
+              "enum": ["none", "pcf", "pcss", "blurredExponential", "closeExponential"],
+              "default": "pcf",
+              "description": "③：阴影过滤算法。none=硬阴影；pcf=百分比接近过滤；pcss=接触硬化软阴影；blurredExponential/closeExponential=指数模糊阴影。低质量档位下 pcss 退化为 pcf"
+            },
+            "quality": {
+              "enum": ["low", "medium", "high"],
+              "default": "medium",
+              "description": "③：过滤采样质量（低质量档位强制 low）"
+            },
+            "bias": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.05,
+              "default": 0.004,
+              "description": "③：深度偏移，抑制阴影痤疮"
+            },
+            "normalBias": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.05
+            },
+            "blurScale": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 2,
+              "description": "③：blurredExponential 模糊倍率"
+            },
+            "blurBoxOffset": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 16,
+              "default": 1
+            },
+            "frustumEdgeFalloff": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0,
+              "description": "③：阴影视锥边缘淡出，避免边界硬切"
+            },
+            "transparencyShadow": {
+              "type": "boolean",
+              "default": false,
+              "description": "③：是否让半透明材质参与投影"
+            }
+          }
+        },
+        "ibl": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "③：基于图像的环境照明（IBL）。全景图由内置配方程序化生成（canvas → dataURL → EquiRectangularCubeTexture），零外部资源；驱动 PBR 反射与环境漫反射。",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "preset": {
+              "enum": ["studio", "sky", "night", "warm", "neutral"],
+              "default": "studio"
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 1,
+              "description": "scene.environmentIntensity"
+            },
+            "rotationY": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "default": 0,
+              "description": "环境水平旋转（度），通过全景图环绕平移实现"
+            },
+            "blur": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.25,
+              "description": "反射模糊（映射到 lodGenerationScale 0.4~2.0）"
+            },
+            "size": {
+              "type": "integer",
+              "enum": [64, 128, 256],
+              "default": 128,
+              "description": "立方体面尺寸；低质量档位强制 ≤64"
+            }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "v1.4：支持两种寻址 —— 设备遥测 {entity,key}；孪生体属性 {twin,attr}（实例 id + 属性 key）。同时兼容 entity 形如 twin://<实例id> 的写法。",
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "twin": {
+          "type": "string",
+          "description": "孪生体实例 id（data/twins/instances）"
+        },
+        "attr": {
+          "type": "string",
+          "description": "孪生体属性 key（常数/感知/业务）"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "entity",
+            "key"
+          ]
+        },
+        {
+          "required": [
+            "twin",
+            "attr"
+          ]
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "可选属性路径（property 规则用），如 rotation.y / position.z / material.alpha"
+        }
+      }
+    },
+    "ruleType": {
+      "enum": [
+        "spin",
+        "heat",
+        "blink",
+        "level",
+        "property",
+        "color",
+        "flow"
+      ]
+    },
+    "bindingRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "target",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        },
+        "type": {
+          "$ref": "#/$defs/ruleType"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "规则参数：spin{factor,axis} heat{min,max,cold,hot} blink{color} level{height,baseY} property{path,min,max,from,to} color{min,max,stops,channel} flow{from,to,min,max}"
+        }
+      }
+    },
+    "batchRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "match",
+        "target",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "match": {
+          "type": "object",
+          "required": [
+            "entityPattern",
+            "key"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "entityPattern": {
+              "type": "string",
+              "description": "设备名通配模式，支持 *，如 Motor-* / *-01 / *"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "nodeTemplate"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "nodeTemplate": {
+              "type": "string",
+              "description": "目标节点模板，{root} 替换为实体根节点 id，{entity} 替换为设备名"
+            }
+          }
+        },
+        "type": {
+          "$ref": "#/$defs/ruleType"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bindingRule"
+          }
+        },
+        "batchRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/batchRule"
+          }
+        }
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "label",
+            "metric",
+            "panel"
+          ],
+          "description": "label=3D 浮动标签（P1 已实现）；metric/panel=2D 组件布局占位（P2 实现）"
+        },
+        "anchor": {
+          "type": "string",
+          "description": "3D 锚点节点 id（label 必填）"
+        },
+        "title": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3"
+        },
+        "width": {
+          "type": "number"
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "w": {
+              "type": "number"
+            },
+            "h": {
+              "type": "number"
+            }
+          },
+          "description": "2D 画布布局（0~1 归一化），P2 使用"
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canvas": {
+          "$ref": "#/$defs/uiCanvas"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/uiComponent"
+          }
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/overlay"
+          }
+        },
+        "selection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "panel": {
+              "type": "string",
+              "description": "选中面板 id（HUD 内置 entity-detail）"
+            }
+          }
+        },
+        "theme": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "场景级 2D 主题：accent/text/titleColor/panelBackground/panelBorder/panelRadius/tech/chart{axis,split,legend,tooltipBg,tooltipBorder}"
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "flex 布局树：容器 {direction,width,height,grow,gap,padding,align,justify,children:[id 或子容器]}；type=stack 的容器内组件按绝对坐标相对容器定位"
+        }
+      }
+    },
+    "uiCanvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 320,
+          "maximum": 7680,
+          "default": 1920
+        },
+        "height": {
+          "type": "number",
+          "minimum": 240,
+          "maximum": 4320,
+          "default": 1080
+        },
+        "mode": {
+          "enum": [
+            "overlay",
+            "screen"
+          ],
+          "description": "overlay=2D 组件叠加在 3D 场景上；screen=纯 2D 大屏（隐藏 3D 画布）"
+        },
+        "background": {
+          "$ref": "#/$defs/color",
+          "description": "画布背景色；overlay 模式默认透明"
+        },
+        "backgroundAlpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "default": "contain"
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "absolute",
+            "flex"
+          ],
+          "default": "absolute",
+          "description": "absolute=固定画布绝对定位（默认）；flex=按 ui.layout 树用 flexbox 自适应"
+        }
+      }
+    },
+    "componentBinding": {
+      "type": "object",
+      "required": [
+        "entity",
+        "key"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "type": "string",
+          "description": "设备/数据源名称，如 Motor-01；v1.5 支持 $selection：跟随 Runtime 当前选中实体的数据源"
+        },
+        "key": {
+          "type": "string",
+          "description": "测点 key，如 rpm/temperature/level"
+        },
+        "label": {
+          "type": "string",
+          "description": "图例/指标显示名"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "uiComponent": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "echarts.line",
+            "echarts.bar",
+            "echarts.gauge",
+            "text",
+            "image",
+            "progress",
+            "metric"
+          ],
+          "description": "组件类型：ECharts 折线/柱状/仪表盘、文本、图片、进度条、指标卡"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number",
+          "description": "画布设计坐标 X（px）"
+        },
+        "y": {
+          "type": "number",
+          "description": "画布设计坐标 Y（px）"
+        },
+        "w": {
+          "type": "number",
+          "minimum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 1
+        },
+        "rotation": {
+          "type": "number",
+          "default": 0,
+          "description": "旋转角度（deg）"
+        },
+        "zIndex": {
+          "type": "integer",
+          "default": 1
+        },
+        "locked": {
+          "type": "boolean",
+          "default": false
+        },
+        "groupId": {
+          "type": "string",
+          "description": "组合 id；同组组件一起选中/移动"
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true
+        },
+        "style": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "卡片样式：background/borderColor/borderWidth/borderRadius/padding/color"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "组件配置：标题/单位/颜色/量程/字号/图片地址等，按 type 解释"
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/componentBinding"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/componentEvent"
+          },
+          "description": "v1.5：2D 组件交互事件（click / hover），动作复用场景事件动作体系并扩展 3D 联动动作"
+        },
+        "flex": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "flex 布局下该组件作为 flex 项的伸缩参数 {grow,shrink,basis,alignSelf}"
+        }
+      }
+    },
+    "clipping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ],
+          "default": "x",
+          "description": "剖切平面法线轴向"
+        },
+        "position": {
+          "type": "number",
+          "default": 0,
+          "description": "剖切平面沿轴向的位置（场景单位=米）"
+        },
+        "flip": {
+          "type": "boolean",
+          "default": false,
+          "description": "翻转保留侧"
+        },
+        "scope": {
+          "type": "string",
+          "default": "global",
+          "description": "global=全局剖切（scene.clipPlane）；或填节点 id 表示只剖切该节点及其子网格（局部）"
+        }
+      },
+      "description": "3D 剖切：单个轴向剖切平面，可全局或局部"
+    },
+    "annotation": {
+      "type": "object",
+      "required": [
+        "id",
+        "anchor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "icon": {
+          "enum": [
+            "dot",
+            "warn",
+            "info"
+          ],
+          "default": "dot"
+        },
+        "anchor": {
+          "type": "string",
+          "description": "锚点节点 id"
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3",
+          "description": "相对锚点世界位置的偏移（米）"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "description": "3D 标注：HTML 标记跟随锚点投影位置（文字/图标 + 偏移）"
+    },
+    "tourPoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "alpha",
+        "beta",
+        "radius",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "alpha": {
+          "type": "number"
+        },
+        "beta": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "target": {
+          "$ref": "#/$defs/vec3"
+        }
+      }
+    },
+    "tour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "segmentSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "相邻快照点插值时长（秒），默认 4"
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tourPoint"
+          }
+        }
+      },
+      "description": "相机漫游：快照点列表 + A→B 插值播放（Runtime 提供播放按钮）"
+    },
+    "postProcessing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "总开关；false 时 Runtime 不创建 DefaultRenderingPipeline"
+        },
+        "samples": {
+          "type": "integer",
+          "enum": [1, 2, 4],
+          "default": 1,
+          "description": "③：管线 MSAA 采样数（低质量档位强制 1）"
+        },
+        "fxaa": {
+          "type": "boolean",
+          "default": true,
+          "description": "③：FXAA 近似抗锯齿开关"
+        },
+        "bloom": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 0.55,
+              "description": "bloomScale：泛光采样比例"
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "default": 0.85
+            },
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 0.3
+            },
+            "kernel": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 256,
+              "default": 64
+            }
+          }
+        },
+        "vignette": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6,
+              "default": 1.2
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "stretch": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            }
+          }
+        },
+        "toneMapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "type": {
+              "enum": [
+                "standard",
+                "aces",
+                "neutral"
+              ],
+              "default": "aces"
+            },
+            "exposure": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 4,
+              "default": 1
+            }
+          }
+        },
+        "sharpen": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "③：锐化（默认关闭，开启后增加一遍全屏 pass）",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "edgeAmount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.3
+            },
+            "colorAmount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.3
+            }
+          }
+        },
+        "imageProcessing": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "③：图像处理总开关与对比度（关闭后色调映射/暗角一并跳过）",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "contrast": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "default": 1
+            }
+          }
+        }
+      },
+      "description": "v1.6：后处理（Bloom / 暗角 / 色调映射）；③ 扩展 MSAA / FXAA / 锐化 / 对比度。为保证 v1.5 的 effects 数组结构不变，放置于顶层。"
+    },
+    "effect": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "smoke",
+            "fire",
+            "rain",
+            "steam",
+            "spark",
+            "smokePlume",
+            "flow",
+            "alarmPulse",
+            "custom"
+          ],
+          "description": "内置预设 smoke/fire/rain/steam/spark/smokePlume/flow/alarmPulse（②粒子增强新增 3 个预设）；custom=NPE NodeParticleSystemSet"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "node": {
+          "type": "string",
+          "description": "挂载节点 id（取节点世界位置作为发射器锚点）；缺省用 offset 世界坐标"
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3",
+          "description": "相对锚点的发射器偏移（米）"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1,
+          "description": "强度倍率：影响发射率/尺寸"
+        },
+        "nodeParticleSystemSet": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "v1.6：NPE 保存的 NodeParticleSystemSet 序列化对象；Runtime 通过 NodeParticleSystemSet.Parse + buildAsync 播放"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "default": 1,
+          "description": "尺寸倍率：按场景尺度放大/缩小发射范围、粒子尺寸、速度与发射率"
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "$ref": "#/$defs/color"
+            },
+            "end": {
+              "$ref": "#/$defs/color"
+            },
+            "dead": {
+              "$ref": "#/$defs/color"
+            },
+            "alphaStart": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "alphaEnd": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "②粒子增强：颜色渐变覆盖（start/end/dead=#RRGGBB，alphaStart/alphaEnd=0..1）；设置后改用内嵌中性贴图按颜色着色"
+        },
+        "lifetime": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 30
+          },
+          "description": "②粒子增强：[min,max] 粒子寿命（秒）覆盖"
+        },
+        "size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 10
+          },
+          "description": "②粒子增强：[min,max] 粒子尺寸（米）覆盖"
+        },
+        "emitRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "②粒子增强：发射率（粒子/秒）覆盖；0=暂停持续发射（仍可 burst）"
+        },
+        "maxParticles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "description": "②粒子增强：粒子上限（默认 1200×max(1,scale)，全局硬上限 4000）"
+        },
+        "direction": {
+          "$ref": "#/$defs/vec3",
+          "description": "②粒子增强：速度方向锥主轴（非零向量）；与 spread 配合覆盖预设方向"
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180,
+          "description": "②粒子增强：方向锥半角（度，绕 direction 轴；0=平行，180=全向）"
+        },
+        "gravity": {
+          "$ref": "#/$defs/vec3",
+          "description": "②粒子增强：重力加速度（m/s²）覆盖"
+        },
+        "blendMode": {
+          "enum": [
+            "standard",
+            "additive"
+          ],
+          "description": "②粒子增强：混合模式覆盖（standard=常规，additive=叠加发光）"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "custom"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "nodeParticleSystemSet"
+            ]
+          }
+        }
+      ],
+      "description": "粒子特效：烟 / 火 / 雨 / 蒸汽 / 火花 + ②增强预设 smokePlume/flow/alarmPulse + 参数覆盖 + NPE 自定义"
+    },
+    "eventTrigger": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "click",
+            "telemetry"
+          ]
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entityPattern": {
+              "type": "string"
+            },
+            "nodePattern": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        },
+        "when": {
+          "enum": [
+            "truthy",
+            "falsy",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "eq",
+            "neq"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "boolean",
+            "string"
+          ]
+        }
+      }
+    },
+    "componentTrigger": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "click",
+            "hover"
+          ],
+          "description": "click=点击组件/图表元素；hover=指针进入组件"
+        }
+      }
+    },
+    "componentEvent": {
+      "type": "object",
+      "required": [
+        "id",
+        "trigger",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "trigger": {
+          "$ref": "#/$defs/componentTrigger"
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/eventAction"
+          }
+        }
+      },
+      "description": "v1.5：2D 组件事件；动作中的 node 字段引用节点 id，也支持 $binding（当前数据绑定实体）与 $selection（当前选中）"
+    },
+    "eventAction": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "select",
+            "clearSelection",
+            "toast",
+            "highlight",
+            "jump",
+            "script",
+            "selectNode",
+            "highlightNode",
+            "flyTo",
+            "playAnimation",
+            "effect"
+          ]
+        },
+        "panel": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "toast 文案模板，支持 {entity} {key} {value} {label} {nodeId} {component}"
+        },
+        "ttlMs": {
+          "type": "number"
+        },
+        "color": {
+          "$ref": "#/$defs/color",
+          "description": "highlight/highlightNode 动作的高亮颜色"
+        },
+        "node": {
+          "type": "string",
+          "description": "v1.5：联动目标节点 id 或实体名；支持 $binding（组件当前绑定实体）与 $selection（当前选中）。selectNode/highlightNode/flyTo 使用"
+        },
+        "entity": {
+          "type": "string",
+          "description": "v1.5：联动目标实体名（node 未填时使用）；同样支持 $binding / $selection"
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 10000,
+          "description": "v1.5：flyTo 相机动画时长（默认 900ms）"
+        },
+        "radiusFactor": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 5,
+          "description": "v1.5：flyTo 相机距离系数（相对节点包围盒尺寸，默认 1.8）"
+        },
+        "url": {
+          "type": "string",
+          "description": "jump 动作的跳转地址"
+        },
+        "target": {
+          "enum": [
+            "_blank",
+            "_self"
+          ],
+          "description": "jump 动作的窗口目标，默认 _blank"
+        },
+        "script": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "P2-M3：内联 JS 脚本（Web Worker 沙箱执行，可用 ctx 上下文 API）"
+        },
+        "scriptId": {
+          "type": "string",
+          "description": "P2-M3：引用顶层 scripts 表的脚本 id（与内联 script 二选一，script 优先）"
+        },
+        "timeoutMs": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 5000,
+          "description": "P2-M3：脚本执行超时（默认 2000ms），超时强制终止 Worker"
+        },
+        "animation": {
+          "type": "string",
+          "description": "v1.7：playAnimation 动作引用的顶层 animations[].id"
+        },
+        "restart": {
+          "type": "boolean",
+          "default": true,
+          "description": "v1.7：playAnimation 为 true（默认）时从头播放；false 时从暂停处继续"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "v2：playAnimation 的混合权重（0..1，默认 1）"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 8,
+          "description": "v2：playAnimation 的播放倍速（0.1..8，默认 1）"
+        },
+        "effect": {
+          "type": "string",
+          "description": "②粒子增强：effect 动作的目标特效 id（effects[].id）"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "②粒子增强 effect 动作：激活开关（缺省不改；false=停止发射，true=激活/恢复）"
+        },
+        "burst": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "②粒子增强 effect 动作：一次性发射粒子数（瞬时 burst，不影响持续发射率）"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "②粒子增强 effect 动作/param=intensity：运行时强度覆盖（发射率/尺寸随动）"
+        },
+        "emitRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "②粒子增强 effect 动作/param=emitRate：运行时发射率覆盖（粒子/秒）"
+        },
+        "colorEnd": {
+          "$ref": "#/$defs/color",
+          "description": "②粒子增强 effect 动作：运行时结束颜色覆盖（#RRGGBB）"
+        },
+        "param": {
+          "enum": [
+            "intensity",
+            "emitRate",
+            "color"
+          ],
+          "description": "②粒子增强 effect 动作：参数映射目标（value/valueExpr → 强度/发射率/颜色）"
+        },
+        "min": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：param 映射的输入下限（默认 numeric 0，color 0）"
+        },
+        "max": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：param 映射的输入上限（默认 numeric 1，color 100）"
+        },
+        "outMin": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：intensity/emitRate 映射输出下限（默认 intensity 0，emitRate 0）"
+        },
+        "outMax": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：intensity/emitRate 映射输出上限（默认 intensity 2，emitRate 500）"
+        },
+        "value": {
+          "description": "②粒子增强 effect 动作：param 映射的输入值（数字或 #RRGGBB 颜色）"
+        },
+        "valueExpr": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "②粒子增强 effect 动作（编排）：安全表达式求值得到映射值（上下文 telemetry/variables/selection/event）"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "script"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "script"
+                ]
+              },
+              {
+                "required": [
+                  "scriptId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "playAnimation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "animation"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "effect"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effect"
+            ]
+          }
+        }
+      ]
+    },
+    "eventRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "trigger",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "trigger": {
+          "$ref": "#/$defs/eventTrigger"
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/eventAction"
+          }
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "表达式/动作中使用的变量名（variables.<name>），场景内唯一"
+        },
+        "type": {
+          "enum": [
+            "number",
+            "string",
+            "boolean",
+            "json"
+          ]
+        },
+        "initial": {
+          "description": "初始值（缺省：number=0 / string='' / boolean=false / json={}）；Runtime 启动时写入会话内存"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "description": "v1.9：会话变量定义（初始化后仅 Runtime 内存态，刷新页面回到 initial）"
+    },
+    "orchTrigger": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "load",
+            "click",
+            "hover",
+            "selection",
+            "telemetry",
+            "variable",
+            "interval",
+            "custom"
+          ]
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "nodePattern": {
+              "type": "string",
+              "description": "3D 节点 id/实体/类型通配（* ? 支持）"
+            },
+            "entityPattern": {
+              "type": "string",
+              "description": "实体名通配（telemetry 必填）"
+            },
+            "component": {
+              "type": "string",
+              "description": "2D 组件 id 通配（click/hover 可选；留空表示任意 3D/2D）"
+            },
+            "key": {
+              "type": "string",
+              "description": "telemetry 测点名"
+            }
+          }
+        },
+        "when": {
+          "enum": [
+            "truthy",
+            "falsy",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "eq",
+            "neq"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "boolean",
+            "string"
+          ]
+        },
+        "edge": {
+          "enum": [
+            "rising",
+            "change",
+            "each"
+          ],
+          "description": "telemetry/variable 边沿：rising=条件由假变真（默认）；change=值变化；each=每次数据"
+        },
+        "mode": {
+          "enum": [
+            "any",
+            "selected",
+            "cleared"
+          ],
+          "description": "selection 触发器：any=任意变化 / selected=选中时 / cleared=清除选中时"
+        },
+        "name": {
+          "type": "string",
+          "description": "variable 触发器=变量名；custom 触发器=自定义事件名"
+        },
+        "ms": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 3600000,
+          "description": "interval 触发器周期（最小 100ms；Runtime 硬限制）"
+        }
+      },
+      "description": "v1.9：编排触发器（load/click/hover/selection/telemetry/variable/interval/custom）"
+    },
+    "orchAction": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "select",
+            "clearSelection",
+            "toast",
+            "highlight",
+            "jump",
+            "script",
+            "selectNode",
+            "highlightNode",
+            "flyTo",
+            "playAnimation",
+            "effect",
+            "setVariable",
+            "setNodeVisible",
+            "setNodeProperty",
+            "setComponentProp",
+            "deviceRpc",
+            "emitEvent",
+            "delay",
+            "if",
+            "sequence"
+          ]
+        },
+        "panel": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "ttlMs": {
+          "type": "number"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "node": {
+          "type": "string",
+          "description": "目标节点/实体；支持 $selection / $binding"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 10000
+        },
+        "radiusFactor": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 5
+        },
+        "url": {
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "_blank",
+            "_self"
+          ]
+        },
+        "script": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "scriptId": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 5000
+        },
+        "animation": {
+          "type": "string"
+        },
+        "restart": {
+          "type": "boolean",
+          "default": true
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 8
+        },
+        "effect": {
+          "type": "string",
+          "description": "②粒子增强：effect 动作的目标特效 id（effects[].id）"
+        },
+        "burst": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "②粒子增强 effect 动作：一次性发射粒子数"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "②粒子增强 effect 动作：激活开关（缺省不改）"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "②粒子增强 effect 动作：运行时强度覆盖"
+        },
+        "emitRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "②粒子增强 effect 动作：运行时发射率覆盖（粒子/秒）"
+        },
+        "colorEnd": {
+          "$ref": "#/$defs/color",
+          "description": "②粒子增强 effect 动作：运行时结束颜色覆盖（#RRGGBB）"
+        },
+        "min": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：param 映射的输入下限"
+        },
+        "max": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：param 映射的输入上限"
+        },
+        "outMin": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：映射输出下限"
+        },
+        "outMax": {
+          "type": "number",
+          "description": "②粒子增强 effect 动作：映射输出上限"
+        },
+        "param": {
+          "enum": [
+            "intensity",
+            "emitRate",
+            "color"
+          ],
+          "description": "②粒子增强 effect 动作：参数映射目标（value/valueExpr → 强度/发射率/颜色）"
+        },
+        "variable": {
+          "type": "string",
+          "description": "setVariable：变量名（variables[].name）"
+        },
+        "value": {
+          "description": "setVariable/setNodeVisible/setNodeProperty/setComponentProp 的值（任意 JSON；类型按变量/属性校验）"
+        },
+        "valueExpr": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "可选：用安全表达式求值得到 value（上下文 telemetry/variables/selection/event）"
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "setNodeVisible 的可见性"
+        },
+        "path": {
+          "type": "string",
+          "description": "setNodeProperty 白名单路径 / setComponentProp：visible|text|style.color|style.background|style.borderColor|style.opacity"
+        },
+        "component": {
+          "type": "string",
+          "description": "setComponentProp：2D 组件 id"
+        },
+        "device": {
+          "type": "string",
+          "description": "deviceRpc：设备名（白名单通配匹配）"
+        },
+        "method": {
+          "type": "string",
+          "description": "deviceRpc：方法名（白名单通配匹配）"
+        },
+        "params": {
+          "type": "object",
+          "description": "deviceRpc 参数（任意 JSON 对象）"
+        },
+        "assign": {
+          "type": "string",
+          "description": "deviceRpc：可选，把返回结果写入变量名"
+        },
+        "event": {
+          "type": "string",
+          "description": "emitEvent：自定义事件名"
+        },
+        "detail": {
+          "description": "emitEvent：附带数据"
+        },
+        "ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60000,
+          "description": "delay：延时毫秒（上限 60s）"
+        },
+        "condition": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "if：安全条件表达式"
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/orchAction"
+          },
+          "description": "if 条件为真时执行（顺序）"
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/orchAction"
+          },
+          "description": "if 条件为假时执行（顺序）"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/orchAction"
+          },
+          "description": "sequence：顺序执行的子动作"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "script"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "script"
+                ]
+              },
+              {
+                "required": [
+                  "scriptId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "playAnimation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "animation"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "effect"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effect"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "setVariable"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "variable"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "setNodeVisible"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "visible"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "setNodeProperty"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "setComponentProp"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "component",
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "deviceRpc"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "device",
+              "method"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "emitEvent"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "event"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "delay"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ms"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "if"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "condition",
+              "then"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "sequence"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actions"
+            ]
+          }
+        }
+      ],
+      "description": "v1.9：编排动作（可递归嵌套 if/else、sequence；数组本身即顺序执行）"
+    },
+    "orchestration": {
+      "type": "object",
+      "required": [
+        "id",
+        "trigger",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "trigger": {
+          "$ref": "#/$defs/orchTrigger"
+        },
+        "condition": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "可选前置条件（安全表达式；假则本次不执行）"
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/orchAction"
+          }
+        }
+      },
+      "description": "v1.9：事件编排规则"
+    },
+    "orchestrationConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deviceRpc": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "默认关闭：开启后才允许 deviceRpc 动作"
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "devicePattern",
+                  "methodPattern"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "devicePattern": {
+                    "type": "string"
+                  },
+                  "methodPattern": {
+                    "type": "string"
+                  }
+                }
+              },
+              "description": "白名单：设备名 / 方法名通配（matchPattern 语法）"
+            }
+          }
+        }
+      },
+      "description": "v1.9：编排安全配置（deviceRpc 默认禁用，仅白名单内的设备+方法可调用）"
+    },
+    "animationValue": {
+      "description": "关键帧值：number（alpha/beta/radius）、#RRGGBB（color）、[x,y,z]（position/rotation/scaling/target）",
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/color"
+        },
+        {
+          "$ref": "#/$defs/vec3"
+        }
+      ]
+    },
+    "animationKeyframe": {
+      "type": "object",
+      "required": [
+        "t",
+        "v"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "秒；超出动画时长按末帧处理"
+        },
+        "v": {
+          "$ref": "#/$defs/animationValue"
+        },
+        "easing": {
+          "enum": [
+            "linear",
+            "easeIn",
+            "easeOut",
+            "easeInOut",
+            "step",
+            "sineInOut",
+            "backOut",
+            "bounceOut",
+            "elasticOut"
+          ],
+          "default": "linear",
+          "description": "进入该关键帧这一段的缓动（step=保持到下一帧再跳变）；v2 新增 sineInOut/backOut/bounceOut/elasticOut"
+        },
+        "interp": {
+          "enum": [
+            "linear",
+            "spline"
+          ],
+          "default": "linear",
+          "description": "v2：进入该关键帧区间的插值；spline=Catmull-Rom 平滑（颜色/step 退化）"
+        }
+      }
+    },
+    "animationTrack": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "node",
+            "material",
+            "camera",
+            "gltf"
+          ],
+          "description": "node=节点变换；material=材质库颜色/透明度；camera=相机参数；gltf=复用模型 AnimationGroup"
+        },
+        "channel": {
+          "enum": [
+            "position",
+            "rotation",
+            "scaling",
+            "color",
+            "alpha",
+            "beta",
+            "radius",
+            "target",
+            "group"
+          ],
+          "description": "node: position/rotation/scaling；material: color/alpha；camera: alpha/beta/radius/target；gltf: group"
+        },
+        "node": {
+          "type": "string",
+          "description": "node 轨道的目标节点 id（支持 id.child 子网格名）；gltf 轨道为 glTF 节点 id"
+        },
+        "material": {
+          "type": "string",
+          "description": "material 轨道引用的顶层 materials[].id"
+        },
+        "group": {
+          "type": "string",
+          "description": "gltf 轨道：匹配实例化 AnimationGroup 名称（含该子串或后缀），如 Walk/Idle"
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationKeyframe"
+          },
+          "minItems": 1,
+          "maxItems": 512,
+          "description": "按 t 升序排列；gltf 轨道可省略（按动画时长线性映射到组进度）"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "node"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "node",
+              "keyframes"
+            ],
+            "properties": {
+              "channel": {
+                "enum": [
+                  "position",
+                  "rotation",
+                  "scaling"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "material"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "material",
+              "keyframes"
+            ],
+            "properties": {
+              "channel": {
+                "enum": [
+                  "color",
+                  "alpha"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "camera"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "keyframes"
+            ],
+            "properties": {
+              "channel": {
+                "enum": [
+                  "alpha",
+                  "beta",
+                  "radius",
+                  "target"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "gltf"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "node",
+              "group"
+            ],
+            "properties": {
+              "channel": {
+                "const": "group"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "animation": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "duration",
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "description": "秒"
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=循环播放；false=播放一次并停在末帧"
+        },
+        "trigger": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "load",
+                "click",
+                "select",
+                "script"
+              ],
+              "description": "load=Runtime 加载后自动播放；click=点击匹配节点；select=选中匹配节点/实体；script=仅由脚本或 playAnimation 动作触发"
+            },
+            "nodePattern": {
+              "type": "string",
+              "description": "click/select 的匹配模式（匹配节点 id / 实体名 / kind，支持 *），缺省 *"
+            }
+          }
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationTrack"
+          },
+          "maxItems": 64
+        },
+        "blend": {
+          "enum": [
+            "replace",
+            "additive"
+          ],
+          "default": "replace",
+          "description": "v2：replace=覆盖目标属性；additive=在静息值/低层结果上叠加与首帧的差值"
+        },
+        "layer": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "description": "v2：合成层；同属性多条动画按 layer 升序（同层按声明顺序）依次合成"
+        },
+        "markers": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/animationMarker"
+          },
+          "description": "v2：时间标记；播放头向前穿过标记时间时触发其动作（循环每圈触发，seek 不触发）"
+        }
+      }
+    },
+    "animationMarker": {
+      "type": "object",
+      "required": [
+        "t",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "description": "标记时间（秒，>0）"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/eventAction"
+          },
+          "description": "标记触发时由 Runtime 执行的动作（toast/highlight/playAnimation/script 等）"
+        }
+      }
+    }
+  }
+}
