@@ -20,6 +20,18 @@
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
       font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
     #renderCanvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    #bootOverlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center;
+      justify-content: center; background: radial-gradient(circle at 50% 40%, #0d1a2b 0%, #05080f 70%);
+      transition: opacity .45s ease; }
+    #bootOverlay.hidden { opacity: 0; pointer-events: none; }
+    .boot-card { text-align: center; padding: 28px 34px; border: 1px solid var(--line);
+      border-radius: 12px; background: var(--panel); backdrop-filter: blur(6px); }
+    .boot-spinner { width: 38px; height: 38px; margin: 0 auto 16px; border-radius: 50%;
+      border: 3px solid rgba(79, 209, 255, .18); border-top-color: var(--cyan);
+      animation: boot-spin 1s linear infinite; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    .boot-title { font-size: 15px; font-weight: 600; letter-spacing: .4px; }
+    .boot-sub { margin-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.6; max-width: 320px; }
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -73,6 +85,14 @@
 </head>
 <body>
   <canvas id="renderCanvas"></canvas>
+  <!-- 首屏加载遮罩：弱网 / 大场景时给出明确反馈，避免长时间白屏 -->
+  <div id="bootOverlay">
+    <div class="boot-card">
+      <div class="boot-spinner"></div>
+      <div class="boot-title">正在加载 3D 场景…</div>
+      <div class="boot-sub" id="bootHint">首次加载需下载引擎与模型，弱网下可能需要十几秒</div>
+    </div>
+  </div>
   <div id="uiRoot"></div>
   <div id="hud">
     <div id="topbar" class="panel">

@@ -41,7 +41,14 @@ const sceneUrl = params.get('scene') || runtimeConfig.defaultScene || 'scenes/fa
 
 // ======== 基础场景 ========
 const canvas = document.getElementById('renderCanvas');
-const engine = new Engine(canvas, true, { antialias: true, stencil: true }, true);
+// WebGL 不可用时给出明确提示（否则表现为「一片空白」，难以定位）
+let engine;
+try {
+  engine = new Engine(canvas, true, { antialias: true, stencil: true }, true);
+} catch (err) {
+  showFatal(new Error('当前浏览器无法创建 WebGL 上下文（可能未启用硬件加速）：' + (err && err.message ? err.message : err)));
+  throw err;
+}
 const scene = new Scene(engine);
 
 let sceneJson;
@@ -861,6 +868,12 @@ for (const def of gltfDefs) {
 const clipState = aux.clipping.state();
 document.body.dataset.sceneReady = '1';
 document.body.dataset.sceneId = sceneJson.id;
+// 首屏遮罩：场景就绪后淡出（弱网下用户能明确看到「正在加载」而不是白屏）
+const bootOverlay = document.getElementById('bootOverlay');
+if (bootOverlay) {
+  bootOverlay.classList.add('hidden');
+  setTimeout(() => bootOverlay.remove(), 600);
+}
 document.body.dataset.sceneUrl = sceneUrl;
 document.body.dataset.nodes = String((sceneJson.nodes || []).length);
 document.body.dataset.bindings = String(rules.length);
@@ -960,8 +973,22 @@ console.info(
 // ======== 错误提示 ========
 function showFatal(err) {
   console.error('[runtime] 场景加载失败', err);
+  // 失败时把加载遮罩换成错误信息（而不是留一个转圈的遮罩）
+  const overlay = document.getElementById('bootOverlay');
+  const msg = (err && err.message) || String(err);
+  if (overlay) {
+    const card = overlay.querySelector('.boot-card');
+    if (card) {
+      const esc = String(msg).slice(0, 400).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      card.innerHTML = '<div class="boot-title" style="color:#ff9d9d">场景加载失败</div>'
+        + '<div class="boot-sub" style="color:#ffb9b9">' + esc + '</div>'
+        + '<div class="boot-sub">若长时间无响应：请检查网络是否可访问静态资源，或改用本地部署（见仓库 README 快速开始）。</div>';
+      overlay.querySelector('.boot-spinner')?.remove();
+    }
+    return;
+  }
   const el = document.createElement('div');
-  el.textContent = '场景加载失败：' + ((err && err.message) || err);
+  el.textContent = '场景加载失败：' + msg;
   Object.assign(el.style, {
     position: 'fixed', left: '50%', top: '40%', transform: 'translate(-50%, -50%)',
     maxWidth: '80%', padding: '16px 22px', zIndex: '99',

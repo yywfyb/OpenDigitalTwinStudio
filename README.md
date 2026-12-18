@@ -211,6 +211,10 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 > **在线演示 vs 本地部署**：GitHub Pages 只托管 **Runtime 静态站点**（3D 场景 + 离线演示数据），
 > 用来「点开就看效果」；**Studio 低代码编辑器、ThingsBoard、数据治理 / 分析 / 仿真、MCP Server、发布中心**
 > 都依赖服务端与 Docker，需要按下面的[快速开始](#快速开始)在本地起一套完整环境。
+>
+> 在线演示打不开或长时间空白？按顺序排查：① **硬刷新**（Ctrl+F5）清掉旧缓存；② 确认浏览器**启用了硬件加速**（WebGL 必需，页面会给出提示）；
+> ③ 首次访问需下载引擎与模型（约 25 MB），弱网下可能十几秒，页面顶部有「正在加载 3D 场景…」提示；
+> ④ `github.io` 在部分网络环境不稳定，可换网络或用代理；⑤ 仍然失败就按[快速开始](#快速开始)在本地跑一份。
 
 > **默认口令**：初始化脚本会把 ThingsBoard 租户管理员密码统一改为 `DigitalTwin2026`（可用环境变量 `TB_ADMIN_PASSWORD` 覆盖），
 > 并写入 `logs/.tenant-password`。这是**仅本机自用**的默认值，部署到任何可被他人访问的环境前请务必修改：
