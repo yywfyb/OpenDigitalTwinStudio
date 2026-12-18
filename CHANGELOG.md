@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **GitHub Pages 在线演示**：新增 `pages.yml` 工作流，把 Runtime 静态站点发布到 <https://yywfyb.github.io/OpenDigitalTwinStudio/>（离线演示数据，打开即有动画）；
 - 进行中：视觉轨 ④ 自定义 shader、视觉轨 ⑤ 桌面/移动端打包、CESIUM-TREASURE-BOX 整合方案落地。
 
 ## [0.1.0] — 2026-12-17

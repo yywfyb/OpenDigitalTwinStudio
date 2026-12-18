@@ -5,6 +5,27 @@ import Ajv2020 from 'ajv/dist/2020.js';
 const SCHEMA_URL = 'schemas/scene.schema.json';
 let schemaPromise = null;
 
+// 场景里的资产路径（/models/xxx.glb、/assets/...）统一改为「相对文档根」，
+// 这样同一份 scene.json 在本机根路径、GitHub Pages 子路径、发布包中都能正确解析
+export function toBaseRelative(url) {
+  if (typeof url !== 'string') return url;
+  return url.startsWith('/') ? url.slice(1) : url;
+}
+
+function normalizeAssetUrls(json) {
+  const keys = ['gltf', 'obj', 'stl', 'fbx', 'pointcloud'];
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    for (const key of keys) {
+      const cfg = node[key];
+      if (cfg && typeof cfg.url === 'string') cfg.url = toBaseRelative(cfg.url);
+    }
+    if (Array.isArray(node.nodes)) node.nodes.forEach(walk);
+  };
+  if (json && Array.isArray(json.nodes)) json.nodes.forEach(walk);
+  return json;
+}
+
 function loadSchema() {
   if (!schemaPromise) {
     schemaPromise = fetch(SCHEMA_URL, { cache: 'no-cache' }).then((res) => {
@@ -22,6 +43,7 @@ export async function loadScene(url) {
   ]);
   if (!res.ok) throw new Error(`scene 加载失败: ${url} HTTP ${res.status}`);
   const json = await res.json();
+  normalizeAssetUrls(json);
 
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   const validate = ajv.compile(schema);

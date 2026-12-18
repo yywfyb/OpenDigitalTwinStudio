@@ -73,7 +73,7 @@ function applyMaterialOverride(primary, cfg, nodeId) {
 
 // 管道流动纹理：浅灰底 + 白色流向箭头（图片纹理，材质被克隆后依然可用）
 function makeFlowTexture(scene, name) {
-  const tex = new Texture('/assets/textures/flow.png', scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const tex = new Texture('assets/textures/flow.png', scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.name = name;
   tex.wrapU = Texture.WRAP_ADDRESSMODE;
   tex.wrapV = Texture.WRAP_ADDRESSMODE;

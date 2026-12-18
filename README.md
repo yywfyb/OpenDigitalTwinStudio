@@ -6,6 +6,9 @@
 
 基于 ThingsBoard CE + Babylon.js 的自托管数字孪生平台，**无 license 激活、无运行时长限制、无 Development mode 水印**。
 
+> 🎬 **在线演示（免安装）**：<https://yywfyb.github.io/OpenDigitalTwinStudio/> —— GitHub Pages 托管的 3D Runtime，开箱即带离线演示数据。
+> 完整的低代码编辑、治理、分析、仿真能力请按[快速开始](#快速开始)在本地起一套环境。
+
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A524-green.svg)](https://nodejs.org)
 [![thingsboard](https://img.shields.io/badge/thingsboard-3.9.1-orange.svg)](https://thingsboard.io)
@@ -200,9 +203,14 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 
 | 入口 | 地址 | 账号 |
 | --- | --- | --- |
+| **在线演示（GitHub Pages）** | https://yywfyb.github.io/OpenDigitalTwinStudio/ | 免安装，仅 3D Runtime（内置离线演示数据，打开即有动画） |
 | Studio | http://127.0.0.1:5190 | 首次启动自动生成，初始密码见 `logs/.auth-initial-passwords.json`（登录后请改密并删除该文件） |
 | Runtime | http://127.0.0.1:5180/?demo=1 | 无需登录 |
 | ThingsBoard | http://127.0.0.1:8080 | `tenant@thingsboard.org` / 见 `logs/.tenant-password` |
+
+> **在线演示 vs 本地部署**：GitHub Pages 只托管 **Runtime 静态站点**（3D 场景 + 离线演示数据），
+> 用来「点开就看效果」；**Studio 低代码编辑器、ThingsBoard、数据治理 / 分析 / 仿真、MCP Server、发布中心**
+> 都依赖服务端与 Docker，需要按下面的[快速开始](#快速开始)在本地起一套完整环境。
 
 > **默认口令**：初始化脚本会把 ThingsBoard 租户管理员密码统一改为 `DigitalTwin2026`（可用环境变量 `TB_ADMIN_PASSWORD` 覆盖），
 > 并写入 `logs/.tenant-password`。这是**仅本机自用**的默认值，部署到任何可被他人访问的环境前请务必修改：
@@ -288,6 +296,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建 → 公开资产脱敏自检 → compose 配置校验 |
 | `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 27 套 E2E** → 上传回归日志 artifact |
+| `pages.yml` | `viewer/**` 变更 / 手动 | 构建 Runtime 静态站点 → 剔除内部资产 → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
 

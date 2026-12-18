@@ -1,0 +1,66 @@
+name: Pages
+
+# 把 Runtime（Babylon.js 静态 SPA）发布到 GitHub Pages，作为「免安装在线演示」。
+# 注意：Studio 与 ThingsBoard 需要服务端，不会部署到 Pages，只能本地运行。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'viewer/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建 Runtime 静态站点
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: 安装依赖
+        run: npm --prefix viewer ci --no-audit --no-fund
+
+      - name: 构建（内含场景 schema 校验）
+        run: npm --prefix viewer run build
+
+      - name: 移除不对外公开的内部资产
+        run: |
+          rm -f viewer/dist/models/jijing-* viewer/dist/scenes/jijing-plant.scene.json
+          rm -rf viewer/dist/assets/library/uploads
+
+      - name: 写入 Pages 运行配置（离线演示数据，无需连 ThingsBoard）
+        run: |
+          printf '%s\n' '{ "demo": true, "defaultScene": "scenes/factory.scene.json" }' > viewer/dist/runtime-config.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: viewer/dist
+
+  deploy:
+    name: 部署到 GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
