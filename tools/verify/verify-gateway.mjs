@@ -150,7 +150,9 @@ try {
   let gwLogs = '';
   const gwDeadline = Date.now() + 120000;
   while (Date.now() < gwDeadline) {
-    gwLogs = docker(['logs', '--tail', '800', 'dt-tb-gateway']).text;
+    // 日志窗口放宽到 5000 行：连接器会在启动后持续打印统计行，窗口过窄会把
+    // '已连接 / 已订阅' 的启动行挤出窗口，造成误判
+    gwLogs = docker(['logs', '--tail', '5000', 'dt-tb-gateway']).text;
     if (gwLogs.includes('Connected to Modbus-Motor-01') && gwLogs.includes('Added device node: Opcua-Pump-01')) break;
     await sleep(3000);
   }

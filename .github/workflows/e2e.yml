@@ -64,6 +64,7 @@ jobs:
 
       - name: 构建 Runtime 并启动服务
         run: |
+          mkdir -p logs
           npm --prefix viewer run build
           node simulator/simulate.js > logs/simulator-ci.log 2>&1 &
           node simulator/plc/modbus-sim.mjs > logs/modbus-ci.log 2>&1 &
