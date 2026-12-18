@@ -12,6 +12,7 @@
 [![babylon](https://img.shields.io/badge/babylon.js-9.39.0-purple.svg)](https://www.babylonjs.com)
 [![vue](https://img.shields.io/badge/vue-3.5-42b883.svg)](https://vuejs.org)
 [![e2e](https://img.shields.io/badge/E2E-27%20suites%20green.svg)](tools/verify)
+[![ci](https://github.com/yywfyb/OpenDigitalTwinStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/yywfyb/OpenDigitalTwinStudio/actions/workflows/ci.yml)
 [![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](docs/development-log.md)
 
 </div>
@@ -216,6 +217,7 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/animation-v2-demo.scene.json`（动画 v2）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/effects-demo.scene.json`（粒子增强）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/gateway-lab.scene.json`（Modbus / OPC UA 接入实验室）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/plant-factory-demo.scene.json`（多层厂房分层展示 · 脱敏示例资产）
 
 ### 6. 接入真实设备
 
@@ -266,7 +268,7 @@ OpenDigitalTwinStudio/
 仓库自带 **27 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
-bash logs/regression/run-regression.sh      # 全量 27 项（Windows 用 Git Bash）
+bash tools/regression/run-regression.sh      # 全量 27 项（Windows 用 Git Bash）
 node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
 ```
 
@@ -279,6 +281,15 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
 
 当前状态：**27/27 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）。
+
+**CI 流水线**（[`.github/workflows/`](.github/workflows)）：
+
+| 工作流 | 触发 | 内容 |
+| --- | --- | --- |
+| `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建 → 公开资产脱敏自检 → compose 配置校验 |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 27 套 E2E** → 上传回归日志 artifact |
+
+> 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
 
 ## 路线图与未完成项
 
@@ -334,23 +345,35 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 | 文档 | 内容 |
 | --- | --- |
+| [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志（v0.1.0 起） |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 贡献指南：环境、验证要求、提交前自检清单 |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | 行为准则 |
 | [`docs/development-log.md`](docs/development-log.md) | 完整开发日志：每个里程碑的实现细节、字段表、验证记录、故障排查 |
 | [`docs/editor-fields.md`](docs/editor-fields.md) | 编辑器面板字段清单（逐控件、逐字段） |
+| [`docs/assets-license.md`](docs/assets-license.md) | 示例资产来源、脱敏方式与许可 |
+| [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md) | v0.1.0 发布说明 |
 | [`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) | CESIUM-TREASURE-BOX 融入方案（待决策） |
 | [`docs/environment-check.md`](docs/environment-check.md) | 环境检查记录与镜像源说明 |
 | [`README-mcp.md`](README-mcp.md) | MCP Server 工具、资源、鉴权与审计说明 |
 
 ## 贡献
 
+完整指南见 [`CONTRIBUTING.md`](CONTRIBUTING.md)，要点：
+
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
 3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 27 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
-5. 认领路线图中的条目请先开 Issue 讨论方案。
+5. 认领路线图中的条目请先开 Issue 讨论方案；
+6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
+
+**CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
+`e2e.yml` 手动或每周定时跑**全量 27 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 
-本项目源码以 **Apache License 2.0** 发布，详见 [`LICENSE`](LICENSE)。
+本项目源码以 **Apache License 2.0** 发布，详见 [`LICENSE`](LICENSE)；
+示例资产的来源与许可见 [`docs/assets-license.md`](docs/assets-license.md)。
 ThingsBoard CE、Babylon.js 等第三方组件遵循各自许可协议。
 
 ## 致谢

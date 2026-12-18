@@ -1,15 +1,22 @@
 // 首次登录并用无头 Chrome 打开仪表盘，截图 + 检查 3D iframe 与图表数据
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
 const TB = 'http://localhost:8080';
 const DASH = process.env.DASH_ID || '464e6390-f52a-11f1-810a-61d81892f74d';
-const OUT = path.resolve(process.env.OUT_DIR || 'D:/digital-twin-mvp/logs');
+const OUT = path.resolve(process.env.OUT_DIR || REPO_ROOT + '/logs');
 const SHOT = process.env.SHOT_PREFIX || 'verify-dashboard';
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: CHROME,
   headless: 'new',
   args: [
     '--no-first-run',

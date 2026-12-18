@@ -2,16 +2,23 @@
 // 前置：Studio dev 5190、Viewer 预览 5180 均在运行（npm run studio / services.ps1 start）。
 // 用法：node tools/verify/verify-studio-2d.mjs
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupStudioAuth, setBrowserCookie } from './lib/studio-auth.mjs';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
 const STUDIO = process.env.STUDIO_URL || 'http://127.0.0.1:5190';
 const RUNTIME = process.env.RUNTIME_URL || 'http://127.0.0.1:5180';
-const OUT = path.resolve(process.env.OUT_DIR || 'D:/digital-twin-mvp/logs');
+const OUT = path.resolve(process.env.OUT_DIR || REPO_ROOT + '/logs');
 const SCENE_FILE = 'studio-2d-e2e.scene.json';
-const PUB = `D:/digital-twin-mvp/viewer/public/scenes/${SCENE_FILE}`;
-const DIST = `D:/digital-twin-mvp/viewer/dist/scenes/${SCENE_FILE}`;
+const PUB = `${REPO_ROOT}/viewer/public/scenes/${SCENE_FILE}`;
+const DIST = `${REPO_ROOT}/viewer/dist/scenes/${SCENE_FILE}`;
 fs.mkdirSync(OUT, { recursive: true });
 
 // 权限管理 v1：登录 Studio（宿主 fetch 自动带会话；浏览器注入 Cookie）
@@ -25,7 +32,7 @@ const check = (name, ok, detail = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: CHROME,
   headless: 'new',
   args: [
     '--no-first-run',

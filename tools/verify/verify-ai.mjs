@@ -2,12 +2,19 @@
 // 运行前提：Studio 127.0.0.1:5190 已启动；Node 24；系统 Chrome。
 // 配置安全：测试会自动备份并在结束时按字节恢复 data/ai/config.json；测试中只使用临时测试 Key。
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { setupStudioAuth, setBrowserCookie } from './lib/studio-auth.mjs';
 
-const ROOT = 'D:/digital-twin-mvp';
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+const ROOT = REPO_ROOT;
 const STUDIO = process.env.STUDIO_URL || 'http://127.0.0.1:5190';
 const OUT = path.resolve(process.env.OUT_DIR || path.join(ROOT, 'logs'));
 const CONFIG_PATH = path.join(ROOT, 'data/ai/config.json');
@@ -122,7 +129,7 @@ try {
   ok('无配置请求没有触达 mock 上游', statsBefore.stats.total === 0);
 
   browser = await puppeteer.launch({
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    executablePath: CHROME,
     headless: 'new',
     args: [
       '--no-first-run',

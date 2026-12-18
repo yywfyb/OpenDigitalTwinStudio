@@ -1,0 +1,104 @@
+name: E2E
+
+# 27 套端到端验证：需要 Docker（ThingsBoard CE + PostgreSQL）、Node 24 与 Chrome。
+# 默认只在手动触发与每周定时运行；push / PR 由 ci.yml 的轻量校验把关。
+on:
+  workflow_dispatch:
+    inputs:
+      subset:
+        description: '留空 = 全量 27 项'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 18 * * 1'   # 每周一 18:00 UTC
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: 端到端回归（27 套）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      TB_VERSION: '3.9.1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: 安装依赖
+        run: |
+          npm ci --no-audit --no-fund
+          npm --prefix studio ci --no-audit --no-fund
+          npm --prefix viewer ci --no-audit --no-fund
+          npm --prefix mcp ci --no-audit --no-fund
+          npm --prefix simulator ci --no-audit --no-fund
+          npm --prefix simulator/plc ci --no-audit --no-fund
+          npm --prefix tools/verify ci --no-audit --no-fund
+
+      - name: 启动 ThingsBoard CE + PostgreSQL
+        run: |
+          docker compose up -d
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:8080/api/auth/user || true)
+            if [ "$code" = "200" ] || [ "$code" = "401" ]; then echo "TB ready"; break; fi
+            echo "waiting for TB ($i) ..."; sleep 10
+          done
+          curl -s -o /dev/null -m 10 -w 'TB / -> %{http_code}\n' http://127.0.0.1:8080/
+
+      - name: 初始化（设备 / Widget / 大屏 / 治理 / 分析 / 仿真）
+        run: |
+          node scripts/provision.mjs
+          npm run governance:provision
+          npm run analysis:provision
+          npm run simulation:provision
+
+      - name: 构建 Runtime 并启动服务
+        run: |
+          npm --prefix viewer run build
+          node simulator/simulate.js > logs/simulator-ci.log 2>&1 &
+          node simulator/plc/modbus-sim.mjs > logs/modbus-ci.log 2>&1 &
+          node simulator/plc/opcua-sim.mjs > logs/opcua-ci.log 2>&1 &
+          node scripts/serve-viewer.mjs > logs/viewer-ci.log 2>&1 &
+          npm --prefix studio run studio > logs/studio-ci.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -s -o /dev/null -m 3 http://127.0.0.1:5190/ && curl -s -o /dev/null -m 3 http://127.0.0.1:5180/; then
+              echo "studio & viewer ready"; break
+            fi
+            sleep 3
+          done
+
+      - name: 端到端回归
+        run: |
+          if [ -n "${{ github.event.inputs.subset }}" ]; then
+            for s in ${{ github.event.inputs.subset }}; do
+              echo "== $s =="
+              node "tools/verify/verify-${s}.mjs"
+            done
+          else
+            bash tools/regression/run-regression.sh
+          fi
+
+      - name: 上传回归日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-logs
+          path: |
+            logs/regression/
+            logs/verify-*-summary.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: 打印回归摘要
+        if: always()
+        run: cat logs/regression/summary.txt || true

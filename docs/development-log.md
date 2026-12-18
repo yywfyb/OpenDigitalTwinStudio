@@ -3069,7 +3069,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 - **markers（真实时间播放 showcase）**：t=1 → `dataset.toast` 含「动画标记：t=1」；t=1.5 → additive-bob 启动且 `playing=true / weight=0.5 / speed=2 / active=true`；t=2 → 沙箱脚本 toast 含「脚本动作：标记触发」；crateB 升离基线 `y>0.95`；结束时 `markersFired` 含 `m-toast / m-play / m-script`、`animationMarkerRuns` +3、showcase `finished=true`、bob 状态 `weight 0.5 / speed 2 / blend additive / layer 5`。
 - **还原与约束**：停止 bob 后 crateB 回到 `y=0.8, x=2.5`；`timeline.lastError` 全程空；Runtime 首屏无编辑器/Monaco chunk；Runtime 截图非黑屏（`p4m2-runtime-v2.png`，brightFrac 0.45）。
 - **截图**：`logs\p4m2-studio-animation-v2.png`、`logs\p4m2-runtime-v2.png`。
-- **全量回归**：`bash logs/regression/run-regression.sh`（23 套验证 + 2 个构建，共 25 项）。2026-12-15 第 10 轮：**25/25 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round10-pass.txt`；其中 `verify-animation` 91/91、`verify-governance` 68/68、`verify-analysis` 80/80、`verify-simulation` 183/183）。第 9 轮 24/25：`verify-governance` 67/68，仅「删除版本快照：DELETE 200，列表回到 2 条」失败（`n=3`；失败轮日志 `logs\regression\round9-verify-governance-fail.log`、摘要归档 `logs\regression-summary.round9-fail-gov.txt`）。证据：该轮 `v-mxoek3vx` / `v-mxoek3w5` / `v-mxoek3wj`（restore 快照）在 22ms 内连续写入 `data/governance/versions/index.json`，DELETE 后 restore 快照仍留在列表与最终 UI（`sceneVer=v-mxoek3wj-a39327`），说明该次 DELETE 未生效；单独复跑 `verify-governance` 连续 3 次均 **68/68 PASS**（`logs/verify-governance.standalone.log` / `standalone-1.log` / `standalone-2.log`），第 10 轮全量亦通过，判定为快速连续写 index 时的偶发文件操作失败（Windows 文件瞬时占用），非用例断言问题。测试脚本仅补充该断言的失败 detail（`status / n / ids / err`），断言本身未改、未弱化。回归后 `data/governance/versions` 保持 4 条种子快照（1 rules + 3 registry），无临时场景/快照残留。
+- **全量回归**：`bash tools/regression/run-regression.sh`（23 套验证 + 2 个构建，共 25 项）。2026-12-15 第 10 轮：**25/25 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round10-pass.txt`；其中 `verify-animation` 91/91、`verify-governance` 68/68、`verify-analysis` 80/80、`verify-simulation` 183/183）。第 9 轮 24/25：`verify-governance` 67/68，仅「删除版本快照：DELETE 200，列表回到 2 条」失败（`n=3`；失败轮日志 `logs\regression\round9-verify-governance-fail.log`、摘要归档 `logs\regression-summary.round9-fail-gov.txt`）。证据：该轮 `v-mxoek3vx` / `v-mxoek3w5` / `v-mxoek3wj`（restore 快照）在 22ms 内连续写入 `data/governance/versions/index.json`，DELETE 后 restore 快照仍留在列表与最终 UI（`sceneVer=v-mxoek3wj-a39327`），说明该次 DELETE 未生效；单独复跑 `verify-governance` 连续 3 次均 **68/68 PASS**（`logs/verify-governance.standalone.log` / `standalone-1.log` / `standalone-2.log`），第 10 轮全量亦通过，判定为快速连续写 index 时的偶发文件操作失败（Windows 文件瞬时占用），非用例断言问题。测试脚本仅补充该断言的失败 detail（`status / n / ids / err`），断言本身未改、未弱化。回归后 `data/governance/versions` 保持 4 条种子快照（1 rules + 3 registry），无临时场景/快照残留。
 
 ## 视觉轨 ② 粒子增强验证（2026-12-16，预设 / 参数覆盖 / 事件与遥测驱动 / 质量档位）
 
@@ -3119,7 +3119,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   编排缺 `effect` 由 schema 层拒绝（文案 `must have required property 'effect'`）属正确产品行为，负例正则兼容两种文案；
   显式 `emitRate` 优先于 `intensity` → 相关期望值按引擎真实优先级修正（mist 24/s、setParam 后仍 60/s）。
 
-- **全量回归**：`bash logs/regression/run-regression.sh`（24 套验证 + 2 个构建，共 **26 项**，新增 `verify-effects`）。
+- **全量回归**：`bash tools/regression/run-regression.sh`（24 套验证 + 2 个构建，共 **26 项**，新增 `verify-effects`）。
   2026-12-16 第 11 轮：**26/26 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round11-pass.txt`；
   其中 `verify-effects` 81/81、`verify-animation` 91/91、`verify-governance` 68/68、`verify-analysis` 80/80、`verify-simulation` 183/183、`verify-mcp` 74/74）。
   回归后 `data/governance/versions` 保持 4 条种子快照（1 rules + 3 registry），无临时场景/快照残留。
@@ -3185,7 +3185,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 - **测试侧迭代**：CDP `returnByValue` 不能序列化 Vue reactive Proxy → 页面内 `JSON.parse(JSON.stringify(...))` 归一化（含 `state.validation.warnings`）；
   Babylon `Color3.toHexString()` 返回带 `#` 大写（`#FF0000` / `#2A3444`），断言按真实格式；Ajv 错误文案为 `must be <= 3` / `must be >= 256` / `must be <= 1`，
   负例正则按 `${e.path} ${e.message}` 匹配；`render-demo` 的 `description` 文本含 `?renderQuality=low` 导致字符串包含误判 → 改为 JSON 递归**键扫描**判断不写场景。
-- **全量回归**：`bash logs/regression/run-regression.sh`（25 套验证 + 2 个构建，共 **27 项**，新增 `verify-render`）。
+- **全量回归**：`bash tools/regression/run-regression.sh`（25 套验证 + 2 个构建，共 **27 项**，新增 `verify-render`）。
   2026-12-16 第 12 轮：**27/27 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round12-pass.txt`；
   其中 `verify-render` 76/76、`verify-animation` 91/91、`verify-effects` 81/81、`verify-governance` 68/68、`verify-analysis` 80/80、
   `verify-simulation` 183/183、`verify-mcp` 74/74、`verify-gateway` 34/34，外加 `viewer-build` / `studio-build`）。
@@ -3242,7 +3242,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   三张标签 lastLine 两采样刷新且无 console 错误。
 
 截图：`logs\verify-gateway.png`、`logs\verify-gateway-3d.png`。
-全量回归：`bash logs/regression/run-regression.sh`（19 套验证 + 2 个构建，结果见 `logs/regression/summary.txt`）。
+全量回归：`bash tools/regression/run-regression.sh`（19 套验证 + 2 个构建，结果见 `logs/regression/summary.txt`）。
 
 已知限制：
 
@@ -3281,7 +3281,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   除预期 404（not-exist）外无 console 错误。
 
 截图：`logs\verify-model-formats-viewer.png`（Runtime 演示场景 9 个模型）、`logs\verify-model-formats-studio.png`（Studio 模型库 + 点云 Inspector）。
-全量回归：`bash logs/regression/run-regression.sh`（20 套验证 + 2 个构建，共 22 项）。
+全量回归：`bash tools/regression/run-regression.sh`（20 套验证 + 2 个构建，共 22 项）。
 2026-12-14 结果：首轮 19 项 PASS；verify-mcp / verify-twin / verify-gateway 3 项因 ThingsBoard HTTP 8080 无响应失败
 （容器 running、日志无报错、MQTT 队列仍向 Postgres 落库，但 `/login` 与 REST 均超时；`docker compose restart` 报
 `PID ... is zombie and can not be killed`）。`docker desktop restart` 后 `docker compose start thingsboard-ce`，
@@ -3303,7 +3303,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 截图：`logs\verify-governance-rules.png`（规则页：7 张规则卡 + 保存提示版本快照）、`logs\verify-governance-studio.png`（质量页：演示行「陈旧」+ 实时行「新鲜」）。
 测试结束自动清理：临时注册表项与 TB `AST-E2E-*` 资产、临时场景 `gov-e2e.scene.json`（public+dist）、临时版本，并用备份恢复 `data/governance/`。
 
-全量回归：`bash logs/regression/run-regression.sh`（21 套验证 + 2 个构建，共 23 项）。
+全量回归：`bash tools/regression/run-regression.sh`（21 套验证 + 2 个构建，共 23 项）。
 2026-12-14 结果：**23/23 PASS**（`logs/regression/summary.txt`，其中 verify-governance 68/68、耗时 20s；verify-mcp 68/68、verify-twin 46/46、verify-gateway 34/34、其余既有套件与 viewer/studio 构建全部通过）。
 说明：回归期间其它套件保存测试场景同样会经 `POST /api/scene` 钩子产生场景快照，回归脚本已在开头备份、结尾恢复 `data/governance/versions`，
 避免测试快照进入用户版本历史；回归结束后 `data/governance/` 保持 7 条规则 / 3 条注册表 / 4 条种子版本快照，TB 侧仅 `AST-MOTOR-01 / AST-PUMP-01 / AST-TANK-01` 三个资产。
@@ -3340,7 +3340,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 - **测试稳定性⑤**（`tools/verify/verify-script.mjs`）：第 4 轮全量回归 `verify-script` 在 `page.screenshot`（`p2m3-studio-mono.png`）处抛 `ProtocolError: Protocol error (Page.captureScreenshot): Unable to capture screenshot`（无头 Chrome + SwiftShader 偶发截帧失败，非功能断言）。新增 `shot(pg, file)` 辅助：失败后等 600ms 重试，最多 3 次，仍失败打印 `WARN` 不中止套件（截图只是留档证据）；5 处截图改走 `shot`。重测 27/27。
 - **测试稳定性⑥**（`tools/verify/verify-analysis.mjs`）：第 4 轮全量回归失败「规则开关 + 保存」（`off.msg` 读到上一步「关注测点校验失败：watches[0].id 非法…」旧消息，而磁盘上 `enabled=false` 已落盘）。根因是测试竞态：`pollApi` 只看服务端磁盘，PUT 落盘即返回，而前端此时还没收到响应 / 重渲染，`[data-testid=ana-message]` 仍是上一步的旧消息。修复：`pollApi` 之后增加 `waitFor`（最多 6s）等待 UI 消息变为「告警规则已保存」且卡片 `dataset.enabled` 跟上，再读取并在原断言中校验（断言未改、未弱化）；重测 80/80。
 
-全量回归：`bash logs/regression/run-regression.sh`（22 套验证 + 2 个构建，共 24 项）。2026-12-14 第 5 轮结果：**24/24 PASS**（`logs/regression/summary.txt`，约 15 分钟；其中 `verify-analysis` 80/80、`verify-mcp` 74/74（含 `analysis.query` 5 项）、`verify-governance` 68/68、`verify-unity` 52/52、`verify-script` 27/27，其余既有套件与 viewer / studio 构建全部通过）。回归期间各套件保存测试场景产生的治理版本快照由脚本开头备份、结尾恢复；回归后已清理 `data/governance/versions` 中此前独立运行 `verify-mcp` 留下的 4 条 `mcp-verify-*.scene.json` 快照（仅保留 4 条种子快照：`rules` 1 + `registry` 3），并执行 `npm run governance:once` → `npm run analysis:once` 刷新交付态（分析：7 规则全启用 / 7 关注测点 / 1 钩子；告警 0 / 事件 0 / 通知 0，7 条规则状态均 idle；治理：7 规则 / 3 注册表 / 4 快照）。
+全量回归：`bash tools/regression/run-regression.sh`（22 套验证 + 2 个构建，共 24 项）。2026-12-14 第 5 轮结果：**24/24 PASS**（`logs/regression/summary.txt`，约 15 分钟；其中 `verify-analysis` 80/80、`verify-mcp` 74/74（含 `analysis.query` 5 项）、`verify-governance` 68/68、`verify-unity` 52/52、`verify-script` 27/27，其余既有套件与 viewer / studio 构建全部通过）。回归期间各套件保存测试场景产生的治理版本快照由脚本开头备份、结尾恢复；回归后已清理 `data/governance/versions` 中此前独立运行 `verify-mcp` 留下的 4 条 `mcp-verify-*.scene.json` 快照（仅保留 4 条种子快照：`rules` 1 + `registry` 3），并执行 `npm run governance:once` → `npm run analysis:once` 刷新交付态（分析：7 规则全启用 / 7 关注测点 / 1 钩子；告警 0 / 事件 0 / 通知 0，7 条规则状态均 idle；治理：7 规则 / 3 注册表 / 4 快照）。
 
 ## M5 仿真验证（2026-12-15，What-if 推演 / 离线回放 3D 联动 / 外接适配 / 事件钩子 / Studio「仿真」面板）
 
@@ -3383,7 +3383,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 
 调试记录（2026-12-15，`verify-release` 测试稳定性；仅测试脚本修正，未改产品代码）：`tools/verify/verify-release.mjs` 缺资源失败段——DOM 等待 `pending/running` 缩短为 3s，未捕获时改用等价的 API 证据判定任务进入队列（新任务记录 `startedAt` 非空 且 `/api/releases/log` 含「任务已进入构建队列（并发 1）」）；断言 detail 增加 `failStartedDom / failStartedApi / failed / failUiOk / logTail`。修正后连续 3 次单独复跑均 25/25 PASS，其中一次 `failStartedDom:false`、由 `failStartedApi{startedAt,queuedLog:true}` 兜底通过，验证了兜底路径生效。
 
-全量回归：`bash logs/regression/run-regression.sh`（23 套验证 + 2 个构建，共 25 项；新增 `verify-simulation`）。2026-12-15 第 8 轮结果（15:09–15:22，约 12 分钟）：**25/25 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round8-pass.txt`；其中 `verify-simulation` 183/183、`verify-analysis` 80/80、`verify-governance` 68/68、`verify-gateway` 34/34、`verify-release` 25/25）。说明：第 6/7 轮为本机环境失败（见上两条环境失败记录），修复运行时、测试时序并复跑确认后，第 8 轮全量通过。回归脚本开头备份、结尾恢复 `data/governance/versions`；回归后 `data/simulation/` 仅保留种子 `config.json` + `hooks.json`（4 场景 / 2 provider / 1 钩子，无 `runs.json` / `notifications.json` 残留）。
+全量回归：`bash tools/regression/run-regression.sh`（23 套验证 + 2 个构建，共 25 项；新增 `verify-simulation`）。2026-12-15 第 8 轮结果（15:09–15:22，约 12 分钟）：**25/25 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round8-pass.txt`；其中 `verify-simulation` 183/183、`verify-analysis` 80/80、`verify-governance` 68/68、`verify-gateway` 34/34、`verify-release` 25/25）。说明：第 6/7 轮为本机环境失败（见上两条环境失败记录），修复运行时、测试时序并复跑确认后，第 8 轮全量通过。回归脚本开头备份、结尾恢复 `data/governance/versions`；回归后 `data/simulation/` 仅保留种子 `config.json` + `hooks.json`（4 场景 / 2 provider / 1 钩子，无 `runs.json` / `notifications.json` 残留）。
 
 ## 故障排查
 
@@ -3559,7 +3559,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 请求头 `x-dt-studio`、会话 Cookie `dt_studio_sid`、Monaco 模型 URI `inmemory://dt-studio/…`、Widget 别名与 FQN、
 仪表盘 `name`、目录路径（`D:\digital-twin-mvp`）、场景 / 设备 / 快照 id、审计与日志文件名。
 
-- **验证**：改名后 `bash logs/regression/run-regression.sh` 第 13 轮（过渡名）**27/27 PASS**（归档 `logs\regression-summary.round13-pass.txt`）；
+- **验证**：改名后 `bash tools/regression/run-regression.sh` 第 13 轮（过渡名）**27/27 PASS**（归档 `logs\regression-summary.round13-pass.txt`）；
   现行名替换后第 14 轮 **27/27 PASS**（`logs\regression\summary.txt`，归档 `logs\regression-summary.round14-pass.txt`）；
   截图 `logs\brand-studio-login.png`、`logs\brand-viewer-hud.png`。
 - **环境事件（与改名无关）**：改名期间 TB 容器主进程变为 zombie、宿主 8080 无响应（`docker restart` 报

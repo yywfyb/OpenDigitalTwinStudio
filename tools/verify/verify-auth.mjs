@@ -6,14 +6,21 @@
 // 5) 修改密码流程；UI 登录门禁与角色可见性
 // 6) 清理临时用户/租户/场景
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
+
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 import {
   setupStudioAuth, loginStudio, resolveCredentials,
 } from './lib/studio-auth.mjs';
 
 const STUDIO = process.env.STUDIO_URL || 'http://127.0.0.1:5190';
-const PROJECT = 'D:/digital-twin-mvp';
+const PROJECT = REPO_ROOT;
 const STAMP = Date.now().toString(36);
 const T1 = `verify-t1-${STAMP}`.slice(0, 32);
 const T2 = `verify-t2-${STAMP}`.slice(0, 32);
@@ -312,7 +319,7 @@ async function cleanupTempData() {
 
 async function uiChecks({ viewerEmail, viewerPassword, editorEmail, editorPassword, adminEmail, adminPassword, factoryScene }) {
   const browser = await puppeteer.launch({
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    executablePath: CHROME,
     headless: 'new',
     args: [
       '--no-first-run',

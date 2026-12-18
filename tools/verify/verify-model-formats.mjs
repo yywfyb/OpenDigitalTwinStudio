@@ -14,6 +14,7 @@
 //    大 LAS（320000 点，≈8MB）上传后默认抽样 106667(stride 3)、maxPoints=40000 → stride 8/sampled 40000；UI 上传改名 STL 副本；
 //    不保存场景；全部临时文件清理后 /api/models 不再包含
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -21,11 +22,17 @@ import { pathToFileURL } from 'node:url';
 import { setupStudioAuth, setBrowserCookie } from './lib/studio-auth.mjs';
 import { makeLasSample } from '../../scripts/m2-samples-lib.mjs';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
 const STUDIO = process.env.STUDIO_URL || 'http://127.0.0.1:5190';
 const RUNTIME = process.env.RUNTIME_URL || 'http://127.0.0.1:5180';
-const OUT = path.resolve(process.env.OUT_DIR || 'D:/digital-twin-mvp/logs');
+const OUT = path.resolve(process.env.OUT_DIR || REPO_ROOT + '/logs');
 const TMP_DIR = path.join(OUT, 'tmp');
-const PROJECT = 'D:/digital-twin-mvp';
+const PROJECT = REPO_ROOT;
 const MODELS_PUBLIC = path.join(PROJECT, 'viewer', 'public', 'models');
 const MODELS_DIST = path.join(PROJECT, 'viewer', 'dist', 'models');
 const SCENE_FILE = 'model-formats.scene.json';
@@ -317,7 +324,7 @@ async function apiUpload(name, buf, { encode = true } = {}) {
 // 浏览器：Viewer Runtime + Studio
 // =====================================================================
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: CHROME,
   headless: 'new',
   args: [
     '--no-first-run',

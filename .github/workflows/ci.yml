@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: 场景校验 + 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
+            viewer/package-lock.json
+
+      - name: 安装依赖
+        run: |
+          npm ci --no-audit --no-fund
+          npm --prefix studio ci --no-audit --no-fund
+          npm --prefix viewer ci --no-audit --no-fund
+
+      - name: 场景 JSON Schema 校验（全部示例场景）
+        run: npm run validate:scene
+
+      - name: 构建 Runtime
+        run: npm --prefix viewer run build
+
+      - name: 构建 Studio
+        run: npm --prefix studio run build
+
+      - name: 资产脱敏自检（公开资产不得残留内部标识）
+        run: node tools/check-public-assets.mjs
+
+  docker-compose:
+    name: 容器编排可用性
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose 配置校验
+        run: docker compose config --quiet
+      - name: 网关编排配置校验
+        run: docker compose -f deploy/gateway/docker-compose.yml config --quiet

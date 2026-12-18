@@ -10,6 +10,9 @@ import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TB = (process.env.TB_URL || 'http://localhost:8080').replace(/\/$/, '');
 const OUT = path.resolve(process.env.OUT_DIR || path.join(ROOT, 'logs'));
@@ -224,7 +227,7 @@ try {
 
   // ---------- D. UI 端到端 ----------
   const browser = await puppeteer.launch({
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    executablePath: CHROME,
     headless: 'new',
     args: ['--no-first-run', '--disable-extensions', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--window-size=1680,1050'],
     defaultViewport: { width: 1680, height: 1050 },

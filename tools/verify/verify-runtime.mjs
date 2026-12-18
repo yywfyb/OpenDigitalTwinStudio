@@ -1,14 +1,21 @@
 // P1 Runtime 验证：?demo=1 场景渲染/动画 + ?debug=1 Inspector。
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
 const BASE = process.env.RUNTIME_URL || 'http://127.0.0.1:5180';
-const OUT = path.resolve(process.env.OUT_DIR || 'D:/digital-twin-mvp/logs');
+const OUT = path.resolve(process.env.OUT_DIR || REPO_ROOT + '/logs');
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: CHROME,
   headless: 'new',
   args: [
     '--no-first-run',

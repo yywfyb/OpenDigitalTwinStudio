@@ -1,0 +1,2567 @@
+{
+  "version": 1,
+  "id": "plant-factory-demo",
+  "title": "多层生产厂房数字孪生示例",
+  "description": "脱敏演示资产：六层生产厂房（3F~6F 布置工业设备，1F~2F 空置）的分层数字孪生示例，支持整体/分层展示、单层查看与漫游。几何、命名与铭牌文字均已脱敏，不含任何真实产线信息。",
+  "metadata": {
+    "author": "OpenDigitalTwinStudio Contributors",
+    "source": "已脱敏（原始图纸来源已移除）",
+    "models": "Blender 建模导出 plant-floor-f1..f6.glb / plant-roof.glb / plant-building.glb：楼板 / 外墙 / 隔墙 / 柱 / 设备（铭牌与工艺标签已在脱敏阶段移除）",
+    "license": "Apache-2.0（随本仓库示例资产发布）",
+    "sanitized": true,
+    "sanitize": "tools/sanitize-scene.mjs + tools/sanitize-glb.mjs"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": 1.32,
+    "beta": 1.15,
+    "radius": 235,
+    "target": [
+      0,
+      12.3,
+      0
+    ],
+    "lowerRadiusLimit": 2,
+    "upperRadiusLimit": 900,
+    "upperBetaLimit": 1.55,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.3
+  },
+  "environment": {
+    "clearColor": "#cfe3f5",
+    "fog": {
+      "mode": "none"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.72,
+      "diffuse": "#ffffff",
+      "groundColor": "#8fa5bb"
+    },
+    "directionalLight": {
+      "direction": [
+        0.45,
+        -1,
+        0.35
+      ],
+      "intensity": 0.78,
+      "diffuse": "#fff4dd"
+    },
+    "glow": {
+      "enabled": false,
+      "intensity": 0.2
+    },
+    "shadows": {
+      "enabled": true,
+      "mapSize": 2048,
+      "darkness": 0.5
+    },
+    "skybox": {
+      "type": "none"
+    },
+    "ibl": {
+      "enabled": true,
+      "preset": "sky",
+      "intensity": 0.9,
+      "rotationY": 30,
+      "blur": 0.3
+    }
+  },
+  "materials": [
+    {
+      "id": "pave",
+      "name": "厂区铺装",
+      "type": "standard",
+      "params": {
+        "baseColor": "#c9ced2",
+        "specularColor": "#000000"
+      },
+      "textures": {
+        "albedo": "/assets/textures/concrete.png",
+        "uScale": 64,
+        "vScale": 32
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "厂区地面",
+      "kind": "ground",
+      "params": {
+        "width": 320,
+        "height": 160
+      },
+      "materialRef": "pave"
+    },
+    {
+      "id": "plant-building",
+      "name": "六层生产厂房",
+      "kind": "group"
+    },
+    {
+      "id": "floor-f1",
+      "name": "1F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f1.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "floor-f2",
+      "name": "2F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f2.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "floor-f3",
+      "name": "3F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f3.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "floor-f4",
+      "name": "4F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f4.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "floor-f5",
+      "name": "5F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f5.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "floor-f6",
+      "name": "6F 层",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-floor-f6.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "roof",
+      "name": "屋面",
+      "kind": "gltf",
+      "parent": "plant-building",
+      "gltf": {
+        "url": "/models/plant-roof.glb"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "animations": [
+    {
+      "id": "roam-f1",
+      "name": "1F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f1-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                2,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                2,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                2,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                2,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                2,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f1-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f1-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f1-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-f2",
+      "name": "2F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f2-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                5.75,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                5.75,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                5.75,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                5.75,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                5.75,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f2-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f2-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f2-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-f3",
+      "name": "3F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f3-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                9.5,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                9.5,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f3-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f3-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f3-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-f4",
+      "name": "4F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f4-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                13.25,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                13.25,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f4-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f4-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f4-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-f5",
+      "name": "5F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f5-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                17,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                17,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f5-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f5-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f5-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-f6",
+      "name": "6F 漫游",
+      "duration": 12,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-f6-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                20.75,
+                2
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                20.75,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                -60,
+                20.75,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                0,
+                20.75,
+                -6
+              ]
+            },
+            {
+              "t": 12,
+              "v": [
+                60,
+                20.75,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-f6-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 4,
+              "v": -0.95
+            },
+            {
+              "t": 8,
+              "v": -1
+            },
+            {
+              "t": 10.5,
+              "v": -2.1
+            },
+            {
+              "t": 12,
+              "v": -0.9
+            }
+          ]
+        },
+        {
+          "id": "roam-f6-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 4,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 12,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-f6-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 4,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 12,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roam-all",
+      "name": "全厂漫游",
+      "duration": 20,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "roam-all-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                60,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 2.5,
+              "v": [
+                0,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 5,
+              "v": [
+                -60,
+                9.5,
+                2
+              ]
+            },
+            {
+              "t": 5.5,
+              "v": [
+                -60,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 8,
+              "v": [
+                0,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 10.5,
+              "v": [
+                60,
+                13.25,
+                2
+              ]
+            },
+            {
+              "t": 11,
+              "v": [
+                60,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 13.5,
+              "v": [
+                0,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 16,
+              "v": [
+                -60,
+                17,
+                2
+              ]
+            },
+            {
+              "t": 16.5,
+              "v": [
+                -60,
+                20.75,
+                2
+              ]
+            },
+            {
+              "t": 19,
+              "v": [
+                0,
+                20.75,
+                2
+              ]
+            },
+            {
+              "t": 20,
+              "v": [
+                60,
+                20.75,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roam-all-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": -0.9
+            },
+            {
+              "t": 2.5,
+              "v": -0.95
+            },
+            {
+              "t": 5,
+              "v": -1
+            },
+            {
+              "t": 5.5,
+              "v": 4.04
+            },
+            {
+              "t": 8,
+              "v": 4.09
+            },
+            {
+              "t": 10.5,
+              "v": 4.14
+            },
+            {
+              "t": 11,
+              "v": -0.9
+            },
+            {
+              "t": 13.5,
+              "v": -0.95
+            },
+            {
+              "t": 16,
+              "v": -1
+            },
+            {
+              "t": 16.5,
+              "v": 4.04
+            },
+            {
+              "t": 19,
+              "v": 4.09
+            },
+            {
+              "t": 20,
+              "v": 4.14
+            }
+          ]
+        },
+        {
+          "id": "roam-all-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.5
+            },
+            {
+              "t": 2.5,
+              "v": 1.5
+            },
+            {
+              "t": 5,
+              "v": 1.5
+            },
+            {
+              "t": 5.5,
+              "v": 1.5
+            },
+            {
+              "t": 8,
+              "v": 1.5
+            },
+            {
+              "t": 10.5,
+              "v": 1.5
+            },
+            {
+              "t": 11,
+              "v": 1.5
+            },
+            {
+              "t": 13.5,
+              "v": 1.5
+            },
+            {
+              "t": 16,
+              "v": 1.5
+            },
+            {
+              "t": 16.5,
+              "v": 1.5
+            },
+            {
+              "t": 19,
+              "v": 1.5
+            },
+            {
+              "t": 20,
+              "v": 1.5
+            }
+          ]
+        },
+        {
+          "id": "roam-all-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 10
+            },
+            {
+              "t": 2.5,
+              "v": 10
+            },
+            {
+              "t": 5,
+              "v": 10
+            },
+            {
+              "t": 5.5,
+              "v": 10
+            },
+            {
+              "t": 8,
+              "v": 10
+            },
+            {
+              "t": 10.5,
+              "v": 10
+            },
+            {
+              "t": 11,
+              "v": 10
+            },
+            {
+              "t": 13.5,
+              "v": 10
+            },
+            {
+              "t": 16,
+              "v": 10
+            },
+            {
+              "t": 16.5,
+              "v": 10
+            },
+            {
+              "t": 19,
+              "v": 10
+            },
+            {
+              "t": 20,
+              "v": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f1",
+      "name": "1F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f1-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                2.1,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                2.1,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f1-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f1-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f1-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f2",
+      "name": "2F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f2-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                5.85,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                5.85,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f2-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f2-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f2-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f3",
+      "name": "3F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f3-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                9.6,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                9.6,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f3-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f3-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f3-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f4",
+      "name": "4F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f4-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                13.350000000000001,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                13.350000000000001,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f4-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f4-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f4-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f5",
+      "name": "5F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f5-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                17.1,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                17.1,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f5-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f5-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f5-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-f6",
+      "name": "6F 查看视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-f6-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                20.85,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                20.85,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-f6-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-f6-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 0.85
+            },
+            {
+              "t": 0.6,
+              "v": 0.85
+            }
+          ]
+        },
+        {
+          "id": "view-f6-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 150
+            },
+            {
+              "t": 0.6,
+              "v": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-explode",
+      "name": "分层展示视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-explode-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                30,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                30,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-explode-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-explode-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.12
+            },
+            {
+              "t": 0.6,
+              "v": 1.12
+            }
+          ]
+        },
+        {
+          "id": "view-explode-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 340
+            },
+            {
+              "t": 0.6,
+              "v": 340
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-overview",
+      "name": "整体展示视角",
+      "duration": 0.6,
+      "loop": false,
+      "trigger": {
+        "type": "script"
+      },
+      "tracks": [
+        {
+          "id": "view-overview-target",
+          "kind": "camera",
+          "channel": "target",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                12.3,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                0,
+                12.3,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "view-overview-alpha",
+          "kind": "camera",
+          "channel": "alpha",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.32
+            },
+            {
+              "t": 0.6,
+              "v": 1.32
+            }
+          ]
+        },
+        {
+          "id": "view-overview-beta",
+          "kind": "camera",
+          "channel": "beta",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 1.15
+            },
+            {
+              "t": 0.6,
+              "v": 1.15
+            }
+          ]
+        },
+        {
+          "id": "view-overview-radius",
+          "kind": "camera",
+          "channel": "radius",
+          "keyframes": [
+            {
+              "t": 0,
+              "v": 235
+            },
+            {
+              "t": 0.6,
+              "v": 235
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ui": {
+    "canvas": {
+      "width": 1920,
+      "height": 1080,
+      "mode": "overlay"
+    },
+    "components": [
+      {
+        "id": "btn-all",
+        "type": "text",
+        "name": "整体展示",
+        "x": 429,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "整体展示",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-all-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-all"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-explode",
+        "type": "text",
+        "name": "分层展示",
+        "x": 563,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "分层展示",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-explode-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-explode"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f1",
+        "type": "text",
+        "name": "F1 查看",
+        "x": 697,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F1 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f1-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f2",
+        "type": "text",
+        "name": "F2 查看",
+        "x": 831,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F2 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f2-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f3",
+        "type": "text",
+        "name": "F3 查看",
+        "x": 965,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F3 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f3-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f4",
+        "type": "text",
+        "name": "F4 查看",
+        "x": 1099,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F4 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f4-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f4"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f5",
+        "type": "text",
+        "name": "F5 查看",
+        "x": 1233,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F5 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f5-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f5"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-view-f6",
+        "type": "text",
+        "name": "F6 查看",
+        "x": 1367,
+        "y": 16,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F6 查看",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-view-f6-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-view-f6"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam",
+        "type": "text",
+        "name": "整体漫游",
+        "x": 496,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "整体漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-all"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f1",
+        "type": "text",
+        "name": "F1 漫游",
+        "x": 630,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F1 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f1-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f2",
+        "type": "text",
+        "name": "F2 漫游",
+        "x": 764,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F2 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f2-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f3",
+        "type": "text",
+        "name": "F3 漫游",
+        "x": 898,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F3 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f3-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f4",
+        "type": "text",
+        "name": "F4 漫游",
+        "x": 1032,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F4 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f4-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f4"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f5",
+        "type": "text",
+        "name": "F5 漫游",
+        "x": 1166,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F5 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f5-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f5"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "btn-roam-f6",
+        "type": "text",
+        "name": "F6 漫游",
+        "x": 1300,
+        "y": 68,
+        "w": 124,
+        "h": 44,
+        "zIndex": 5,
+        "style": {
+          "background": "rgba(10,20,34,0.88)",
+          "borderColor": "#4fd1ff",
+          "borderWidth": 1,
+          "borderRadius": 8,
+          "padding": "0 6px",
+          "color": "#eaf6ff"
+        },
+        "config": {
+          "text": "F6 漫游",
+          "fontSize": 21,
+          "align": "center",
+          "bold": true
+        },
+        "events": [
+          {
+            "id": "btn-roam-f6-click",
+            "trigger": {
+              "type": "click"
+            },
+            "actions": [
+              {
+                "type": "script",
+                "scriptId": "mode-roam-f6"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "mode-all": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow(null);layout(0);release();ctx.playAnimation('view-overview');",
+    "mode-explode": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow(null);layout(9);release();ctx.playAnimation('view-explode');",
+    "mode-roam-all": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow(null);layout(0);release();ctx.playAnimation('roam-all');",
+    "mode-view-f1": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f1');layout(0);release();ctx.playAnimation('view-f1');",
+    "mode-roam-f1": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f1');layout(0);release();ctx.playAnimation('roam-f1');",
+    "mode-view-f2": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f2');layout(0);release();ctx.playAnimation('view-f2');",
+    "mode-roam-f2": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f2');layout(0);release();ctx.playAnimation('roam-f2');",
+    "mode-view-f3": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f3');layout(0);release();ctx.playAnimation('view-f3');",
+    "mode-roam-f3": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f3');layout(0);release();ctx.playAnimation('roam-f3');",
+    "mode-view-f4": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f4');layout(0);release();ctx.playAnimation('view-f4');",
+    "mode-roam-f4": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f4');layout(0);release();ctx.playAnimation('roam-f4');",
+    "mode-view-f5": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f5');layout(0);release();ctx.playAnimation('view-f5');",
+    "mode-roam-f5": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f5');layout(0);release();ctx.playAnimation('roam-f5');",
+    "mode-view-f6": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f6');layout(0);release();ctx.playAnimation('view-f6');",
+    "mode-roam-f6": "const floors=[\"floor-f1\",\"floor-f2\",\"floor-f3\",\"floor-f4\",\"floor-f5\",\"floor-f6\"];\nconst LIFT=0.3;\nfunction show(only){for(const id of floors){ctx.setNodeProperty(id,'visible',only===null||only===id);}ctx.setNodeProperty('roof','visible',only===null);}\nfunction layout(gap){floors.forEach((id,i)=>ctx.setNodeProperty(id,'position.y',LIFT+i*gap));ctx.setNodeProperty('roof','position.y',LIFT+floors.length*gap);}\n// viewer 已支持停止相机动画：切换模式时直接释放镜头\nfunction release(){ctx.stopAnimations();}\nshow('floor-f6');layout(0);release();ctx.playAnimation('roam-f6');"
+  }
+}

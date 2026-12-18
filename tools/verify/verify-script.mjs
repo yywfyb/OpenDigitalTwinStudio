@@ -4,13 +4,20 @@
 // Runtime(5180)：?demo=1&scene=script-demo —— 遥测上升沿触发脚本（高亮+toast）、点击储罐触发液位 toast；
 //   沙箱安全：全局遮蔽逃逸面、死循环 300ms 超时强制终止、语法错误回显；服务端非法脚本 POST 400。
 import puppeteer from 'puppeteer-core';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupStudioAuth, setBrowserCookie } from './lib/studio-auth.mjs';
 
+// Chrome 可执行文件：CI 或非默认安装路径可用 CHROME_PATH 覆盖
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+// 仓库根目录（由脚本自身位置推导，兼容 Windows / Linux CI）
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
 const STUDIO = process.env.STUDIO_URL || 'http://127.0.0.1:5190';
 const RUNTIME = process.env.RUNTIME_URL || 'http://127.0.0.1:5180';
-const OUT = path.resolve(process.env.OUT_DIR || 'D:/digital-twin-mvp/logs');
+const OUT = path.resolve(process.env.OUT_DIR || REPO_ROOT + '/logs');
 fs.mkdirSync(OUT, { recursive: true });
 
 // 权限管理 v1：登录 Studio（宿主 fetch 自动带会话；浏览器注入 Cookie）
@@ -40,7 +47,7 @@ ctx.toast('储罐液位：' + (level == null ? '--' : Number(level).toFixed(1) +
 `;
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: CHROME,
   headless: 'new',
   args: [
     '--no-first-run',
@@ -453,7 +460,7 @@ ok('Runtime: 无 console 错误', rtErrors.length === 0, JSON.stringify(rtErrors
 await browser.close();
 
 // 留档 scene JSON（便于复查）
-const scenePath = 'D:/digital-twin-mvp/viewer/public/scenes/script-demo.scene.json';
+const scenePath = REPO_ROOT + '/viewer/public/scenes/script-demo.scene.json';
 if (fs.existsSync(scenePath)) {
   fs.copyFileSync(scenePath, path.join(OUT, 'script-demo.scene.json'));
 }
