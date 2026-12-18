@@ -1,12 +1,16 @@
 name: Pages
 
-# 把 Runtime（Babylon.js 静态 SPA）发布到 GitHub Pages，作为「免安装在线演示」。
-# 注意：Studio 与 ThingsBoard 需要服务端，不会部署到 Pages，只能本地运行。
+# 发布「免安装在线演示」到 GitHub Pages（纯静态，无任何后端服务）：
+#   /               → Runtime（Babylon.js 静态 SPA，展示场景）
+#   /studio/        → Studio 静态演示版（vite.demo.config.js 构建；浏览器内模拟 /api，
+#                     自动演示登录、场景保存在 localStorage，支持编辑 / 保存 / 导出 / Play / Runtime 预览）
+# 完整的 Studio 服务端能力（治理、分析、仿真、发布、AI、孪生体持久化、上传）仍需本地运行。
 on:
   push:
     branches: [main]
     paths:
       - 'viewer/**'
+      - 'studio/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -21,9 +25,9 @@ concurrency:
 
 jobs:
   build:
-    name: 构建 Runtime 静态站点
+    name: 构建 Runtime + Studio 静态演示版
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -31,12 +35,14 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: viewer/package-lock.json
+          cache-dependency-path: |
+            viewer/package-lock.json
+            studio/package-lock.json
 
-      - name: 安装依赖
+      - name: 安装依赖（viewer）
         run: npm --prefix viewer ci --no-audit --no-fund
 
-      - name: 构建（内含场景 schema 校验）
+      - name: 构建 Runtime（内含场景 schema 校验）
         run: npm --prefix viewer run build
 
       - name: 移除不对外公开的内部资产
@@ -44,9 +50,17 @@ jobs:
           rm -f viewer/dist/models/jijing-* viewer/dist/scenes/jijing-plant.scene.json
           rm -rf viewer/dist/assets/library/uploads
 
+      - name: 安装依赖（studio）
+        run: npm --prefix studio ci --no-audit --no-fund
+
+      - name: 构建 Studio 静态演示版（无后端，输出 studio/dist-demo）
+        run: npm --prefix studio run build:demo
+
       - name: 写入 Pages 运行配置（离线演示数据，无需连 ThingsBoard）
         run: |
           printf '%s\n' '{ "demo": true, "defaultScene": "scenes/factory.scene.json" }' > viewer/dist/runtime-config.json
+          mkdir -p viewer/dist/studio
+          cp -r studio/dist-demo/. viewer/dist/studio/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

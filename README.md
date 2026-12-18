@@ -6,8 +6,11 @@
 
 基于 ThingsBoard CE + Babylon.js 的自托管数字孪生平台，**无 license 激活、无运行时长限制、无 Development mode 水印**。
 
-> 🎬 **在线演示（免安装）**：<https://yywfyb.github.io/OpenDigitalTwinStudio/> —— GitHub Pages 托管的 3D Runtime，开箱即带离线演示数据。
-> 完整的低代码编辑、治理、分析、仿真能力请按[快速开始](#快速开始)在本地起一套环境。
+> 🎬 **在线演示（免安装）**：
+> - **3D Runtime**：<https://yywfyb.github.io/OpenDigitalTwinStudio/> —— GitHub Pages 托管的 3D Runtime，开箱即带离线演示数据；
+> - **Studio 静态演示版**：<https://yywfyb.github.io/OpenDigitalTwinStudio/studio/> —— 纯前端页面（无后端服务），自动登录演示管理员，可切换内置示例场景、编辑并保存到浏览器本地、导出/导入 JSON、Play 运行、打开 Runtime 预览。
+>
+> 完整的服务端能力（数据治理、分析、仿真、发布中心、AI、孪生体持久化、模型上传等）请按[快速开始](#快速开始)在本地起一套环境。
 
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A524-green.svg)](https://nodejs.org)
@@ -203,14 +206,25 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 
 | 入口 | 地址 | 账号 |
 | --- | --- | --- |
-| **在线演示（GitHub Pages）** | https://yywfyb.github.io/OpenDigitalTwinStudio/ | 免安装，仅 3D Runtime（内置离线演示数据，打开即有动画） |
+| **在线演示 · Runtime** | https://yywfyb.github.io/OpenDigitalTwinStudio/ | 免安装，3D Runtime（内置离线演示数据，打开即有动画） |
+| **在线演示 · Studio 静态演示版** | https://yywfyb.github.io/OpenDigitalTwinStudio/studio/ | 免安装、免登录（演示管理员），纯前端编辑，场景保存在浏览器本地（localStorage） |
 | Studio | http://127.0.0.1:5190 | 首次启动自动生成，初始密码见 `logs/.auth-initial-passwords.json`（登录后请改密并删除该文件） |
 | Runtime | http://127.0.0.1:5180/?demo=1 | 无需登录 |
 | ThingsBoard | http://127.0.0.1:8080 | `tenant@thingsboard.org` / 见 `logs/.tenant-password` |
 
-> **在线演示 vs 本地部署**：GitHub Pages 只托管 **Runtime 静态站点**（3D 场景 + 离线演示数据），
-> 用来「点开就看效果」；**Studio 低代码编辑器、ThingsBoard、数据治理 / 分析 / 仿真、MCP Server、发布中心**
-> 都依赖服务端与 Docker，需要按下面的[快速开始](#快速开始)在本地起一套完整环境。
+> **在线演示 vs 本地部署**：GitHub Pages 只托管静态文件，没有任何后端进程：
+>
+> | 能力 | 在线演示（Pages） | 本地完整部署 |
+> | --- | --- | --- |
+> | 3D Runtime 展示全部公开示例场景 | ✅ | ✅ |
+> | Studio 静态演示版：3D/2D 编辑、Inspector、校验、保存（localStorage）、另存为、导入/导出 JSON、Play 模式、打开 Runtime 预览 | ✅ | ✅ |
+> | 内置 9 个示例场景 / 45 个公开模型 / 5 张公共纹理 | ✅（写死在演示构建里） | ✅（完整库含上传） |
+> | 场景保存到服务端 `viewer/public` + 发布中心 dist 导出 | ❌ 返回明确提示 | ✅ |
+> | 数据治理、分析告警、仿真推演、AI 助手、孪生体持久化、模型/纹理上传、多租户与账号管理 | ❌ 返回明确提示（不报错、不堆异常） | ✅ |
+> | ThingsBoard 实时数据、MCP Server、网关接入 | ❌ | ✅ |
+>
+> Studio 静态演示版的场景保存在**当前浏览器**的 `localStorage`（键 `odts-demo:scene:<文件名>`），换浏览器/清缓存即消失；可在编辑器里「导出 JSON」备份，或「导入」恢复。
+> 需要完整能力请按下面的[快速开始](#快速开始)在本地起一套完整环境。
 >
 > 在线演示打不开或长时间空白？按顺序排查：① **硬刷新**（Ctrl+F5）清掉旧缓存；② 确认浏览器**启用了硬件加速**（WebGL 必需，页面会给出提示）；
 > ③ 首次访问需下载引擎与模型（约 25 MB），弱网下可能十几秒，页面顶部有「正在加载 3D 场景…」提示；
@@ -291,18 +305,22 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
+| `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
 
-当前状态：**27/27 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）。
+当前状态：**27/27 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
+静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）。
 
 **CI 流水线**（[`.github/workflows/`](.github/workflows)）：
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建 → 公开资产脱敏自检 → compose 配置校验 |
+| `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
 | `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 27 套 E2E** → 上传回归日志 artifact |
-| `pages.yml` | `viewer/**` 变更 / 手动 | 构建 Runtime 静态站点 → 剔除内部资产 → 部署到 GitHub Pages（在线演示） |
+| `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
+>
+> 本地构建静态演示版：`npm --prefix studio run build:demo`（产物在 `studio/dist-demo/`，部署时放到站点根目录的 `/studio/` 下，`base: './'` 适配子路径）；静态演示版开关为编译期常量 `__DT_DEMO__`（`studio/vite.demo.config.js`），普通 `npm --prefix studio run build` 与 dev 模式行为完全不变。
 
 ## 路线图与未完成项
 

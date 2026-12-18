@@ -3566,6 +3566,24 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   `container … is zombie and can not be killed`），经重启 Docker Desktop + `docker compose up -d` 重建 TB 容器后恢复（数据卷未动）。
 - **注意事项**：品牌名为可配置文本，若需再改名，按上表逐项替换即可（技术标识不受影响）；对外商用前请自行确认名称的商标与授权。
 
+## Studio 静态演示版（GitHub Pages，无后端服务）验证（2026-12-18）
+
+需求：GitHub Pages 只能托管静态文件，在线体验改为「纯静态页面展示」，不部署任何服务端（用户明确忽略云服务器）。
+
+- **实现**：
+  - 编译期开关 `__DT_DEMO__`（`studio/vite.demo.config.js` 为 `true`，`vite.config.js` 为 `false`）+ `studio/src/editor/demoEnv.js`（`IS_DEMO` / `viewerBaseUrl()` / `demoLocalSceneUrl()` / `mapAssetUrls()`）；
+  - 浏览器内演示后端 `studio/src/demo/demoBackend.js`（`main.js` 在演示构建中把 `/api/*` 的 `fetch` 路由到它）：自动演示管理员登录；精选 9 个示例场景（`factory`、`plant-factory-demo`、`waterplant`、`gateway-lab`、`render-demo`、`screen-2d-demo`、`animation-v2-demo`、`effects-demo`、`model-formats`，排除 jijing-* / campus 等）；模型库 = 45 个 git 公开模型，纹理 = 5 张公共纹理；场景读写 `localStorage`（`odts-demo:scene:<file>`，含 Play 草稿 `__play-draft.json`）；治理 / 分析 / 仿真 / 发布 / AI / 上传 / 孪生体等返回明确中文提示（`ok:false` + 原因）；
+  - 子路径资源策略：Studio 部署在 `/studio/`，编辑器内部把 `/models/`、`/assets/` 改写为 `../models/`、`../assets/`，保存 / 导出 / Play 草稿落盘时转回规范 `/models/`、`/assets/`；Runtime `viewer/src/runtime/loadScene.js` 新增 `demo-local:<file>`（读 `localStorage`，未保存的示例名回退静态 `scenes/<file>`），并把资产 URL 深度相对化（同时修复站点部署在子路径时材质纹理 404）；
+  - Play 与「打开 Runtime 预览」在演示版指向同源站点根 Runtime（`?demo=1&scene=demo-local:...`）；顶栏标注「静态演示版 · 无后端服务」，隐藏退出按钮；
+  - 构建：`npm --prefix studio run build:demo` → `studio/dist-demo/`（约 40 MB，已 gitignore）；`pages.yml` 触发路径加 `studio/**`，构建后合并到 `viewer/dist/studio/`；`ci.yml` 增加演示版构建步骤。
+- **过程中发现并修复的真实缺陷**：
+  1. `validateNow` 把材质 `textures` 里的数值参数（`uScale` / `vScale` / `scale`，如 `plant-factory-demo` 的 `uScale:64`）当纹理路径报「纹理路径不合法」→ 仅校验字符串项（`missingMaterialTextures` / `textureExists` 同步加类型保护）；
+  2. 演示版 schema 校验：编辑器内部 `../assets/...` 不匹配 schema 的纹理 pattern → 校验前先转回规范形态再做 Ajv 校验；Runtime `loadScene.js` 改为「先按规范形态校验、再相对化」；
+  3. 公开示例模型 `plant-floor-f1..f6.glb` 的 `scenes[0].nodes` 含越界节点索引（Babylon 报 `Failed to find index` 并回退占位体）→ 修正 6 个 GLB 的 JSON chunk，同步更新演示模型表字节数；`node tools/check-public-assets.mjs` 全部通过。
+- **验证**：
+  - 新增 `tools/verify/verify-pages-studio-demo.mjs`（独立套件，不在 `run-regression.sh` 内，无需 Docker / 服务）：本机静态服务器模拟 Pages 子路径 `/OpenDigitalTwinStudio/`（`/studio/*` → `studio/dist-demo`，其余 → `viewer/dist`，无任何 `/api` 后端），无头 Chrome 全流程 **24/24 PASS**（`logs/verify-pages-studio-demo.json`，截图 `logs/pages-studio-demo.png`、`logs/pages-studio-demo-play.png`、`logs/pages-studio-demo-runtime.png`）：自动登录、9 个内置场景、模型 45 / 纹理相对路径、plant-factory 加载校验 0 错误 0 警告、编辑保存落 localStorage 规范路径、另存为、刷新保留、未支持能力中文提示、Play（iframe `sceneReady`，停止后草稿删除）、Runtime 直开 `demo-local:`（模型/纹理 200，0 console 错误）、`demo-local:` 回退静态场景、全程真实 `/api` 请求 0、console 错误 0、4xx/5xx 0。
+  - 全量回归：第 15 轮 22/27，`verify-twin` / `verify-gateway` / `verify-governance` / `verify-analysis` / `verify-simulation` 失败全部指向 ThingsBoard `/login` 超时（容器再次僵死：日志停更、`docker restart` 卡住），证据归档 `logs/regression-summary.round15-fail-tb-hang.txt` 与 `logs/regression/round15-fail-tb-hang/`；重启 Docker Desktop（数据卷未动）→ `docker compose up -d` → `/login` 200 → `docker restart dt-tb-gateway` 后，第 16 轮 **27/27 PASS**（归档 `logs/regression-summary.round16-pass.txt`），回归噪声文件已 `git restore`。
+
 ## 安全说明与遗留风险
 
 - 所有服务仅监听本机（127.0.0.1 / localhost），未对局域网开放；请勿在公网暴露 8080/1883 端口。

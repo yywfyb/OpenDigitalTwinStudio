@@ -5,8 +5,10 @@
 import { reactive } from 'vue';
 import { state, snapshot, validateNow, setMessage } from './store.js';
 import { logConsole } from './consoleStore.js';
+import { IS_DEMO, viewerBaseUrl } from './demoEnv.js';
 
-const VIEWER_ORIGIN = 'http://127.0.0.1:5180';
+// 本地完整版固定 127.0.0.1:5180；静态演示版为同源站点根目录（../，viewer 与 studio 同源）
+const VIEWER_ORIGIN = new URL(viewerBaseUrl(), window.location.href).origin;
 const DRAFT_FILE = '__play-draft.json';
 
 export const playState = reactive({
@@ -185,7 +187,10 @@ export async function startPlay() {
     if (!res.ok || !data.ok) {
       throw new Error(data.error || `HTTP ${res.status}`);
     }
-    const url = `${VIEWER_ORIGIN}/?demo=1&embed=1&scene=/scenes/${DRAFT_FILE}&t=${Date.now()}`;
+    // 演示版草稿在浏览器 localStorage（odts-demo:scene:__play-draft.json），Runtime 用 demo-local: 读取
+    const url = IS_DEMO
+      ? `${viewerBaseUrl()}?demo=1&embed=1&scene=demo-local:${encodeURIComponent(DRAFT_FILE)}&t=${Date.now()}`
+      : `${VIEWER_ORIGIN}/?demo=1&embed=1&scene=/scenes/${DRAFT_FILE}&t=${Date.now()}`;
     // PlayOverlay 依据 status !== 'stopped' 渲染 iframe；将 URL 交给组件
     playState.iframeUrl = url;
     logConsole('event', `Play 启动：${playState.sceneId} → Runtime 草稿 ${DRAFT_FILE}`, { source: 'play' });

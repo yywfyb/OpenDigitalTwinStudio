@@ -1848,6 +1848,8 @@ function sceneApiPlugin() {
 
 export default defineConfig({
   plugins: [vue(), sceneApiPlugin()],
+  // 本地完整版：__DT_DEMO__ = false（静态演示版见 vite.demo.config.js）
+  define: { __DT_DEMO__: 'false' },
   resolve: {
     alias: { '@viewer': VIEWER },
     dedupe: ['@babylonjs/core', '@babylonjs/loaders', 'vue'],

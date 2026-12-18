@@ -12,6 +12,8 @@ node_modules/
 # ---------- 构建产物 ----------
 dist/
 **/dist/
+dist-demo/
+**/dist-demo/
 build/
 **/build/
 *.tsbuildinfo

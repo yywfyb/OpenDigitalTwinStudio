@@ -6,6 +6,7 @@ import { matchPattern } from '@viewer/src/runtime/util.js';
 import { preloadModels } from '@viewer/src/runtime/models.js';
 import { checkScriptSyntax, resolveScriptCode } from '@viewer/src/runtime/scriptSandbox.js';
 import { tryParseExpression, exprIdentifiers, exprUnsafeMembers } from '@viewer/src/runtime/twinExpr.js';
+import { IS_DEMO, demoLocalSceneUrl, mapAssetUrls } from './demoEnv.js';
 import {
   clone,
   collectNodeNames,
@@ -583,7 +584,14 @@ function materialItemErrors(def) {
 
 async function textureExists(url) {
   if (!url) return true;
-  if (!String(url).startsWith('/assets/') || String(url).includes('..')) return false;
+  // 只认纹理路径字符串；scale / uScale / vScale 等数值参数不是纹理
+  if (typeof url !== 'string') return true;
+  const u = url;
+  // 演示版：Studio 在站点子路径下，纹理引用形如 ../assets/textures/x.png（仍指向公共纹理目录）
+  const prefixOk = IS_DEMO
+    ? (u.startsWith('/assets/') || u.startsWith('../assets/'))
+    : u.startsWith('/assets/');
+  if (!prefixOk || u.replace(/^\.\.\//, '').includes('..')) return false;
   try {
     const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
     return res.ok;
@@ -595,7 +603,7 @@ async function textureExists(url) {
 async function missingMaterialTextures(def) {
   const missing = [];
   for (const [role, url] of Object.entries(def.textures || {})) {
-    if (!url) continue;
+    if (!url || typeof url !== 'string') continue;
     if (!(await textureExists(url))) missing.push({ role, url });
   }
   return missing;
@@ -3361,7 +3369,9 @@ export function removeDeviceRpcAllow(index) {
 export function validateNow() {
   const json = snapshot();
   if (!json) return { ok: false, errors: [], warnings: [] };
-  const schemaOk = validateSchema(json);
+  // 静态演示版编辑器内部把 /assets/textures 改写成 ../assets/textures（站点子路径），
+  // schema 的纹理路径 pattern 只认规范的 /assets/ 形态，所以先转回规范形态再做 Ajv 校验。
+  const schemaOk = validateSchema(IS_DEMO ? mapAssetUrls(json, false) : json);
   const errors = schemaOk ? [] : (validateSchema.errors || []).slice(0, 30).map((e) => ({
     path: e.instancePath || '/',
     message: e.message || 'schema 错误',
@@ -3530,7 +3540,7 @@ export function validateNow() {
     const cfg = node[node.kind];
     if (!cfg || !cfg.url) {
       warnings.push({ path: `/nodes/${node.id}`, message: `${label} 节点缺少 ${node.kind}.url` });
-    } else if (!String(cfg.url).startsWith('/models/')) {
+    } else if (!(String(cfg.url).startsWith('/models/') || (IS_DEMO && String(cfg.url).startsWith('../models/')))) {
       warnings.push({ path: `/nodes/${node.id}`, message: `${label} url 建议放在 /models/ 资源目录：${cfg.url}` });
     }
   }
@@ -3568,7 +3578,10 @@ export function validateNow() {
 
   // 材质库（schema v1.6）：id 唯一 / 节点引用 / NodeMaterial 数据 / 纹理路径
   const materialIds = new Set();
-  const texturePattern = /^\/assets\/textures\/[A-Za-z0-9][A-Za-z0-9._/-]*\.(png|jpe?g|webp)$/;
+  // 演示版纹理引用为 ../assets/textures/...（Studio 位于站点子路径，站点根才是 /assets）
+  const texturePattern = IS_DEMO
+    ? /^(?:\.\.)?\/assets\/textures\/[A-Za-z0-9][A-Za-z0-9._/-]*\.(png|jpe?g|webp)$/
+    : /^\/assets\/textures\/[A-Za-z0-9][A-Za-z0-9._/-]*\.(png|jpe?g|webp)$/;
   for (const mat of json.materials || []) {
     if (!mat || !mat.id) continue;
     if (materialIds.has(mat.id)) {
@@ -3580,7 +3593,9 @@ export function validateNow() {
     }
     for (const [role, url] of Object.entries(mat.textures || {})) {
       if (!url) continue;
-      if (!texturePattern.test(String(url))) {
+      // materialTextures 里 scale / uScale / vScale 是数值参数（非纹理路径），跳过
+      if (typeof url !== 'string') continue;
+      if (!texturePattern.test(url)) {
         errors.push({ path: `/materials/${mat.id}/textures/${role}`, message: `纹理路径不合法：${url}（需放在 /assets/textures/ 下）` });
       }
     }
@@ -3699,7 +3714,7 @@ export async function saveScene() {
     state.dirty = false;
     state.lastSavedAt = Date.now();
     if (data.scenes) state.sceneList = data.scenes;
-    setMessage(`已保存 ${data.file}（public + dist）`, 'info', 4000);
+    setMessage(IS_DEMO ? `已保存 ${data.file}（保存在浏览器本地，可「保存并应用 Runtime」预览）` : `已保存 ${data.file}（public + dist）`, 'info', 4000);
     return true;
   } catch (e) {
     setMessage('保存失败：' + e.message, 'error', 6000);
@@ -3710,6 +3725,7 @@ export async function saveScene() {
 }
 
 export function runtimePreviewUrl(file = state.file) {
+  if (IS_DEMO) return demoLocalSceneUrl(file);
   return `http://127.0.0.1:5180/?demo=1&scene=/scenes/${encodeURIComponent(file)}`;
 }
 
@@ -3723,7 +3739,8 @@ export async function applyToRuntime() {
 }
 
 export function downloadScene() {
-  const text = JSON.stringify(snapshot(), null, 2) + '\n';
+  // 演示版编辑器内部使用 ../models 相对路径，导出时转回规范的 /models 形态
+  const text = JSON.stringify(IS_DEMO ? mapAssetUrls(snapshot(), false) : snapshot(), null, 2) + '\n';
   const blob = new Blob([text], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -3742,7 +3759,8 @@ export async function importSceneFile(file) {
     return false;
   }
   const name = /^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/.test(file.name) ? file.name : 'imported.scene.json';
-  await applyScene(json, name, { dirty: true });
+  // 演示版：导入的 scene.json 使用规范 /models、/assets 路径，进入编辑器前转成子路径可用的相对形态
+  await applyScene(IS_DEMO ? mapAssetUrls(json, true) : json, name, { dirty: true });
   const ok = validateNow().ok;
   setMessage(ok ? `已导入 ${file.name}` : '已导入，但校验未通过（见校验面板）', ok ? 'info' : 'warning', 4000);
   return true;
@@ -3756,12 +3774,13 @@ export async function applyJsonText(text) {
     setMessage('JSON 解析失败：' + e.message, 'error', 5000);
     return false;
   }
-  await applyScene(json, state.file, { dirty: true });
+  // 演示版：JSON 代码模式展示规范 /models、/assets 路径，应用时再转回演示相对路径
+  await applyScene(IS_DEMO ? mapAssetUrls(json, true) : json, state.file, { dirty: true });
   const ok = validateNow().ok;
   setMessage(ok ? '已应用 JSON 文本' : '已应用，但校验未通过（见校验面板）', ok ? 'info' : 'warning', 4000);
   return ok;
 }
 
 export function prettyJson() {
-  return JSON.stringify(snapshot(), null, 2);
+  return JSON.stringify(IS_DEMO ? mapAssetUrls(snapshot(), false) : snapshot(), null, 2);
 }

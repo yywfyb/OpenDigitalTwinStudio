@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 - **GitHub Pages 在线演示**：新增 `pages.yml` 工作流，把 Runtime 静态站点发布到 <https://yywfyb.github.io/OpenDigitalTwinStudio/>（离线演示数据，打开即有动画）；
+- **Studio 静态演示版（纯前端，无后端服务）**：新增 <https://yywfyb.github.io/OpenDigitalTwinStudio/studio/>
+  - `vite.demo.config.js` + `npm --prefix studio run build:demo`（`base: './'`、编译期常量 `__DT_DEMO__`，普通构建/dev 行为不变），部署在站点子路径 `/studio/`；
+  - 浏览器内演示后端 `studio/src/demo/demoBackend.js`：拦截 `/api/*`，自动演示管理员登录、内置 9 个精选示例场景 / 45 个公开模型 / 5 张公共纹理、场景读写 `localStorage`（`odts-demo:scene:<file>`）、`/api/play-draft` 草稿；治理 / 分析 / 仿真 / 发布 / AI / 上传 / 孪生体等返回明确中文提示；
+  - 资源路径适配子路径：编辑器内部模型/纹理改写为 `../models/`、`../assets/`（保存与导出时转回规范 `/models/`、`/assets/`）；Runtime `loadScene.js` 新增 `demo-local:<file>` 本地场景读取（并在校验后深度相对化资产 URL，同时修复页面部署在子路径时材质纹理 404）；
+  - Play 模式与「打开 Runtime 预览」在演示版指向同源站点根 Runtime（`?demo=1&scene=demo-local:...`）；
+  - 新增验证 `tools/verify/verify-pages-studio-demo.mjs`（模拟 Pages 子路径的纯静态服务器 + 无头 Chrome，24 项断言，零真实 `/api` 请求）；
+- **缺陷修复**：
+  - Studio 校验把材质 `textures` 里的数值参数（`uScale` / `vScale` / `scale`）当成纹理路径报「纹理路径不合法」→ 仅校验字符串项；
+  - 公开示例模型 `plant-floor-f1..f6.glb` 的 `scenes[0].nodes` 引用了越界节点索引（Babylon 加载报 `Failed to find index` 并回退占位体）→ 修正 GLB 场景节点列表；
 - **Runtime 首屏加载优化**：`vite` 构建合并 vendor chunk（JS 产物 1454 → 664，首屏请求 789 → 26）；新增加载遮罩与 WebGL 不可用 / 加载失败的明确提示；
 - **测试稳健性**：`verify-simulation` 推演对比断言改为按基线/场景驱动是否相同判定（温度强降温相位驱动被钳制为 0 时两线重合属正确行为）；
 - 进行中：视觉轨 ④ 自定义 shader、视觉轨 ⑤ 桌面/移动端打包、CESIUM-TREASURE-BOX 整合方案落地。

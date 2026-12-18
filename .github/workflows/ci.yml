@@ -46,6 +46,9 @@ jobs:
       - name: 构建 Studio
         run: npm --prefix studio run build
 
+      - name: 构建 Studio 静态演示版（GitHub Pages 用，无后端）
+        run: npm --prefix studio run build:demo
+
       - name: 资产脱敏自检（公开资产不得残留内部标识）
         run: node tools/check-public-assets.mjs
 

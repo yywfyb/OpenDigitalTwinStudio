@@ -44,6 +44,7 @@ import {
   playState, startPlay, pausePlay, resumePlay, stopPlay, playActive,
   triggerOrchestrationInPlay, emitOrchestrationEventInPlay, fetchOrchestrationLogs,
 } from './editor/playMode.js';
+import { IS_DEMO, demoLocalSceneUrl } from './editor/demoEnv.js';
 import { EditorScene } from './editor/editorScene.js';
 import {
   state,
@@ -279,7 +280,9 @@ const selectionInfo = computed(() => {
   return '';
 });
 const rulesCount = computed(() => (state.scene?.bindings?.rules?.length || 0) + (state.scene?.bindings?.batchRules?.length || 0));
-const runtimeUrl = computed(() => `http://127.0.0.1:5180/?demo=1&scene=/scenes/${encodeURIComponent(state.file)}`);
+const runtimeUrl = computed(() => (IS_DEMO
+  ? demoLocalSceneUrl(state.file)
+  : `http://127.0.0.1:5180/?demo=1&scene=/scenes/${encodeURIComponent(state.file)}`));
 const validationLabel = computed(() => {
   if (!state.validation.ok) return `校验错误 ${state.validation.errors.length}`;
   if (state.validation.warnings.length) return `通过 · 警告 ${state.validation.warnings.length}`;
@@ -748,7 +751,7 @@ watch(
     <header class="topbar">
       <div class="brand">
         <div class="brand-title">OpenDigitalTwinStudio <span>数字孪生平台</span></div>
-        <div class="brand-sub">P4-M6 · 发布中心 + Web 静态导出 · 127.0.0.1:5190</div>
+        <div class="brand-sub">{{ IS_DEMO ? '静态演示版 · 无后端服务 · 场景保存在浏览器本地（localStorage）' : 'P4-M6 · 发布中心 + Web 静态导出 · 127.0.0.1:5190' }}</div>
       </div>
 
       <div class="topbar-group file-group">
@@ -808,7 +811,7 @@ watch(
         <span v-else class="tenant-label mono" data-testid="auth-tenant">{{ authState.activeTenantId || '—' }}</span>
         <span class="user-email mono" :title="authState.user?.email">{{ authState.user?.email }}</span>
         <button v-if="canManageUsers" class="ghost mini" data-testid="open-admin" @click="authState.showAdmin = true">管理</button>
-        <button class="ghost mini" data-testid="logout" @click="onLogout">退出</button>
+        <button v-if="!IS_DEMO" class="ghost mini" data-testid="logout" @click="onLogout">退出</button>
       </div>
     </header>
 
