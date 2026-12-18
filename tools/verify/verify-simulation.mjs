@@ -1331,7 +1331,7 @@ try {
     const q = (s) => document.querySelector(s);
     const res = q('[data-testid=sim-result]');
     const msg = q('[data-testid=sim-message]');
-    const cards = [...document.querySelectorAll('.sim-target')].map((el) => ({ key: el.dataset.key, node: el.dataset.node, fb: el.dataset.finalBaseline, fs: el.dataset.finalScenario, fd: el.dataset.finalDelta, alerts: el.dataset.alerts, crossings: el.dataset.crossings }));
+    const cards = [...document.querySelectorAll('.sim-target')].map((el) => ({ key: el.dataset.key, node: el.dataset.node, fb: el.dataset.finalBaseline, fs: el.dataset.finalScenario, fd: el.dataset.finalDelta, bd: el.dataset.baseDrive, sd: el.dataset.scenarioDrive, alerts: el.dataset.alerts, crossings: el.dataset.crossings }));
     const charts = [0, 1].map((ti) => {
       const svg = q('[data-testid=sim-chart-' + ti + ']');
       const b = q('[data-testid=sim-chart-baseline-' + ti + ']');
@@ -1354,11 +1354,15 @@ try {
     ui1.ds.runs === '11' && ui1.ds.notifs === '5',
     JSON.stringify({ res: ui1.res, msg: ui1.msg, runs: ui1.runsDom?.length, ds: ui1.ds }).slice(0, 300));
   const ptsOk = (s, n) => typeof s === 'string' && s.trim().split(/\s+/).length === n;
-  check('推演结果曲线与数值对比：2 个目标（gov_rpm / gov_temperature，节点 motor01，均无越限）；两张 SVG 各 21 点，基线/场景 polyline 各 21 坐标且两线不同；场景终值低于/不高于基线',
+  // 驱动是否不同：转速驱动恒 > 0（降载后 50% 仍不同）；温度驱动由近 60s 斜率反推并钳制在 [0,100]，
+  // 当遥测处于强降温相位时基线驱动被钳为 0 → 场景驱动也为 0 → 两线重合、终值相等（模型正确行为，非缺陷）
+  const driveDiff = ui1.cards.map((c) => Number(c.sd) !== Number(c.bd));
+  const finalsOk = ui1.cards.every((c, ti) => (driveDiff[ti] ? Number(c.fs) < Number(c.fb) && Number(c.fd) < 0 : Number(c.fs) === Number(c.fb) && Number(c.fd) === 0));
+  check('推演结果曲线与数值对比：2 个目标（gov_rpm / gov_temperature，节点 motor01，均无越限）；两张 SVG 各 21 点，基线/场景 polyline 各 21 坐标；驱动不同则两线不同且场景终值低于基线，驱动相同（温度强降温钳制为 0）则两线重合、终值相等',
     ui1.cards.length === 2 && ui1.cards[0].key === 'gov_rpm' && ui1.cards[1].key === 'gov_temperature' && ui1.cards.every((c) => c.node === 'motor01' && c.alerts === '0' && c.crossings === '0') &&
-    Number(ui1.cards[0].fs) < Number(ui1.cards[0].fb) && Number(ui1.cards[1].fs) <= Number(ui1.cards[1].fb) && Number(ui1.cards[0].fd) < 0 &&
-    ui1.charts.every((c) => c.points === '21' && ptsOk(c.base, 21) && ptsOk(c.scn, 21) && c.base !== c.scn),
-    JSON.stringify({ cards: ui1.cards, charts: ui1.charts.map((c) => ({ p: c.points, n: c.base ? c.base.trim().split(/\s+/).length : 0, diff: c.base !== c.scn })) }).slice(0, 320));
+    driveDiff[0] === true && finalsOk && Number(ui1.cards[1].fd) <= 0 &&
+    ui1.charts.every((c, ti) => c.points === '21' && ptsOk(c.base, 21) && ptsOk(c.scn, 21) && (c.base !== c.scn) === driveDiff[ti]),
+    JSON.stringify({ cards: ui1.cards, charts: ui1.charts.map((c) => ({ p: c.points, n: c.base ? c.base.trim().split(/\s+/).length : 0, diff: c.base !== c.scn })) }).slice(0, 360));
   check('推演结果事件区：仅 1 个 run.completed 事件且未匹配钩子（hooksOk 0 / failed 0）',
     ui1.evs.length === 1 && ui1.evs[0].type === 'sim.run.completed' && ui1.evs[0].ok === '0' && ui1.evs[0].failed === '0', JSON.stringify(ui1.evs));
   const runsAfterUi = await api('/api/simulation/runs?limit=30');
