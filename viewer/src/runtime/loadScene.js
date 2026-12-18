@@ -6,7 +6,8 @@ const SCHEMA_URL = 'schemas/scene.schema.json';
 let schemaPromise = null;
 
 // 场景里的资产路径（/models/xxx.glb、/assets/...）统一改为「相对文档根」，
-// 这样同一份 scene.json 在本机根路径、GitHub Pages 子路径、发布包中都能正确解析
+// 这样同一份 scene.json 在本机根路径、GitHub Pages 子路径（/OpenDigitalTwinStudio/）、
+// 发布包（发布中心导出）中都能正确解析
 export function toBaseRelative(url) {
   if (typeof url !== 'string') return url;
   return url.startsWith('/') ? url.slice(1) : url;
