@@ -17,7 +17,7 @@
 [![thingsboard](https://img.shields.io/badge/thingsboard-3.9.1-orange.svg)](https://thingsboard.io)
 [![babylon](https://img.shields.io/badge/babylon.js-9.39.0-purple.svg)](https://www.babylonjs.com)
 [![vue](https://img.shields.io/badge/vue-3.5-42b883.svg)](https://vuejs.org)
-[![e2e](https://img.shields.io/badge/E2E-27%20suites%20green.svg)](tools/verify)
+[![e2e](https://img.shields.io/badge/E2E-28%20suites%20green.svg)](tools/verify)
 [![ci](https://github.com/yywfyb/OpenDigitalTwinStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/yywfyb/OpenDigitalTwinStudio/actions/workflows/ci.yml)
 [![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](docs/development-log.md)
 
@@ -45,7 +45,7 @@
 - **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
 - **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
 - **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
-- **质量侧**自建 **27 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+- **质量侧**自建 **28 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
 
 一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
 
@@ -86,7 +86,7 @@
 | **动画时间线（视觉轨 ①）** | ✅ 已完成 | 节点/材质/相机/glTF 轨道、关键帧缓动（spline 样条 + 4 种新缓动）、叠加混合与分层合成、权重/倍速、标记动作、load/click/select/script 触发 |
 | **粒子增强（视觉轨 ②）** | ✅ 已完成 | 8 内置预设、颜色/寿命/尺寸/发射率/上限/方向锥/重力/混合覆盖、事件与编排驱动 burst/改色/参数映射、脚本 `ctx.effect`、低/高画质档位 |
 | **光照 / 阴影 / 渲染质量（视觉轨 ③）** | ✅ 已完成 | 程序化 IBL 全景（5 预设，零外部 HDRI）、5 种阴影过滤器 + bias/normalBias/模糊/淡出/半透明、三灯 `enabled`/`specular`/点光 `range`、辉光核与采样、后处理 MSAA/FXAA/锐化/对比度、渲染质量档位（`?renderQuality=low|high`） |
-| **自定义 shader（视觉轨 ④）** | 🚧 未开始 | 计划：材质侧内联片段（NodeMaterial / GLSL）+ uniform 绑定遥测与孪生体属性 + Studio 着色器编辑页签；当前仅能通过 `materials[].type:"node"` 使用 Babylon NME 序列化材质，**无法在平台内编写自定义着色器代码** |
+| **自定义 shader（视觉轨 ④）** | ✅ 已完成 | 材质侧 `shader` 内联 GLSL 片段（`enabled` 时以 `ShaderMaterial` 覆盖 PBR/Standard/NodeMaterial，校验失败/停用自动回退）；8 个内置预设（扫描线 / 全息投影 / 能量脉冲 / 警戒条纹 / 边缘光 / 溶解 / 数据网格 / 等离子流动）；自定义 `uniform float\|vec2\|vec3\|vec4` 由源码声明自动识别；内置 `uTime` 逐帧推进与相机/基底/纹理 uniform；Studio 材质面板「自定义着色器 Shader」区（预设新建、切换预设、源码编辑与实时校验、参数调值、启停与移除）；前后端同源校验（Studio / 服务端 API / Runtime 共用 `shaderSource.js`）；示例场景 `shader-demo` |
 | **桌面 / 移动端打包（视觉轨 ⑤）** | 🚧 未开始 | 计划：Tauri 复用 Web 产物 + `runtime-config` 约定 → Android / iOS 分批；当前仅有 **Web 静态发布**（`发布中心`），无原生安装包 |
 
 ### 已知边界（诚实说明）
@@ -94,6 +94,7 @@
 - 平台面向**单机自托管**（127.0.0.1），未做集群、网关高可用、横向扩展；
 - IBL 为**程序化全景**而非 HDRI 文件；阴影仅**单平行光单张 shadow map**，无级联阴影、无点光阴影；
 - 渲染质量档位只有 `low` / `high` 两档，**不按设备自适应**，且不写回 `scene.json`；
+- 自定义 shader 仅支持**片段阶段** GLSL（顶点着色器固定为内置模板），自定义 uniform 仅 `float` / `vec2` / `vec3` / `vec4`（不支持数组与自定义 sampler），且为**静态参数**、暂未接入遥测/孪生体属性绑定；
 - 仿真为**轻量一阶惯性模型**，用于演示与试算，不替代专业仿真（CFD/机电动力学）；
 - 孪生体为**语义 + 派生属性 + 绑定寻址**层，不含物理/运动学求解；
 - 分析层只读 `gov_*` 与原始遥测，**不修改治理数据**；仿真产物只写 `data/simulation/`。
@@ -218,7 +219,7 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 > | --- | --- | --- |
 > | 3D Runtime 展示全部公开示例场景 | ✅ | ✅ |
 > | Studio 静态演示版：3D/2D 编辑、Inspector、校验、保存（localStorage）、另存为、导入/导出 JSON、Play 模式、打开 Runtime 预览 | ✅ | ✅ |
-> | 内置 9 个示例场景 / 45 个公开模型 / 5 张公共纹理 | ✅（写死在演示构建里） | ✅（完整库含上传） |
+> | 内置 10 个示例场景 / 45 个公开模型 / 5 张公共纹理 | ✅（写死在演示构建里） | ✅（完整库含上传） |
 > | 场景保存到服务端 `viewer/public` + 发布中心 dist 导出 | ❌ 返回明确提示 | ✅ |
 > | 数据治理、分析告警、仿真推演、AI 助手、孪生体持久化、模型/纹理上传、多租户与账号管理 | ❌ 返回明确提示（不报错、不堆异常） | ✅ |
 > | ThingsBoard 实时数据、MCP Server、网关接入 | ❌ | ✅ |
@@ -242,6 +243,7 @@ powershell -ExecutionPolicy Bypass -File scripts/services.ps1 start
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/render-demo.scene.json`（光照 / 阴影 / 渲染质量）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/animation-v2-demo.scene.json`（动画 v2）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/effects-demo.scene.json`（粒子增强）
+- `http://127.0.0.1:5180/?demo=1&scene=/scenes/shader-demo.scene.json`（自定义着色器：8 预设 + 停用对照）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/gateway-lab.scene.json`（Modbus / OPC UA 接入实验室）
 - `http://127.0.0.1:5180/?demo=1&scene=/scenes/plant-factory-demo.scene.json`（多层厂房分层展示 · 脱敏示例资产）
 
@@ -281,7 +283,7 @@ OpenDigitalTwinStudio/
 │   ├── src/runtime    # 场景构建、遥测绑定、动画、粒子、光照阴影、后处理、孪生体
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
-├── tools/             # worker、CAD 转换、样例生成、27 套 E2E 验证脚本
+├── tools/             # worker、CAD 转换、样例生成、28 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
 ├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
 ├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
@@ -291,10 +293,10 @@ OpenDigitalTwinStudio/
 
 ## 验证与测试
 
-仓库自带 **27 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+仓库自带 **28 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
-bash tools/regression/run-regression.sh      # 全量 27 项（Windows 用 Git Bash）
+bash tools/regression/run-regression.sh      # 全量 28 项（Windows 用 Git Bash）
 node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
 ```
 
@@ -302,12 +304,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | --- | --- |
 | `verify-runtime` / `verify-studio*` | 场景构建、3D/2D 同屏、Inspector、Prefab、材质、事件脚本 |
 | `verify-animation` / `verify-effects` / `verify-render` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位） |
+| `verify-shader` | 视觉轨 ④ 自定义片段着色器：Studio 面板（预设新建/切换、源码校验、参数调值、启停/移除）、代码模式与服务端 API 正负例、Runtime `ShaderMaterial` 就绪/预设 uniform/`uTime` 递增/停用回退 PBR、零 console 错误（49 项） |
 | `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
 | `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
 
-当前状态：**27/27 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
+当前状态：**28/28 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
 静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）。
 
 **CI 流水线**（[`.github/workflows/`](.github/workflows)）：
@@ -315,7 +318,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
-| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 27 套 E2E** → 上传回归日志 artifact |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 28 套 E2E** → 上传回归日志 artifact |
 | `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
@@ -330,13 +333,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 视觉轨 ① | 动画 v2 | ✅ 已完成 |
 | 视觉轨 ② | 粒子增强 | ✅ 已完成 |
 | 视觉轨 ③ | 光照 / 阴影 / 渲染质量 | ✅ 已完成 |
-| **视觉轨 ④** | **自定义 shader（NodeMaterial / 片段着色器）** | 🚧 **未开始**：计划材质侧内联片段 + uniform 绑定 + 着色器编辑页签 |
+| 视觉轨 ④ | 自定义 shader（片段着色器） | ✅ 已完成：材质 `shader` 内联 GLSL、8 预设、自定义 uniform 自动识别、Studio 材质面板着色器区、示例场景 `shader-demo`、`verify-shader` 49 项 |
 | **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **未开始**：计划复用 Web 产物与 `runtime-config` 约定 |
 | **生态整合** | **CESIUM-TREASURE-BOX（Cesium酱の百宝箱）融入** | 📄 **方案已出、待决策**：[`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) |
 | P3-M2 | LogicFlow 可视化逻辑编排 | 🚧 未开始 |
 | 长期 | 孪生体属性回写 TB、告警中心联动、SeaweedFS 资源库、Keycloak SSO、FMPy 仿真接入 | 🚧 未开始 |
 
-**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ④ 自定义 shader」入手（方案边界清晰、与既有材质库衔接紧密）。
+**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ⑤ 桌面 / 移动端打包」或「P3-M2 LogicFlow 可视化逻辑编排」入手（方案边界清晰、与既有产物衔接紧密）。
 
 ## 集成与致谢
 
@@ -393,13 +396,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
-3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 27 项全绿；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 28 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
 5. 认领路线图中的条目请先开 Issue 讨论方案；
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 
 **CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
-`e2e.yml` 手动或每周定时跑**全量 27 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
+`e2e.yml` 手动或每周定时跑**全量 28 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 

@@ -44,6 +44,7 @@ const RAW_SCENES = import.meta.glob([
   '../../../viewer/public/scenes/animation-v2-demo.scene.json',
   '../../../viewer/public/scenes/effects-demo.scene.json',
   '../../../viewer/public/scenes/model-formats.scene.json',
+  '../../../viewer/public/scenes/shader-demo.scene.json',
 ], { eager: true, import: 'default' });
 
 // ---- 演示模型库（与仓库公开的 viewer/public/models 一致，不含内部脱敏排除项；size 为该文件字节数） ----

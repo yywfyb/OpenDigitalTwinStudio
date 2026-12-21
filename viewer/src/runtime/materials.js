@@ -16,6 +16,8 @@ import {
 // 注册全部官方 NodeMaterial 块：NME 产物可能引用任意块，Parse 时按 customType 查找注册表。
 // 这是 Babylon 核心运行时模块，不是编辑器包；编辑器（NME UI）仍然只在 Studio 懒加载。
 import '@babylonjs/core/Materials/Node/Blocks/allBlocks.js';
+// 视觉轨 ④ 自定义片段着色器（schema v2.0 material.shader）
+import { createCustomShaderMaterial, isShaderActive } from './customShader.js';
 
 const DEFAULT_PARAMS = {
   baseColor: '#8b949e',
@@ -152,6 +154,19 @@ function restoreNodeMaterialInputValues(material, data) {
 export function createMaterialFromDef(scene, def, name) {
   if (!scene || !def) return null;
   const matName = name || `mat_${def.id || 'inline'}`;
+  // 视觉轨 ④：material.shader 启用时用自定义 ShaderMaterial 覆盖渲染；
+  // 校验不通过 / 构建异常时返回 null，继续走下方的 PBR / Standard / NodeMaterial。
+  if (isShaderActive(def)) {
+    try {
+      const sm = createCustomShaderMaterial(scene, def, matName, {
+        params: normalizeMaterialParams(def.params),
+        textureUrl: (def.textures && def.textures.albedo) || '',
+      });
+      if (sm) return sm;
+    } catch (e) {
+      console.warn('[runtime] 自定义 shader 构建失败，回退默认材质:', def.id, e && e.message ? e.message : e);
+    }
+  }
   if (def.type === 'node') {
     if (!def.nodeMaterial || typeof def.nodeMaterial !== 'object') return null;
     try {

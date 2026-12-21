@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { checkScriptSyntax, resolveScriptCode } from '../viewer/src/runtime/scriptSandbox.js';
+import { validateCustomShader } from '../viewer/src/runtime/shaderSource.js';
 import {
   normalizeTwinType,
   normalizeTwinInstance,
@@ -290,6 +291,11 @@ function validateSceneSemantics(scene) {
       } else if (!fs.existsSync(path.join(PUBLIC_TEXTURES, rel))) {
         errors.push({ path: `/materials/${mat.id}/textures/${role}`, message: `纹理文件不存在：${url}` });
       }
+    }
+    if (mat.shader) {
+      const check = validateCustomShader(mat.shader);
+      for (const e of check.errors) errors.push({ path: `/materials/${mat.id}/shader${e.path || ''}`, message: e.message });
+      for (const w of check.warnings) warnings.push({ path: `/materials/${mat.id}/shader${w.path || ''}`, message: w.message });
     }
   }
   const allNodes = [];

@@ -292,6 +292,165 @@
         }
       }
     },
+    "materialShader": {
+      "type": "object",
+      "description": "视觉轨 ④ 自定义片段着色器（可选，向后兼容）：启用后 Runtime 用 Babylon ShaderMaterial 覆盖材质渲染；内置 uniform：uTime / uBaseColor / uEmissiveColor / uAlpha / uMetallic / uRoughness / uCameraPos / uAlbedo / uHasAlbedo，内置 varying：vUV / vNormalW / vPositionW / vPositionL / vNormalL",
+      "additionalProperties": false,
+      "required": [
+        "fragment"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "是否启用自定义着色器（默认 true；false 时回退默认 PBR / Standard / NodeMaterial）"
+        },
+        "preset": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "预设标识（面板展示用，不影响渲染；自定义源码可省略）"
+        },
+        "fragment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000,
+          "description": "内联 GLSL 片段源码（ES 1.0 写法，必须包含 void main() 并写入 gl_FragColor；不支持 #version/#define 等预处理指令）"
+        },
+        "uniforms": {
+          "type": "object",
+          "maxProperties": 16,
+          "additionalProperties": {
+            "$ref": "#/$defs/shaderUniform"
+          },
+          "description": "自定义 uniform 参数表：键为源码中声明的 uniform 名（如 uColor），值为 { type, value }"
+        }
+      }
+    },
+    "shaderUniform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "float",
+            "vec2",
+            "vec3",
+            "vec4"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 4
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "vec2"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "vec3"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "vec4"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        }
+      ]
+    },
     "materialLibraryItem": {
       "type": "object",
       "required": [
@@ -328,6 +487,9 @@
           "type": "object",
           "additionalProperties": true,
           "description": "NME 序列化对象（node 类型必填）；Runtime 通过 NodeMaterial.Parse 还原，不需要加载编辑器包"
+        },
+        "shader": {
+          "$ref": "#/$defs/materialShader"
         }
       },
       "allOf": [

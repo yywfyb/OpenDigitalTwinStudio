@@ -214,9 +214,9 @@ check('顶栏标注「静态演示版」', /静态演示版/.test(initial.brandS
 check('默认加载 factory.scene.json（12 节点，校验通过，场景树渲染）',
   initial.file === 'factory.scene.json' && initial.sceneId === 'factory-mvp' && initial.nodes === 12 && initial.validationOk && initial.canvas && initial.treeItems > 0,
   JSON.stringify({ file: initial.file, nodes: initial.nodes, validationOk: initial.validationOk, treeItems: initial.treeItems }));
-check('场景下拉为精选示例场景（9 个，无内部/未收录场景）',
-  initial.sceneList.length === 9
-  && ['factory.scene.json', 'plant-factory-demo.scene.json', 'waterplant.scene.json', 'screen-2d-demo.scene.json', 'animation-v2-demo.scene.json'].every((f) => initial.sceneList.includes(f))
+check('场景下拉为精选示例场景（10 个，无内部/未收录场景）',
+  initial.sceneList.length === 10
+  && ['factory.scene.json', 'plant-factory-demo.scene.json', 'waterplant.scene.json', 'screen-2d-demo.scene.json', 'animation-v2-demo.scene.json', 'shader-demo.scene.json'].every((f) => initial.sceneList.includes(f))
   && !initial.sceneList.some((f) => /jijing|campus|tenant|__/.test(f)),
   initial.sceneList.join(','));
 check('模型库来自演示清单（../models 相对路径，不含内部 jijing 模型）',
@@ -320,7 +320,7 @@ const persisted = await page.evaluate(() => {
 check('刷新后仍从本地存储读取已保存修改（节点可见性保留），另存文件出现在下拉',
   persisted.file === 'plant-factory-demo.scene.json' && persisted.nodeId === edit.target && persisted.visible === false
   && persisted.validationOk === true && persisted.sceneList.includes('demo-copy.scene.json')
-  && persisted.selectValue === 'plant-factory-demo.scene.json' && persisted.optionCount >= 10,
+  && persisted.selectValue === 'plant-factory-demo.scene.json' && persisted.optionCount >= 11,
   JSON.stringify(persisted));
 await sleep(1500);
 

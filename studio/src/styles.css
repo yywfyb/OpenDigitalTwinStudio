@@ -1171,6 +1171,25 @@ input[type="color"] { width: 34px; height: 26px; padding: 1px 2px; background: #
   background: #060b12 center/cover no-repeat;
 }
 .tex-row select { flex: 1; min-width: 0; }
+/* 视觉轨 ④ 自定义着色器 */
+.mat-preset.shader .mat-swatch.sh, .mat-swatch.sh {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #2a1636; color: #e29bff; font-size: 9px; font-weight: 700;
+}
+.mat-preset.shader:hover { border-color: #6b3d8a; background: #1a1026; }
+.shader-editor { display: flex; flex-direction: column; gap: 5px; }
+.shader-code {
+  width: 100%; min-height: 150px; resize: vertical;
+  background: #060d16; color: #cfe2f3;
+  border: 1px solid var(--line-soft); border-radius: 6px;
+  padding: 6px 8px; font-size: 11px; line-height: 1.45; tab-size: 2;
+}
+.shader-code:focus { outline: none; border-color: #6b3d8a; }
+.shader-issues { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.shader-err { color: #ff8f8f; }
+.shader-warn { color: #ffd38a; }
+.shader-uniforms { display: flex; flex-direction: column; gap: 4px; }
+.shader-uniforms .field-row input[type='number'] { text-align: right; }
 
 .adv-mask { z-index: 1180; padding: 12px; }
 .adv-modal {

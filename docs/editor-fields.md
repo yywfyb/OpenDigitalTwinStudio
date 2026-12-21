@@ -1573,3 +1573,132 @@ server {
   配置注入、缺资源失败与 errorDetails、历史渲染、删除清理、zip 下载与包结构/manifest/runtime-config、
   静态托管直跑（默认场景自动加载 / demo / glTF / 画布 / 无 4xx/5xx）。
 - 截图：`logs\p4m6-release-panel.png`、`p4m6-build-log.png`、`p4m6-history.png`、`p4m6-static-runtime.png`。
+
+## 26. 自定义片段着色器（视觉轨 ④，schema v2.0 兼容扩展 `materials[].shader`）
+
+在既有 `materials[]` 材质库上做**向后兼容扩展**：可选的 `shader` 字段启用后，Runtime 与 Studio 视口用
+Babylon `ShaderMaterial`（内置顶点模板 + 用户片段源码）**覆盖**该材质的默认 PBR / Standard / NodeMaterial 渲染；
+未启用（无 `shader` 或 `enabled:false`）时完全回退原材质路径。校验 / 预设 / 源码拼接集中在纯函数模块
+`viewer/src/runtime/shaderSource.js`（不依赖 Babylon），由 Runtime `viewer/src/runtime/customShader.js`、
+Studio `studio/src/editor/store.js` 与服务端 `studio/vite.config.js`（`/api/scene/validate` 与保存前语义校验）**三处同源共用**。
+
+### 26.1 `materials[].shader` 字段结构
+
+schema 定义在 `viewer/public/schemas/scene.schema.json` 的 `$defs.materialShader` / `$defs.shaderUniform`（`additionalProperties:false`）。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `shader.enabled` | boolean | 否 | 默认 `true`；`false` 时保留源码但不生效，回退默认材质（示例场景用「停用对照」演示） |
+| `shader.preset` | string ≤40 | 否 | 来源预设 key（`scanline/hologram/pulse/hazard/fresnel/dissolve/grid/plasma`）；手改源码后自动置 `custom`，仅作展示/下拉回显 |
+| `shader.fragment` | string 1~6000 | **是** | 内联 GLSL 片段源码（WebGL1 / GLSL ES 1.0 写法：`texture2D`、`gl_FragColor`）；必须包含 `void main()` 并写入 `gl_FragColor` |
+| `shader.uniforms` | object ≤16 项 | 否 | `{ [name]: { type, value } }`；`type ∈ float/vec2/vec3/vec4`，`value` 为数字或对应长度的数字数组（schema 用 `if/then` 校验长度） |
+
+**内置 uniform**（Runtime 自动注入，用户片段可直接使用，**不能重复声明**）：
+
+| 名称 | 类型 | 值 |
+| --- | --- | --- |
+| `uTime` | float | 场景运行秒数（逐帧递增，单帧 dt 上限 0.1s） |
+| `uBaseColor` / `uEmissiveColor` | vec3 | 材质 `params.baseColor` / `params.emissiveColor × emissiveIntensity` |
+| `uAlpha` / `uMetallic` / `uRoughness` | float | 材质 `params.alpha` / `params.metallic` / `params.roughness` |
+| `uCameraPos` | vec3 | 当前相机世界坐标 |
+| `uAlbedo` | sampler2D | 材质 `textures.albedo`（未设置时每材质独立创建 1×1 白色占位贴图） |
+| `uHasAlbedo` | float | 1=存在 albedo 纹理，0=无 |
+
+**内置 varying**：`vUV`（vec2）、`vNormalW` / `vPositionW` / `vPositionL` / `vNormalL`（vec3），由内置顶点模板输出；片段中不能再声明 `varying` / `attribute` / `gl_Position`。
+**内置辅助函数**：`dtHash21(vec2)`、`dtNoise21(vec2)`（前缀 `dt` 避免与用户函数冲突）。
+
+### 26.2 内置 8 预设（`SHADER_PRESETS`）
+
+| key | 名称 | 说明 | 预设 uniform（alpha 为材质 params.alpha） |
+| --- | --- | --- | --- |
+| `scanline` | 扫描线 | 水平扫描线 + 能量带，适合全息面板 / 机柜 | `uColor` `uDensity` `uSpeed` `uStrength` |
+| `hologram` | 全息投影 | 菲涅尔边缘光 + 扫描 + 闪烁，半透明投影 | `uColor` `uFresnelPower` `uFlicker`（alpha 0.86，双面渲染） |
+| `pulse` | 能量脉冲 | 沿物体高度方向传播的脉冲波 | `uColor` `uSpeed` `uFrequency` `uSharpness` |
+| `hazard` | 警戒条纹 | 斜向黄黑警戒条纹（缓慢流动） | `uColorA` `uColorB` `uStripeScale` `uSpeed` |
+| `fresnel` | 边缘光 | 视角相关菲涅尔边缘光 | `uColor` `uPower` `uIntensity` `uRimOnly` |
+| `dissolve` | 溶解 | 噪声溶解（`uProgress` 控制保留比例，用 `discard`）+ 发光边缘 | `uEdgeColor` `uProgress` `uScale` |
+| `grid` | 数据网格 | 流动网格线叠加 | `uColor` `uCells` `uLineWidth` `uSpeed` `uGlow` |
+| `plasma` | 等离子流动 | 多层正弦叠加的彩色等离子流动 | `uScale` `uSpeed` `uIntensity` |
+
+`SHADER_TEMPLATE` 为新建自定义源码的最小模板。默认 `params` 为 `{baseColor:'#2a3442', metallic:0.3, roughness:0.5, emissiveColor:'#000000', emissiveIntensity:1, alpha:预设 alpha ?? 1}`。
+
+### 26.3 材质面板「自定义着色器 Shader」区（右侧「材质」页签）
+
+位于纹理区之后、节点引用之前。预设按钮始终显示（8 个 `mat-shader-new-<key>`，点击=新建 `mat-shader-<key>[-n]` 材质并引用到选中节点）；选中材质带 `shader` 时显示编辑器：
+
+| 控件 | testid | 说明 |
+| --- | --- | --- |
+| 启用着色器 | `mat-shader-enabled` | checkbox ↔ `shader.enabled`；取消勾选立即回退默认材质并重建视口 |
+| 移除着色器 | `mat-shader-clear` | 删除 `material.shader` 字段（保留其它材质参数） |
+| 当前预设 | `mat-shader-preset-badge` | 显示 `shader.preset`（`custom` 表示手写） |
+| 切换预设 | `mat-shader-preset-select` | 下拉；选中预设会重置 `fragment` 与 `uniforms`（`preset` 保留 `custom` 选项仅作回显） |
+| 片段源码 | `mat-shader-fragment` | textarea（等宽字体），绑定本地草稿 `shaderDraft`，不直接改 state |
+| 应用源码 | `mat-shader-apply` | 校验通过才写入 `shader.fragment` 并重建视口材质；失败时在下方列出错误、草稿保留 |
+| 草稿状态 | `mat-shader-dirty` | 「与已应用源码一致」/「有未应用的修改」 |
+| 错误 / 警告 | `mat-shader-errors` / `mat-shader-warnings` | 应用失败错误列表（`errors[]`）/ 通过后的 warnings（如 uniform 未配置按 0 处理） |
+| 参数区 | `mat-shader-uniforms`（行 `data-shader-uniform="<name>"`） | float → `mat-shader-uniform-<name>`（number）；vec2/3/4 → 各分量 `mat-shader-uniform-<name>-<idx>`（number），且 `vec3` 且名称含 `color`（不区分大小写）额外显示色板 `mat-shader-uniform-<name>-color`（`#rrggbb` 与 0~1 分量互转） |
+
+应用源码时的 uniform 同步规则（`applyMaterialShaderFragment`）：按源码 `uniform <type> <name>;` 声明重建 `uniforms`——同名同类型保留旧值，新声明取 `defaultUniformValue`；`preset` 若与所选预设源码不一致则置 `custom`。
+创建/切换/修改 uniform 后都会 `applyMaterialToEditor` 重建视口材质并 `validateNow()`，同时标脏等待保存（`记得保存 scene.json`）。`beforeunload` 等情况由既有保存流程处理。
+无 `shader` 字段时显示提示 `mat-shader-empty`。
+
+### 26.4 运行时（`customShader.js` + `materials.js`）
+
+- 入口：`createMaterialFromDef` 在构造默认材质前判断 `isShaderActive(def)`（`shader` 为对象、`fragment` 非空、`enabled !== false`），
+  调用 `createCustomShaderMaterial(scene, def, matName, { params, textureUrl: textures.albedo || '' })`；返回 `null`（校验不通过/构建异常）时 `console.warn` 并**回退默认材质**（不产生 `console.error`）。
+- 校验未通过时 `console.warn('[runtime] 自定义 shader 校验未通过，回退默认材质: …')`；构建抛错时 `console.warn('[runtime] 自定义 shader 构建失败，回退默认材质: …')`。
+- `ShaderMaterial` 配置：`attributes:['position','normal','uv']`、uniforms=`worldViewProjection/world`+9 个内置+`resolveShaderUniforms(shader)` 解析出的自定义 uniform、`samplers:['uAlbedo']`、`needAlphaBlending:false`、`needAlphaTesting:false`；`mat.alpha = params.alpha`（<1 时自动 alpha blending），`backFaceCulling = alpha >= 1`。
+- 逐帧更新：每个 `scene` 只注册一个 `onBeforeRenderObservable` 观察者，遍历 `scene.__dtShaderMats` 列表推进 `mat.__dtTime` 并 `setFloat('uTime')` / `setVector3('uCameraPos')`；已 `isDisposed()` 的材质自动移出。
+- 诊断元数据：`mat.metadata = { dtShader:true, dtShaderPreset }`、`mat.__dtUniforms`（`{name:{type,value}}` 快照）、`mat.__dtTime`，供 E2E 断言。
+- **1×1 白色占位贴图每材质独立创建**（不共享缓存）：编辑态重建某材质时 `old.dispose(false, true)` 会连带释放旧材质纹理，若共享占位贴图会把其它着色器材质的 `uAlbedo` 一起 dispose 掉（已在 `verify-shader` 中加入回归断言）。
+
+### 26.5 校验规则（`validateCustomShader`，三处同源）
+
+| 级别 | 规则 / 消息要点 | path（相对 `material.shader`） |
+| --- | --- | --- |
+| error | `shader` 必须是对象；`enabled` 必须布尔；`uniforms` 必须是对象 | `` / `/enabled` / `/uniforms` |
+| error | 自定义 uniform 数量 > 16 | `/uniforms` |
+| error | 片段源码为空 / 超过 6000 字符 | `/fragment` |
+| error | 不支持预处理指令（`#version/#extension/#define/#include` 等） | `/fragment` |
+| error | 花括号 `{}` / 圆括号 `()` 不匹配（先去注释再计数） | `/fragment` |
+| error | 缺少入口 `void main()` | `/fragment` |
+| error | 必须写入 `gl_FragColor`（如 `gl_FragColor = vec4(col, uAlpha);`） | `/fragment` |
+| error | 不能声明 `varying` / `attribute` / 写 `gl_Position` | `/fragment` |
+| error | 内置 uniform 不能重复声明；内置 varying 不能声明为 uniform；自定义 uniform 仅支持 float/vec2/vec3/vec4；不支持数组 `uX[]` | `/fragment` |
+| error | `uniform uX 类型不一致：源码为 float，参数为 vec2`；参数值不合法 | `/uniforms/uX` |
+| error | 内置 uniform 不能被覆盖；`uniforms.X 未在源码声明` 仅在配置非法时才是 error | `/uniforms/<name>` |
+| warning | `uniform uX 未配置参数，运行时按 0 处理`（源码声明了但 `uniforms` 缺失） | `/uniforms/uX` |
+| warning | `uniforms.uX 未在片段源码中声明，运行时忽略` | `/uniforms/uX` |
+
+接入点：
+- **Studio 面板**：应用源码前 `validateCustomShader` 拦截；`applyMaterialJson`（代码模式）对 `def.shader` 追加同源校验，失败时 path 前缀 `/shader`。
+- **Studio `validateNow()`**：材质循环末尾对 `mat.shader` 校验，错误 path `/materials/<id>/shader<path>`，警告同类。
+- **服务端**（`/api/scene/validate`、保存 `/api/scene` POST 的 `validateSceneSemantics`）：同样追加 `mat.shader` 校验，返回 `errors[{path:'/materials/<id>/shader...', message}]`、`warnings`。
+- **Ajv schema**：`materialShader` / `shaderUniform` 负责结构与类型（缺 `fragment`、类型枚举、vec 长度等）。
+
+### 26.6 代码模式与服务端校验
+
+- 材质「代码模式 JSON…」编辑单个 `materials[i]`：在既有 Ajv → id 不可变 → 纹理 URL 存在性之后追加 `validateCustomShader(def.shader)`，失败保留弹窗并列出错误（不会写入 scene）。
+- 服务端保存（`/api/scene` POST）：Ajv + 语义校验（含 shader）任一 error 都会拒绝保存（400）；warning 随响应返回不阻止保存。
+
+### 26.7 示例场景与静态演示版
+
+- `viewer/public/scenes/shader-demo.scene.json`（version 2，10 节点）：9 个材质 = 8 个预设各一 + `mat-shader-disabled`（`enabled:false` 回退 PBR 对照），9 个箱体/储罐（`procedural.crate` ×8、`procedural.tank` 等离子储罐）+ `ground`；事件 `shader-demo-hint` toast。
+- 预览：`http://127.0.0.1:5180/?demo=1&scene=/scenes/shader-demo.scene.json`（改 viewer 代码/场景后需 `npm --prefix viewer run build` 才会被 5180 静态服务看到）；
+  Studio：`http://127.0.0.1:5190/?scene=shader-demo.scene.json`。
+- 静态演示版（`studio/src/demo/demoBackend.js` `RAW_SCENES` 白名单）收录 `shader-demo.scene.json`（9→10 个内置示例场景），GitHub Pages 在线演示 `/studio/` 场景下拉可选。
+
+### 26.8 无头验证（`tools/verify/verify-shader.mjs`，49 项）与限制
+
+- 覆盖：Studio 加载与 schema 校验（0 error 0 warning）、9 材质/8 启用、视口 8 个 ShaderMaterial 预设元数据 + 停用回退 PBR；材质面板预设按钮/回显/源码/参数/色板/错误提示；新建预设材质去重与引用；切换预设；自定义源码应用与 uniform 重建；非法源码拒绝（预处理指令）；uniform 值修改（数值、分量、色板）与视口 `__dtUniforms` 同步；**编辑重建后其余 7 个着色器材质仍就绪且占位贴图未被 dispose（回归断言）**；停用/启用/移除着色器；代码模式读取/3 类非法 JSON 拒绝/合法应用；服务端 `/api/scene/validate` 正例、缺 `gl_FragColor`、uniform 类型不一致、未声明 uniform warning；Runtime 8 预设节点 ShaderMaterial（`dtShader` + 预设 + `isReady`）、`scene.__dtShaderMats` 计数、停用回退 PBR、`uDensity/uProgress/uAlpha` 取值、800ms 后 `__dtTime` 递增、截图亮度、零 `console.error`/未捕获异常。
+- 截图：`logs\verify-shader-studio-panel.png`、`verify-shader-studio-custom.png`、`verify-shader-code-mode.png`、`verify-shader-runtime.png`。
+- 已加入 `tools/regression/run-regression.sh`（27→28 套）。
+
+限制：
+
+- 仅自定义**片段阶段** GLSL；顶点着色器固定为内置模板（不能自定义位移/顶点动画、不能新增 attribute）。
+- 自定义 uniform 仅 `float/vec2/vec3/vec4`，不支持数组与自定义 sampler（字体/噪声等外部贴图只能通过 `uAlbedo` 的 albedo 纹理）。
+- uniform 为**静态参数**：暂未接入遥测 / 孪生体属性绑定 / 事件动作驱动（仅 `uTime`、`uCameraPos` 运行时自动更新）。
+- 源码为内联字符串（≤6000 字符），不做 GLSL 完整编译期校验；语法错误由 WebGL 编译失败时回退默认材质并 `console.warn`。
+- 无 `#include` / 预处理器、无 uniform 块；辅助函数仅 `dtHash21` / `dtNoise21`。
+- 着色器材质不参与 PBR 光照/阴影/IBL（自发光式着色）；透明度仅由 `params.alpha`（自动 blending）与 `discard` 控制，无独立 `needAlphaTesting` 配置。

@@ -6,6 +6,16 @@ import { matchPattern } from '@viewer/src/runtime/util.js';
 import { preloadModels } from '@viewer/src/runtime/models.js';
 import { checkScriptSyntax, resolveScriptCode } from '@viewer/src/runtime/scriptSandbox.js';
 import { tryParseExpression, exprIdentifiers, exprUnsafeMembers } from '@viewer/src/runtime/twinExpr.js';
+// 视觉轨 ④ 自定义片段着色器：预设 / 解析 / 语义校验（纯函数模块，与 Runtime、服务端共用）
+import {
+  SHADER_PRESETS,
+  UNIFORM_TYPES,
+  declaredCustomUniforms,
+  defaultUniformValue,
+  findShaderPreset,
+  normalizeUniformValue,
+  validateCustomShader,
+} from '@viewer/src/runtime/shaderSource.js';
 import { IS_DEMO, demoLocalSceneUrl, mapAssetUrls } from './demoEnv.js';
 import {
   clone,
@@ -827,6 +837,138 @@ function failApply(errors) {
   return { ok: false, errors: list };
 }
 
+// ======== 视觉轨 ④ 自定义片段着色器（material.shader） ========
+export function shaderPresets() {
+  return SHADER_PRESETS;
+}
+
+// 校验单个材质（schema + shader 语义），供代码模式 / 面板复用
+export function materialShaderErrors(def) {
+  if (!def || !def.shader) return [];
+  return validateCustomShader(def.shader).errors.map((e) => ({ path: `/shader${e.path || ''}`, message: e.message }));
+}
+
+// 从预设新建着色器材质（PBR 基底 + shader 覆盖），默认赋给选中节点
+export function createShaderMaterialFromPreset(key, { assign = true, select = true, name } = {}) {
+  const s = state.scene;
+  const preset = findShaderPreset(key);
+  if (!s || !preset) return null;
+  ensureV16(s);
+  const list = ensureMaterials(s);
+  const used = new Set(list.map((m) => m.id));
+  let id = `mat-shader-${preset.key}`;
+  let i = 2;
+  while (used.has(id)) { id = `mat-shader-${preset.key}-${i}`; i += 1; }
+  const def = {
+    id,
+    name: name || `着色器 · ${preset.name}`,
+    type: 'pbr',
+    params: { baseColor: '#2a3442', metallic: 0.3, roughness: 0.5, emissiveColor: '#000000', emissiveIntensity: 1, alpha: preset.alpha ?? 1 },
+    textures: {},
+    shader: {
+      enabled: true,
+      preset: preset.key,
+      fragment: preset.fragment,
+      uniforms: clone(preset.uniforms),
+    },
+  };
+  list.push(def);
+  markUndoLabel(`新建着色器材质 ${def.name}`);
+  if (select) state.materialId = def.id;
+  applyMaterialToEditor(def);
+  if (assign && state.selectedId) assignMaterialToNode(state.selectedId, def.id);
+  validateNow();
+  setMessage(`已创建自定义着色器材质「${def.name}」（${preset.name}）`, 'info', 2500);
+  return def;
+}
+
+export function setMaterialShaderEnabled(id, enabled) {
+  const mat = findMaterial(id);
+  if (!mat || !mat.shader) return false;
+  markUndoLabel(`自定义着色器 ${enabled ? '启用' : '停用'} · ${mat.name || id}`);
+  mat.shader = { ...mat.shader, enabled: !!enabled };
+  applyMaterialToEditor(mat);
+  validateNow();
+  return true;
+}
+
+// 为当前材质应用预设（覆盖 fragment 与 uniforms，启用着色器）
+export function applyMaterialShaderPreset(id, key) {
+  const mat = findMaterial(id);
+  const preset = findShaderPreset(key);
+  if (!mat || !preset) return false;
+  ensureV16(state.scene);
+  markUndoLabel(`应用着色器预设 ${preset.name} · ${mat.name || id}`);
+  mat.shader = {
+    enabled: true,
+    preset: preset.key,
+    fragment: preset.fragment,
+    uniforms: clone(preset.uniforms),
+  };
+  applyMaterialToEditor(mat);
+  validateNow();
+  setMessage(`已为材质「${mat.name || id}」应用着色器预设「${preset.name}」`, 'info', 2500);
+  return true;
+}
+
+// 应用片段源码：按源码里的 `uniform <type> <name>;` 同步 uniforms（已有值保留，新声明默认 0），
+// 校验不通过时不写入（返回 errors，面板保留旧源码）。
+export function applyMaterialShaderFragment(id, code) {
+  const mat = findMaterial(id);
+  if (!mat) return { ok: false, errors: [{ path: '/fragment', message: '材质不存在' }] };
+  const text = String(code ?? '');
+  const prev = mat.shader && typeof mat.shader === 'object' ? mat.shader : {};
+  const prevUniforms = prev.uniforms && typeof prev.uniforms === 'object' ? prev.uniforms : {};
+  const nextUniforms = {};
+  for (const d of declaredCustomUniforms(text)) {
+    const old = prevUniforms[d.name];
+    nextUniforms[d.name] = {
+      type: d.type,
+      value: old && old.type === d.type ? normalizeUniformValue(d.type, old.value) : defaultUniformValue(d.type),
+    };
+  }
+  const next = {
+    ...prev,
+    enabled: prev.enabled !== false,
+    fragment: text,
+    uniforms: nextUniforms,
+  };
+  if (prev.preset && text !== (findShaderPreset(prev.preset)?.fragment || '')) next.preset = 'custom';
+  const check = validateCustomShader(next);
+  if (check.errors.length) return { ok: false, errors: check.errors };
+  ensureV16(state.scene);
+  markUndoLabel(`修改着色器源码 · ${mat.name || id}`);
+  mat.shader = next;
+  applyMaterialToEditor(mat);
+  validateNow();
+  setMessage('已应用着色器源码（记得保存 scene.json）', 'info', 2500);
+  return { ok: true, warnings: check.warnings };
+}
+
+export function setMaterialShaderUniform(id, name, value) {
+  const mat = findMaterial(id);
+  const u = mat?.shader?.uniforms?.[name];
+  if (!mat || !u) return false;
+  markUndoLabel(`修改着色器参数 ${name} · ${mat.name || id}`);
+  mat.shader = {
+    ...mat.shader,
+    uniforms: { ...mat.shader.uniforms, [name]: { ...u, value: normalizeUniformValue(u.type, value) } },
+  };
+  applyMaterialToEditor(mat);
+  return true;
+}
+
+export function clearMaterialShader(id) {
+  const mat = findMaterial(id);
+  if (!mat || !mat.shader) return false;
+  markUndoLabel(`移除自定义着色器 · ${mat.name || id}`);
+  delete mat.shader;
+  applyMaterialToEditor(mat);
+  validateNow();
+  setMessage(`已移除材质「${mat.name || id}」的自定义着色器，回退默认渲染`, 'info', 2500);
+  return true;
+}
+
 // 代码模式：材质 JSON（保持 id 不变；校验 schema + 纹理可达）
 export async function applyMaterialJson(id, text) {
   let def;
@@ -843,6 +985,12 @@ export async function applyMaterialJson(id, text) {
   }
   const errors = materialItemErrors(def);
   if (errors.length) return failApply(errors);
+  if (def.shader) {
+    const shaderErrs = validateCustomShader(def.shader).errors;
+    if (shaderErrs.length) {
+      return failApply(shaderErrs.map((e) => ({ path: `/shader${e.path || ''}`, message: e.message })));
+    }
+  }
   const missing = await missingMaterialTextures(def);
   if (missing.length) {
     return failApply(missing.map((m) => ({ path: `/textures/${m.role}`, message: `纹理不存在：${m.url}` })));
@@ -3598,6 +3746,12 @@ export function validateNow() {
       if (!texturePattern.test(url)) {
         errors.push({ path: `/materials/${mat.id}/textures/${role}`, message: `纹理路径不合法：${url}（需放在 /assets/textures/ 下）` });
       }
+    }
+    // 视觉轨 ④：自定义片段着色器语义校验（与 Runtime / 服务端共用 validateCustomShader）
+    if (mat.shader) {
+      const check = validateCustomShader(mat.shader);
+      for (const e of check.errors) errors.push({ path: `/materials/${mat.id}/shader${e.path || ''}`, message: e.message });
+      for (const w of check.warnings) warnings.push({ path: `/materials/${mat.id}/shader${w.path || ''}`, message: w.message });
     }
   }
   for (const node of json.nodes || []) {

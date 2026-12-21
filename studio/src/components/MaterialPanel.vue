@@ -1,6 +1,7 @@
 <script setup>
 // 材质库（schema v1.6）：预设创建 / 参数与纹理低代码编辑 / 节点引用 / NME 与代码模式。
-import { computed, onMounted, ref } from 'vue';
+// 视觉轨 ④（schema v2.0）：自定义片段着色器（预设新建 / 启停 / 预设切换 / 源码应用 / uniform 参数）。
+import { computed, onMounted, ref, watch } from 'vue';
 import {
   state,
   materials,
@@ -19,6 +20,13 @@ import {
   refreshTextures,
   uploadTextureFile,
   applyMaterialJson,
+  shaderPresets,
+  createShaderMaterialFromPreset,
+  setMaterialShaderEnabled,
+  applyMaterialShaderPreset,
+  applyMaterialShaderFragment,
+  setMaterialShaderUniform,
+  clearMaterialShader,
 } from '../editor/store.js';
 import { MATERIAL_PRESETS } from '../editor/materialCatalog.js';
 import { openAdvancedEditor } from '../editor/advancedEditorStore.js';
@@ -36,6 +44,100 @@ const TEXTURE_ROLES = [
   { key: 'normal', label: 'Normal 法线' },
   { key: 'emissive', label: 'Emissive 自发光' },
 ];
+
+// ======== 视觉轨 ④ 自定义着色器 ========
+const shaderPresetList = shaderPresets();
+const shaderPresetMap = Object.fromEntries(shaderPresetList.map((p) => [p.key, p]));
+const shader = computed(() => current.value?.shader || null);
+const shaderDraft = ref('');
+const shaderErrors = ref([]);
+const shaderWarnings = ref([]);
+
+watch(
+  [() => current.value?.id, () => current.value?.shader?.fragment],
+  () => {
+    shaderDraft.value = current.value?.shader?.fragment || '';
+    shaderErrors.value = [];
+    shaderWarnings.value = [];
+  },
+  { immediate: true },
+);
+
+const shaderUniforms = computed(() => {
+  const s = shader.value;
+  if (!s || !s.uniforms || typeof s.uniforms !== 'object') return [];
+  return Object.entries(s.uniforms).map(([name, u]) => ({
+    name,
+    type: u?.type || 'float',
+    value: u?.value,
+  }));
+});
+
+function onCreateShaderPreset(key) {
+  createShaderMaterialFromPreset(key, { assign: assignOnCreate.value && !!state.selectedId });
+}
+
+function onShaderEnabled(e) {
+  if (current.value) setMaterialShaderEnabled(current.value.id, !!e.target.checked);
+}
+
+function onShaderPresetSelect(e) {
+  const key = e.target.value;
+  if (!current.value || !shaderPresetMap[key]) return;
+  applyMaterialShaderPreset(current.value.id, key);
+}
+
+function onApplyShaderFragment() {
+  if (!current.value) return;
+  const res = applyMaterialShaderFragment(current.value.id, shaderDraft.value);
+  if (!res.ok) {
+    shaderErrors.value = res.errors || [];
+    shaderWarnings.value = [];
+    return;
+  }
+  shaderErrors.value = [];
+  shaderWarnings.value = res.warnings || [];
+}
+
+function onClearShader() {
+  if (current.value) clearMaterialShader(current.value.id);
+}
+
+function onShaderUniformFloat(name, e) {
+  if (current.value) setMaterialShaderUniform(current.value.id, name, Number(e.target.value));
+}
+
+function onShaderUniformComponent(name, value, idx, e) {
+  if (!current.value) return;
+  const next = Array.isArray(value) ? value.slice() : [];
+  next[idx] = Number(e.target.value);
+  setMaterialShaderUniform(current.value.id, name, next);
+}
+
+function clamp01(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+}
+
+function isColorUniform(u) {
+  return u?.type === 'vec3' && /color/i.test(u.name || '');
+}
+
+function vecToHex(v) {
+  const arr = Array.isArray(v) ? v : [0, 0, 0];
+  const hex = [0, 1, 2]
+    .map((i) => Math.round(clamp01(arr[i]) * 255).toString(16).padStart(2, '0'))
+    .join('');
+  return `#${hex}`;
+}
+
+function onShaderUniformHex(name, e) {
+  if (!current.value) return;
+  const m = /^#([0-9a-f]{6})$/i.exec(e.target.value || '');
+  if (!m) return;
+  const n = parseInt(m[1], 16);
+  setMaterialShaderUniform(current.value.id, name, [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]);
+}
 
 onMounted(async () => {
   await refreshTextures();
@@ -260,6 +362,88 @@ function isNodeMaterialMat() {
       </div>
       <div class="hint">
         纹理上传到 viewer/public/assets/textures/（≤10MB，PNG/JPG/WebP）。当前库：{{ state.textures.length }} 张。
+      </div>
+
+      <div class="section-title">自定义着色器 Shader</div>
+      <div class="mat-presets" data-testid="mat-shader-presets">
+        <button
+          v-for="p in shaderPresetList" :key="p.key"
+          class="mat-preset shader"
+          :data-testid="`mat-shader-new-${p.key}`"
+          :title="`${p.description}（新建 PBR 基底 + 片段着色器材质）`"
+          @click="onCreateShaderPreset(p.key)"
+        >
+          <span class="mat-swatch sh">{{ p.name.slice(0, 1) }}</span>
+          <span class="mat-preset-name">{{ p.name }}</span>
+        </button>
+      </div>
+      <template v-if="shader">
+        <div class="field-row">
+          <label>启用</label>
+          <input type="checkbox" :checked="shader.enabled !== false" data-testid="mat-shader-enabled" @change="onShaderEnabled" />
+          <button class="small danger" data-testid="mat-shader-clear" @click="onClearShader">移除着色器</button>
+          <span class="hint mono" data-testid="mat-shader-preset-badge">{{ shader.preset || 'custom' }}</span>
+        </div>
+        <div class="field-row">
+          <label>切换预设</label>
+          <select :value="shader.preset || 'custom'" data-testid="mat-shader-preset-select" @change="onShaderPresetSelect">
+            <option v-if="!shaderPresetMap[shader.preset]" value="custom">自定义（custom）</option>
+            <option v-for="p in shaderPresetList" :key="p.key" :value="p.key">{{ p.name }} · {{ p.description }}</option>
+          </select>
+        </div>
+        <div class="shader-editor">
+          <div class="hint">
+            片段源码（GLSL ES 1.0，写 gl_FragColor）。内置 uniform：uTime / uCameraPos / uBaseColor / uEmissiveColor / uAlpha / uMetallic / uRoughness / uAlbedo / uHasAlbedo；
+            varying：vUV / vNormalW / vPositionW / vPositionL / vNormalL；自定义参数在源码里用 <code>uniform float|vec2|vec3|vec4 名字;</code> 声明后自动出现在下方参数区。
+          </div>
+          <textarea
+            v-model="shaderDraft"
+            class="mono shader-code"
+            rows="12"
+            spellcheck="false"
+            data-testid="mat-shader-fragment"
+          ></textarea>
+          <div class="field-row">
+            <label></label>
+            <button class="small primary" data-testid="mat-shader-apply" @click="onApplyShaderFragment">应用源码</button>
+            <span class="hint" data-testid="mat-shader-dirty">{{ shaderDraft === (shader.fragment || '') ? '与已应用源码一致' : '有未应用的修改' }}</span>
+          </div>
+          <div v-if="shaderErrors.length" class="shader-issues" data-testid="mat-shader-errors">
+            <div v-for="(e, i) in shaderErrors" :key="i" class="shader-err">✗ {{ e.message }}</div>
+          </div>
+          <div v-if="shaderWarnings.length" class="shader-issues" data-testid="mat-shader-warnings">
+            <div v-for="(w, i) in shaderWarnings" :key="i" class="shader-warn">! {{ w.message }}</div>
+          </div>
+        </div>
+        <div v-if="shaderUniforms.length" class="shader-uniforms" data-testid="mat-shader-uniforms">
+          <div class="hint">着色器参数（由源码 uniform 声明自动识别）：</div>
+          <div v-for="u in shaderUniforms" :key="u.name" class="field-row" :data-shader-uniform="u.name">
+            <label class="mono" :title="`${u.name}（${u.type}）`">{{ u.name }} <span class="hint">{{ u.type }}</span></label>
+            <template v-if="u.type === 'float'">
+              <input
+                type="number" step="0.01" class="mono" style="max-width:96px"
+                :value="u.value" :data-testid="`mat-shader-uniform-${u.name}`"
+                @change="onShaderUniformFloat(u.name, $event)"
+              />
+            </template>
+            <template v-else>
+              <input
+                v-if="isColorUniform(u)"
+                type="color" :value="vecToHex(u.value)" :data-testid="`mat-shader-uniform-${u.name}-color`"
+                @input="onShaderUniformHex(u.name, $event)"
+              />
+              <input
+                v-for="(comp, idx) in u.value" :key="idx"
+                type="number" step="0.01" class="mono" style="max-width:70px"
+                :value="comp" :data-testid="`mat-shader-uniform-${u.name}-${idx}`"
+                @change="onShaderUniformComponent(u.name, u.value, idx, $event)"
+              />
+            </template>
+          </div>
+        </div>
+      </template>
+      <div v-else class="hint" data-testid="mat-shader-empty">
+        当前材质未启用自定义着色器，按上方 PBR / Standard 参数渲染。点上方预设新建，或在代码模式 JSON 中添加 shader 字段（参见着色器示例场景 shader-demo）。
       </div>
 
       <div class="section-title">节点引用 materialRef</div>

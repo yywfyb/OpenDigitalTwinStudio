@@ -44,6 +44,7 @@ run verify-orchestration node tools/verify/verify-orchestration.mjs
 run verify-prefab       node tools/verify/verify-prefab.mjs
 run verify-studio-unified node tools/verify/verify-studio-unified.mjs
 run verify-studio-materials node tools/verify/verify-studio-materials.mjs
+run verify-shader     node tools/verify/verify-shader.mjs
 run verify-release      node tools/verify/verify-release.mjs
 run verify-unity        node tools/verify/verify-unity.mjs
 run verify-gateway      node tools/verify/verify-gateway.mjs

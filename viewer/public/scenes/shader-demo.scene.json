@@ -1,0 +1,707 @@
+{
+  "version": 2,
+  "id": "shader-demo",
+  "title": "自定义着色器示例（④ 片段着色器 / GLSL）",
+  "description": "视觉轨 ④：8 个内置片段着色器预设（扫描线 / 全息投影 / 能量脉冲 / 警戒条纹 / 边缘光 / 溶解 / 数据网格 / 等离子流动）+ 1 个 enabled=false 对照材质（回退 PBR）。在 Studio 材质面板「自定义着色器 Shader」区可切换预设、编辑 GLSL 片段源码并实时调整 uniform 参数。",
+  "metadata": {
+    "author": "digital-twin-mvp",
+    "source": "视觉轨 ④ shader demo (schema 2.0)"
+  },
+  "camera": {
+    "type": "arcRotate",
+    "alpha": -1.95,
+    "beta": 1.04,
+    "radius": 34,
+    "target": [
+      0,
+      1.7,
+      0
+    ],
+    "lowerRadiusLimit": 8,
+    "upperRadiusLimit": 90,
+    "upperBetaLimit": 1.5325,
+    "wheelDeltaPercentage": 0.02,
+    "panningSensibility": 120,
+    "minZ": 0.5
+  },
+  "environment": {
+    "clearColor": "#070d18",
+    "fog": {
+      "mode": "exp2",
+      "density": 0.0018,
+      "start": 30,
+      "end": 140,
+      "color": "#070d18"
+    },
+    "hemisphericLight": {
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
+      "intensity": 0.62,
+      "diffuse": "#bfd1f2",
+      "groundColor": "#1a2433",
+      "specular": "#2a3444"
+    },
+    "directionalLight": {
+      "direction": [
+        -0.45,
+        -1,
+        0.35
+      ],
+      "intensity": 1.9,
+      "diffuse": "#fff2d8",
+      "specular": "#fff6e8"
+    },
+    "skybox": {
+      "type": "none"
+    },
+    "ibl": {
+      "enabled": true,
+      "preset": "studio",
+      "intensity": 1,
+      "rotationY": 35,
+      "blur": 0.2,
+      "size": 128
+    }
+  },
+  "materials": [
+    {
+      "id": "mat-shader-scanline",
+      "name": "着色器 · 扫描线",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "scanline",
+        "fragment": "uniform vec3 uColor;\nuniform float uDensity;\nuniform float uSpeed;\nuniform float uStrength;\n\nvoid main(void) {\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  float scan = 0.5 + 0.5 * sin((vUV.y * uDensity - uTime * uSpeed) * 6.2831853);\n  float bands = smoothstep(0.35, 0.95, scan) * uStrength;\n  vec3 col = base * (0.72 + 0.28 * scan) + uColor * bands + uEmissiveColor * 0.5;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              0.31,
+              0.82,
+              1
+            ]
+          },
+          "uDensity": {
+            "type": "float",
+            "value": 18
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.6
+          },
+          "uStrength": {
+            "type": "float",
+            "value": 0.85
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-hologram",
+      "name": "着色器 · 全息投影",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 0.86
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "hologram",
+        "fragment": "uniform vec3 uColor;\nuniform float uFresnelPower;\nuniform float uFlicker;\n\nvoid main(void) {\n  vec3 n = normalize(vNormalW);\n  vec3 v = normalize(uCameraPos - vPositionW);\n  float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), max(1.0, uFresnelPower));\n  float scan = 0.5 + 0.5 * sin(vPositionW.y * 26.0 - uTime * 3.2);\n  float flick = 1.0 - uFlicker * (0.5 + 0.5 * sin(uTime * 37.0)) * 0.25;\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  vec3 col = mix(base * 0.35, uColor, 0.55 + 0.45 * fres);\n  col += uColor * fres * 0.9 + uEmissiveColor * 0.4;\n  float alpha = clamp(uAlpha * (0.55 + 0.45 * scan) * flick + fres * 0.35, 0.0, 1.0);\n  gl_FragColor = vec4(col * (0.75 + 0.45 * scan) * flick, alpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              0.2,
+              0.85,
+              1
+            ]
+          },
+          "uFresnelPower": {
+            "type": "float",
+            "value": 2.2
+          },
+          "uFlicker": {
+            "type": "float",
+            "value": 0.6
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-pulse",
+      "name": "着色器 · 能量脉冲",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "pulse",
+        "fragment": "uniform vec3 uColor;\nuniform float uSpeed;\nuniform float uFrequency;\nuniform float uSharpness;\n\nvoid main(void) {\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  float wave = 0.5 + 0.5 * sin((vPositionL.y * uFrequency - uTime * uSpeed) * 6.2831853);\n  float pulse = pow(wave, max(0.1, uSharpness));\n  vec3 col = base * 0.55 + uColor * pulse * 1.4 + uEmissiveColor * 0.4;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              1,
+              0.45,
+              0.2
+            ]
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.8
+          },
+          "uFrequency": {
+            "type": "float",
+            "value": 1.6
+          },
+          "uSharpness": {
+            "type": "float",
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-hazard",
+      "name": "着色器 · 警戒条纹",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "hazard",
+        "fragment": "uniform vec3 uColorA;\nuniform vec3 uColorB;\nuniform float uStripeScale;\nuniform float uSpeed;\n\nvoid main(void) {\n  float s = fract((vUV.x + vUV.y) * uStripeScale - uTime * uSpeed);\n  vec3 col = mix(uColorA, uColorB, step(0.5, s));\n  vec3 base = (uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor) * 0.4;\n  gl_FragColor = vec4(col * 0.85 + base, uAlpha);\n}",
+        "uniforms": {
+          "uColorA": {
+            "type": "vec3",
+            "value": [
+              1,
+              0.72,
+              0.1
+            ]
+          },
+          "uColorB": {
+            "type": "vec3",
+            "value": [
+              0.06,
+              0.07,
+              0.09
+            ]
+          },
+          "uStripeScale": {
+            "type": "float",
+            "value": 6
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.35
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-fresnel",
+      "name": "着色器 · 边缘光",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "fresnel",
+        "fragment": "uniform vec3 uColor;\nuniform float uPower;\nuniform float uIntensity;\nuniform float uRimOnly;\n\nvoid main(void) {\n  vec3 n = normalize(vNormalW);\n  vec3 v = normalize(uCameraPos - vPositionW);\n  float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), max(0.5, uPower));\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  vec3 col = base * (1.0 - uRimOnly * 0.75) + uColor * fres * uIntensity + uEmissiveColor * 0.3;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              0.3,
+              0.6,
+              1
+            ]
+          },
+          "uPower": {
+            "type": "float",
+            "value": 2.6
+          },
+          "uIntensity": {
+            "type": "float",
+            "value": 2.2
+          },
+          "uRimOnly": {
+            "type": "float",
+            "value": 0.6
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-dissolve",
+      "name": "着色器 · 溶解",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "dissolve",
+        "fragment": "uniform vec3 uEdgeColor;\nuniform float uProgress;\nuniform float uScale;\n\nvoid main(void) {\n  float n = dtNoise21(vUV * max(1.0, uScale) + vPositionW.xz * 0.5) * 0.75\n          + dtNoise21(vUV * max(1.0, uScale) * 2.7) * 0.25;\n  if (n > uProgress) discard;\n  float edge = smoothstep(uProgress - 0.12, uProgress, n);\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  vec3 col = mix(base, uEdgeColor, edge) + uEdgeColor * edge * 1.6 + uEmissiveColor * 0.3;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uEdgeColor": {
+            "type": "vec3",
+            "value": [
+              1,
+              0.35,
+              0.1
+            ]
+          },
+          "uProgress": {
+            "type": "float",
+            "value": 0.62
+          },
+          "uScale": {
+            "type": "float",
+            "value": 6
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-grid",
+      "name": "着色器 · 数据网格",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "grid",
+        "fragment": "uniform vec3 uColor;\nuniform float uCells;\nuniform float uLineWidth;\nuniform float uSpeed;\nuniform float uGlow;\n\nvoid main(void) {\n  vec2 uv = vUV * max(1.0, uCells) + vec2(0.0, -uTime * uSpeed);\n  vec2 g = abs(fract(uv) - 0.5);\n  float line = smoothstep(0.5 - max(0.01, uLineWidth), 0.5, max(g.x, g.y));\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  vec3 col = base * 0.35 + uColor * line * uGlow + uEmissiveColor * 0.3;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              0.2,
+              1,
+              0.72
+            ]
+          },
+          "uCells": {
+            "type": "float",
+            "value": 10
+          },
+          "uLineWidth": {
+            "type": "float",
+            "value": 0.08
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.35
+          },
+          "uGlow": {
+            "type": "float",
+            "value": 1.8
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-plasma",
+      "name": "着色器 · 等离子流动",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#2a3442",
+        "metallic": 0.3,
+        "roughness": 0.5,
+        "emissiveColor": "#000000",
+        "emissiveIntensity": 1,
+        "alpha": 1
+      },
+      "textures": {},
+      "shader": {
+        "enabled": true,
+        "preset": "plasma",
+        "fragment": "uniform float uScale;\nuniform float uSpeed;\nuniform float uIntensity;\n\nvoid main(void) {\n  vec2 p = vUV * max(1.0, uScale);\n  float t = uTime * uSpeed;\n  float w1 = sin(p.x * 3.1 + t);\n  float w2 = sin(p.y * 2.7 - t * 0.8);\n  float w3 = sin((p.x + p.y) * 2.3 + t * 0.6);\n  float w4 = sin(length(p + vec2(sin(t * 0.5), cos(t * 0.4)) * 2.0) * 4.0 - t);\n  vec3 c = 0.5 + 0.5 * vec3(sin(w1 + w2 + t), sin(w2 + w3 + t + 2.094), sin(w3 + w4 + t + 4.188));\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  vec3 col = base * (0.35 + 0.65 * c) * uIntensity + uEmissiveColor * 0.3;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uScale": {
+            "type": "float",
+            "value": 3
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.6
+          },
+          "uIntensity": {
+            "type": "float",
+            "value": 1.1
+          }
+        }
+      }
+    },
+    {
+      "id": "mat-shader-disabled",
+      "name": "对照 · 着色器停用（回退 PBR）",
+      "type": "pbr",
+      "params": {
+        "baseColor": "#b87333",
+        "metallic": 0.6,
+        "roughness": 0.35
+      },
+      "textures": {},
+      "shader": {
+        "enabled": false,
+        "preset": "scanline",
+        "fragment": "uniform vec3 uColor;\nuniform float uDensity;\nuniform float uSpeed;\nuniform float uStrength;\n\nvoid main(void) {\n  vec3 base = uHasAlbedo > 0.5 ? texture2D(uAlbedo, vUV).rgb : uBaseColor;\n  float scan = 0.5 + 0.5 * sin((vUV.y * uDensity - uTime * uSpeed) * 6.2831853);\n  float bands = smoothstep(0.35, 0.95, scan) * uStrength;\n  vec3 col = base * (0.72 + 0.28 * scan) + uColor * bands + uEmissiveColor * 0.5;\n  gl_FragColor = vec4(col, uAlpha);\n}",
+        "uniforms": {
+          "uColor": {
+            "type": "vec3",
+            "value": [
+              0.31,
+              0.82,
+              1
+            ]
+          },
+          "uDensity": {
+            "type": "float",
+            "value": 18
+          },
+          "uSpeed": {
+            "type": "float",
+            "value": 0.6
+          },
+          "uStrength": {
+            "type": "float",
+            "value": 0.85
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ground",
+      "name": "地面",
+      "kind": "ground",
+      "params": {
+        "width": 72,
+        "height": 52
+      },
+      "material": {
+        "baseColor": "#2b3648",
+        "specularColor": "#000000"
+      }
+    },
+    {
+      "id": "shader-scanline",
+      "name": "扫描线箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          -11.35,
+          1.25,
+          4.51
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-scanline"
+    },
+    {
+      "id": "shader-hologram",
+      "name": "全息投影箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          -8.51,
+          1.25,
+          3.39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-hologram"
+    },
+    {
+      "id": "shader-pulse",
+      "name": "能量脉冲箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          -5.67,
+          1.25,
+          2.26
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-pulse"
+    },
+    {
+      "id": "shader-hazard",
+      "name": "警戒条纹箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          -2.84,
+          1.25,
+          1.13
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-hazard"
+    },
+    {
+      "id": "shader-fresnel",
+      "name": "边缘光箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          0,
+          1.25,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-fresnel"
+    },
+    {
+      "id": "shader-dissolve",
+      "name": "溶解箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          2.84,
+          1.25,
+          -1.13
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-dissolve"
+    },
+    {
+      "id": "shader-grid",
+      "name": "数据网格箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          5.67,
+          1.25,
+          -2.26
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-grid"
+    },
+    {
+      "id": "shader-plasma",
+      "name": "等离子储罐",
+      "kind": "procedural.tank",
+      "params": {
+        "platform": [
+          6,
+          6
+        ]
+      },
+      "transform": {
+        "position": [
+          8.51,
+          0,
+          -3.39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-plasma"
+    },
+    {
+      "id": "shader-disabled",
+      "name": "对照 PBR 箱",
+      "kind": "procedural.crate",
+      "params": {
+        "size": 2.5
+      },
+      "transform": {
+        "position": [
+          11.35,
+          1.25,
+          -4.51
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      },
+      "materialRef": "mat-shader-disabled"
+    }
+  ],
+  "bindings": {
+    "rules": [],
+    "batchRules": []
+  },
+  "ui": {
+    "overlays": []
+  },
+  "events": [
+    {
+      "id": "shader-demo-hint",
+      "trigger": {
+        "type": "click",
+        "match": {
+          "nodePattern": "shader-plasma"
+        }
+      },
+      "actions": [
+        {
+          "type": "toast",
+          "message": "④ 着色器示例：ShaderMaterial 逐帧推进 uTime，8 个预设 + 1 个停用对照（回退 PBR）",
+          "level": "info"
+        }
+      ]
+    }
+  ],
+  "effects": []
+}
