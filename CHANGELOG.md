@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- **P3-M2 LogicFlow 可视化逻辑编排画布（schema v1.9 向后兼容扩展 `orchestrations[].layout`）**：
+  - 新增依赖 `@logicflow/core@2.2.5`（精确版本），Studio「事件编排」页签顶部新增 LogicFlow 节点画布：把 `orchestrations[]` 展开为「触发 → 动作」有向图（顶层顺序串联；`if` 分 `then` / `else` 带标签边并汇合，空分支直连；`sequence` 子序列逐列展开），节点按类型着色（trigger / action / if / seq）、禁用编排节点置灰、当前选中编排节点高亮；
+  - 纯函数图模型 `studio/src/editor/orchFlow.js`（`buildOrchGraph` / `autoLayoutOrch` / `triggerSummary` / `actionSummary` / `buildOrchFlowData`），无 DOM / LogicFlow 依赖，可在组件与测试中复用；自动分层布局按最长路径列号分列、同列冲突顺延、按编排纵向分块；
+  - 交互：点击节点或连线选中对应编排（与编排列表、右侧编辑区联动）；拖动节点松手后坐标写入 `orchestrations[].layout[节点key] = {x,y}`（可撤销/重做，Undo 标签「编排画布拖动 <id>」）；工具栏「适应 / 自动重排（清空全部 layout，一个撤销步）/ － / ＋ / 放大（全屏浮层，双 rAF 后 resize+fitView）/ 还原」；重渲染时还原视口 transform，内容签名未变跳过重绘；
+  - 3 个编排模板一键新建（`ORCH_FLOW_TEMPLATES`）：遥测超温 → 高亮 + 告警、点击 → 延时序列、变量告警 → if/else 分支（自动补建变量 `alarmOn` 并按 name 去重）；
+  - Store 新增 `addOrchestrationFromTemplate` / `setOrchFlowPosition` / `clearOrchestrationLayout`（经 `window.__DT_STUDIO__` 暴露）；
+  - schema：`$defs.orchestration.properties` 新增可选 `layout`（节点 key → `{x,y}`，`additionalProperties:false`），仅编辑器布局、Runtime 忽略，旧场景完全兼容；`validate:scene` 与 `/api/scene/validate` 通过；
+  - 新增验证 `tools/verify/verify-orch-flow.mjs`（27 项断言：渲染/分层几何/标签、点击联动、拖拽持久化 + Undo/Redo、自动重排、缩放/适应/全屏、3 模板与变量去重、保存回读 + 服务端校验 + 重载恢复、零控制台错误），全量回归 28 → 29 套；`mcp/scripts/verify-mcp.mjs` 支持 `TB_URL` 环境变量覆盖 ThingsBoard 地址（与其它 verify 脚本一致）；
+  - 文档：`docs/editor-fields.md` 第 27 节、`docs/development-log.md`、README（验证表 / 路线图 / 致谢）；
 - **视觉轨 ④ 自定义片段着色器（schema v2.0 向后兼容扩展 `materials[].shader`）**：
   - 材质可选 `shader` 字段：`{ enabled, preset, fragment, uniforms }`，`enabled !== false` 且 `fragment` 非空时以 Babylon `ShaderMaterial` 覆盖渲染，默认走内置顶点着色器 + 用户 GLSL 片段；校验不通过 / 构建异常 / `enabled:false` 自动回退 PBR / Standard / NodeMaterial；
   - 内置 uniform：`uTime`（逐帧推进）、`uCameraPos`、`uBaseColor`、`uEmissiveColor`、`uAlpha`、`uMetallic`、`uRoughness`、`uAlbedo`、`uHasAlbedo`；内置 varying：`vUV` / `vNormalW` / `vPositionW` / `vPositionL` / `vNormalL`；辅助函数 `dtHash21` / `dtNoise21`；自定义参数在片段源码里用 `uniform float|vec2|vec3|vec4 名字;` 声明；

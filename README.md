@@ -45,7 +45,7 @@
 - **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
 - **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
 - **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
-- **质量侧**自建 **28 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+- **质量侧**自建 **29 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
 
 一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
 
@@ -56,7 +56,7 @@
 | 卡点 | 本项目的做法 |
 | --- | --- |
 | 数据脏、时间戳乱、单位不一，3D 场景里跳变 | **数据治理层**：规则管线（单位换算 → 时间戳对齐/去重 → 异常值 → 死区）回写 `gov_*` 测点，原始遥测不动；产出质量指标与版本快照 |
-| 3D 场景只能靠写代码改，改一次全流程重来 | **低代码 Studio**：节点树 + Inspector + 材质库 + 动画时间线 + 事件编排 + 孪生体面板 + 代码模式（Monaco），改完即时预览、保存即同一份 `scene.json` |
+| 3D 场景只能靠写代码改，改一次全流程重来 | **低代码 Studio**：节点树 + Inspector + 材质库 + 动画时间线 + 事件编排（LogicFlow 节点画布）+ 孪生体面板 + 代码模式（Monaco），改完即时预览、保存即同一份 `scene.json` |
 | 出了问题只能看曲线，无法推演「如果降载 50% 会怎样」 | **仿真层**：基于 `gov_*` 现状一阶惯性模型推演 N 步，给出基线 vs 场景曲线、终值/偏差/阈值穿越；历史数据可离线回放驱动 3D |
 
 此外，主流数字孪生平台普遍存在**授权成本高、封闭不可二开**的问题。本项目全部基于 Apache-2.0 / MIT 等宽松许可的开源组件，**代码与场景模型完全开放**。
@@ -283,7 +283,7 @@ OpenDigitalTwinStudio/
 │   ├── src/runtime    # 场景构建、遥测绑定、动画、粒子、光照阴影、后处理、孪生体
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
-├── tools/             # worker、CAD 转换、样例生成、28 套 E2E 验证脚本
+├── tools/             # worker、CAD 转换、样例生成、29 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
 ├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
 ├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
@@ -293,10 +293,10 @@ OpenDigitalTwinStudio/
 
 ## 验证与测试
 
-仓库自带 **28 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+仓库自带 **29 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
-bash tools/regression/run-regression.sh      # 全量 28 项（Windows 用 Git Bash）
+bash tools/regression/run-regression.sh      # 全量 29 项（Windows 用 Git Bash）
 node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
 ```
 
@@ -305,12 +305,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-runtime` / `verify-studio*` | 场景构建、3D/2D 同屏、Inspector、Prefab、材质、事件脚本 |
 | `verify-animation` / `verify-effects` / `verify-render` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位） |
 | `verify-shader` | 视觉轨 ④ 自定义片段着色器：Studio 面板（预设新建/切换、源码校验、参数调值、启停/移除）、代码模式与服务端 API 正负例、Runtime `ShaderMaterial` 就绪/预设 uniform/`uTime` 递增/停用回退 PBR、零 console 错误（49 项） |
+| `verify-orch-flow` | P3-M2 LogicFlow 可视化编排画布：节点/连线/分支标签渲染与自动分层布局、点击节点选中编排联动、拖拽节点写入 `orchestrations[].layout` + Undo/Redo、自动重排清 layout（可撤销）、缩放/适应/全屏放大、3 个模板新建（变量自动补建与去重）、保存回读与服务端校验（27 项） |
 | `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
 | `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
 
-当前状态：**28/28 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
+当前状态：**29/29 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
 静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）。
 
 **CI 流水线**（[`.github/workflows/`](.github/workflows)）：
@@ -318,7 +319,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
-| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 28 套 E2E** → 上传回归日志 artifact |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 29 套 E2E** → 上传回归日志 artifact |
 | `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
@@ -336,10 +337,10 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 视觉轨 ④ | 自定义 shader（片段着色器） | ✅ 已完成：材质 `shader` 内联 GLSL、8 预设、自定义 uniform 自动识别、Studio 材质面板着色器区、示例场景 `shader-demo`、`verify-shader` 49 项 |
 | **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **未开始**：计划复用 Web 产物与 `runtime-config` 约定 |
 | **生态整合** | **CESIUM-TREASURE-BOX（Cesium酱の百宝箱）融入** | 📄 **方案已出、待决策**：[`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) |
-| P3-M2 | LogicFlow 可视化逻辑编排 | 🚧 未开始 |
+| P3-M2 | LogicFlow 可视化逻辑编排 | ✅ 已完成：事件编排页签顶部 LogicFlow 节点画布（触发 → 动作，if then/else、sequence 子序列），点击节点选中编排联动、拖拽节点坐标持久化 `orchestrations[].layout`（可撤销）、自动重排/缩放/适应/全屏放大、3 个编排模板、`verify-orch-flow` 27 项 |
 | 长期 | 孪生体属性回写 TB、告警中心联动、SeaweedFS 资源库、Keycloak SSO、FMPy 仿真接入 | 🚧 未开始 |
 
-**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ⑤ 桌面 / 移动端打包」或「P3-M2 LogicFlow 可视化逻辑编排」入手（方案边界清晰、与既有产物衔接紧密）。
+**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ⑤ 桌面 / 移动端打包」入手（方案边界清晰、与既有产物衔接紧密）。
 
 ## 集成与致谢
 
@@ -361,6 +362,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | [node-opcua](https://github.com/node-opcua/node-opcua) | OPC UA 服务端模拟 | MIT |
 | [occt-import-js](https://github.com/kovacsv/occt-import-js) | OpenCASCADE WASM，CAD（STEP/IGES）离线转 GLB（仅 CLI 使用，不进运行时 bundle） | LGPL-2.1 |
 | [Moveable](https://github.com/daybrush/moveable) / [Selecto](https://github.com/daybrush/selecto) | 2D 自由画布交互 | MIT / Apache-2.0 |
+| [LogicFlow](https://site.logicflow.cn/) 2.2.5 | Studio 事件编排可视化画布（`@logicflow/core`，纯前端依赖） | Apache-2.0 |
 
 模型格式样例（CAD 原始文件）来自 `occt-import-js` 自带的公开测试模型，出处记录在
 [`samples/m2/SOURCES.md`](samples/m2/SOURCES.md)；其余示例模型均为本项目**程序化生成**，无第三方版权。
@@ -402,7 +404,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 
 **CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
-`e2e.yml` 手动或每周定时跑**全量 28 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
+`e2e.yml` 手动或每周定时跑**全量 29 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 

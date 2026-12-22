@@ -2877,6 +2877,26 @@
           "items": {
             "$ref": "#/$defs/orchAction"
           }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            }
+          },
+          "description": "P3-M2：LogicFlow 画布节点坐标（节点 key（trigger / 0 / 0.then.1…）→ {x,y}）；仅编辑器布局，Runtime 忽略"
         }
       },
       "description": "v1.9：事件编排规则"

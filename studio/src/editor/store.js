@@ -53,6 +53,7 @@ import {
   defaultVariable,
   defaultOrchestration,
   defaultOrchAction,
+  findOrchFlowTemplate,
   ORCH_NODE_PATHS,
   ensureMaterials,
   ensurePostProcessing,
@@ -3407,6 +3408,70 @@ export function removeOrchestration(target) {
   markUndoLabel(`删除编排 ${state.scene.orchestrations[idx].id}`);
   state.scene.orchestrations.splice(idx, 1);
   validateNow();
+}
+
+// P3-M2：按画布模板新建编排（模板需要的变量不存在时补建，整体一个撤销步）
+export function addOrchestrationFromTemplate(key) {
+  const tpl = findOrchFlowTemplate(key);
+  if (!tpl) return null;
+  ensureOrchestrationArrays();
+  const orch = defaultOrchestration(state.scene);
+  const built = tpl.build ? tpl.build(state.scene) : {};
+  if (built.trigger) orch.trigger = built.trigger;
+  if (Array.isArray(built.actions)) orch.actions = built.actions;
+  if (built.condition) orch.condition = built.condition;
+  else delete orch.condition;
+  orch.name = tpl.name || orch.name;
+  if (tpl.variables && tpl.variables.length) {
+    const have = new Set(state.scene.variables.map((v) => v && v.name));
+    for (const v of tpl.variables) {
+      if (have.has(v.name)) continue;
+      state.scene.variables.push({
+        id: `v-${v.name}-${Date.now().toString(36)}`,
+        name: v.name,
+        type: v.type || 'number',
+        initial: v.initial,
+        description: v.description || '',
+      });
+      have.add(v.name);
+    }
+  }
+  state.scene.orchestrations.push(orch);
+  markUndoLabel(`按模板新建编排 ${orch.id}（${tpl.label}）`);
+  validateNow();
+  return orch;
+}
+
+// P3-M2：画布节点拖动后持久化坐标（orchestrations[].layout[key] = {x,y}）
+export function setOrchFlowPosition(orchId, key, x, y) {
+  const orch = state.scene?.orchestrations?.find((o) => o && o.id === orchId);
+  if (!orch || !key) return false;
+  const nx = Math.round(Number(x));
+  const ny = Math.round(Number(y));
+  if (!Number.isFinite(nx) || !Number.isFinite(ny)) return false;
+  const prev = orch.layout && orch.layout[key];
+  if (prev && Math.round(prev.x) === nx && Math.round(prev.y) === ny) return false;
+  if (!orch.layout || typeof orch.layout !== 'object' || Array.isArray(orch.layout)) orch.layout = {};
+  orch.layout[key] = { x: nx, y: ny };
+  markUndoLabel(`编排画布拖动 ${orchId}`);
+  validateNow();
+  return true;
+}
+
+// P3-M2：清除全部编排的持久化坐标（画布「自动重排」，一个撤销步）
+export function clearOrchestrationLayout() {
+  const list = state.scene?.orchestrations || [];
+  let changed = 0;
+  for (const orch of list) {
+    if (orch && orch.layout && typeof orch.layout === 'object') {
+      delete orch.layout;
+      changed += 1;
+    }
+  }
+  if (!changed) return 0;
+  markUndoLabel('编排画布自动重排');
+  validateNow();
+  return changed;
 }
 
 export function addOrchAction(list, type = 'toast') {

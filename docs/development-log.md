@@ -2676,7 +2676,7 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 | `animations[]` | **v1.7** 动画时间线：`id/name/duration/loop`、`trigger`（load/click/select/script）、`tracks[]`（节点/材质/相机/glTF 轨道 + 关键帧 `{t,v,easing}`） |
 | `nodes[].componentState` | **v1.8** 组件启用门控：仅显式 `{"<component>":{"enabled":false}}`；禁用不删数据，Runtime 按启用状态决定材质/特效/动画/事件/绑定/标签是否生效 |
 | `variables[]` | **v1.9** 会话变量：`id/name/type(number|string|boolean|json)/initial/description`；Runtime 内存态，刷新重置 |
-| `orchestrations[]` | **v1.9** 事件编排：`id/name/enabled/trigger/condition?/actions[]`；8 类触发器、19 种动作（含 if/delay/sequence/emit/deviceRpc），动作树可嵌套 |
+| `orchestrations[]` | **v1.9** 事件编排：`id/name/enabled/trigger/condition?/actions[]`；8 类触发器、19 种动作（含 if/delay/sequence/emit/deviceRpc），动作树可嵌套；**P3-M2** 可选 `layout?`（LogicFlow 画布节点坐标，仅编辑器布局，Runtime 忽略） |
 | `orchestrationConfig` | **v1.9** 编排安全：`deviceRpc.enabled`（默认 false）+ `allow[]`（`{devicePattern,methodPattern}` 通配白名单） |
 
 示例：电机转速驱动旋转 + 温度批量色带（所有 `Motor-*` 通用）；孪生体属性寻址（v1.4）：
@@ -3610,6 +3610,84 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   - 全量回归：第 18 轮 **28/28 PASS**（`logs/regression/summary.txt`，归档 `logs/regression-summary.round18-pass.txt`），噪声文件已 `git restore`。
   - 回归过程中的环境问题（非产品/测试缺陷）：本机另一会话的静态预览进程曾占用 8080 导致 ThingsBoard 端口未绑定（Docker Desktop 重启后容器端口映射失效，`docker restart` 卡住 → 重启 Docker Desktop 恢复），TB 恢复后 `verify-mcp/verify-twin/verify-release/verify-simulation` 重跑通过；`verify-governance/verify-analysis` 因持续喂数的 `simulator/plc/modbus-sim.mjs` + `opcua-sim.mjs` 未常驻而报 stale（常驻后通过）；`verify-gateway` 因 `dt-tb-gateway` 容器累计旧日志（含重启期间 paho 重连 traceback）撑爆 `docker logs --tail 5000` 的 1MB 缓冲导致日志窗口截断误判（`docker compose -f deploy/gateway/docker-compose.yml up -d --force-recreate` 换新日志窗口后通过）。
 - **限制**：仅片段阶段 GLSL（顶点模板固定）、自定义 uniform 仅 `float/vec2/vec3/vec4` 且为静态参数（未接遥测/孪生体属性/事件驱动）、不支持数组与自定义 sampler、无预处理指令、不做 GLSL 完整编译（语法错误时 WebGL 编译失败回退默认材质并 `console.warn`）、不参与 PBR 光照/阴影/IBL。
+
+## P3-M2 LogicFlow 可视化逻辑编排画布验证（2026-12-22，schema v1.9 兼容扩展 `orchestrations[].layout`）
+
+无头 Chrome 脚本 `tools/verify/verify-orch-flow.mjs` **27/27 PASS**（Studio 5190 + 服务端 API；
+已加入 `tools/regression/run-regression.sh`，回归 28→29 套）。
+
+- **方案与取舍**：把事件编排 `orchestrations[]` 渲染为 LogicFlow 节点图（触发 → 动作，if 分 then/else，sequence 子序列），
+  作为「事件编排」页签顶部的总览与布局画布；**结构与语义编辑仍由既有动作树 / 代码模式完成**，画布只做展示、选中联动、
+  拖拽坐标持久化与模板新建；不引入新后端、不改 Runtime 执行语义（`layout` 仅编辑器布局，Runtime 忽略）。
+- **依赖**：`studio/package.json` 新增 `@logicflow/core@2.2.5`（MIT，精确版本，+10 packages；依赖 preact/mobx5/lodash-es 等均为包内自带）。
+- **实现**：
+  - 纯函数图模型 `studio/src/editor/orchFlow.js`（无 DOM / LogicFlow 依赖）：`ORCH_FLOW` 常量、`orchNodeId(orchId,key)`、
+    `triggerSummary` / `actionSummary`（节点摘要，32 字符截断）、`buildOrchGraph(orchestrations)`（顶层顺序串联；if 分 `then`/`else`
+    带标签边，空分支 fall-through 落到下一动作，分支出口汇合；sequence 子列表展开；边 `source=>target` 去重）、
+    `autoLayoutOrch(graph)`（最长路径分层：trigger=第 0 列，按编译块纵向分块，同列冲突顺延）、`validFlowPosition`、
+    `buildOrchFlowData(orchestrations)`（坐标优先 `orch.layout[key]`，否则自动布局；输出 LogicFlow `nodes/edges` 与 `stats`）；
+  - 画布组件 `studio/src/components/OrchFlowCanvas.vue`：`new LogicFlow({...})`（深色点阵网格、`edgeType:'polyline'`、禁用边调整/节点缩放旋转/文本编辑/锚点、
+    `guards.beforeDelete=()=>false` 禁止删除节点连线、`stopScrollGraph/stopZoomGraph` 由按钮控制缩放）；
+    自定义 `HtmlNode` / `HtmlNodeModel`（`orch-node`，重写 `setHtml` 每次清空重建 DOM，避免默认 append 重复）；
+    事件 `node:click` / `edge:click` → `emit('select', orchId)`，`node:drop` → `setOrchFlowPosition(orchId, key, x, y)`；
+    视口 `fitView(16,16)` / `zoom(clamp(cur×factor, 0.2, 2.2))` / 重渲染时还原 `graphModel.transformModel` 四字段；
+    内容签名未变时跳过重绘；`ResizeObserver` 同步尺寸；全屏浮层 `.expanded`（`z-index:400`）双 rAF 后 resize+fit；卸载时 `lf.destroy()`；
+  - 模板 `studio/src/editor/defaults.js`：`ORCH_FLOW_TEMPLATES`（`overheat` 遥测超温 → 高亮 + 告警、`click-sequence` 点击 → 延时序列、
+    `alarm-branch` 变量告警 → if/else 分支，含变量 `alarmOn`）与 `findOrchFlowTemplate(key)`；
+  - Store `studio/src/editor/store.js`：`addOrchestrationFromTemplate(key)`（模板变量按 name 去重补建）、
+    `setOrchFlowPosition(orchId, key, x, y)`（取整、有限校验、同值不写、撤销标签「编排画布拖动 <id>」）、
+    `clearOrchestrationLayout()`（删除全部 `layout`，撤销标签「编排画布自动重排」）；三者经 `App.vue` 暴露到 `window.__DT_STUDIO__`；
+  - 面板 `studio/src/components/OrchestrationPanel.vue`：标题下方新增 `orch-flow-card`（3 个模板按钮 `orch-flow-tpl-*` + 画布组件，
+    `:selected-id` 与 `@select` 联动编排列表与右侧编辑区）；`studio/src/styles.css` 追加全局 `.orch-flow-node*` 节点样式
+    （kind-trigger 绿 / kind-if 黄菱点 / kind-seq 紫 / action 蓝、`.disabled` 半透明、`.current` 蓝色高亮框）与 `.lf-graph` 透明背景覆盖；
+  - schema：`viewer/public/schemas/scene.schema.json` 的 `$defs.orchestration.properties` 新增可选 `layout`
+    （`additionalProperties: { type:object, required:['x','y'], additionalProperties:false, properties:{x:number,y:number} }`）；
+    `npm --prefix viewer run build` 同步 dist 内 schema。
+- **过程中发现并处理的问题**：
+  - **修改 schema 后必须重启 Studio 开发服务器**：`studio/vite.config.js` 在启动时 `ajv.compile(JSON.parse(readFileSync(SCHEMA_PATH)))`，
+    热更新不会重载 schema → 保存时服务端报 `/orchestrations/0 must NOT have additional properties`（浏览器端 Ajv 读的是新 schema 无错）。
+    重启 vite 后保存通过（`SAVE r:true`）。这是测试/运行环境注意事项，不是产品缺陷；
+  - **CDP `returnByValue` 对 Vue reactive Proxy 序列化差异**：把 `orch.layout` 直接 return 会被序列化成 `{}`，页面内 `JSON.stringify` 后才是真实值
+    （`{"trigger":{"x":223,"y":322}}`）——验证脚本统一在页内 `JSON.stringify` 再返回（与视觉轨 ④ 经验一致）；
+  - 测试场景的既有无关 warning：`factory.scene.json` 派生场景带 `/ui/components/image-1` warning，模板断言只检查
+    `/orchestrations|/variables|/orchestrationConfig` 路径下无 warning；
+  - 边标签（`then` / `else` / `sequence`）在 LogicFlow 渲染为 SVG `text`（`.lf-edge text` / `.lf-text`），断言用合并选择器。
+- **验证（`verify-orch-flow.mjs` 27/27）**：
+  - 场景：`factory.scene.json` 派生 `orch-flow-e2e.scene.json`（v1.9）：`orch-if`（变量 `flagOn` rising → if `variables.flagOn == true` then/else toast → 汇合 toast）、
+    `orch-seq`（遥测 `Pump-01 temperature > 50` rising → sequence[delay, toast] → highlightNode）、`orch-off`（禁用 click → toast）；
+    共 3 编排 / 12 节点 / 10 连线；
+  - 渲染：`orch-flow-card` / `svg.lf-graph` / 节点 12（trigger 3 / if 1 / seq 1 / action 7，禁用编排 2 节点 `.disabled`）/ `.lf-edge` 10 /
+    统计「3 编排 · 12 节点 · 10 连线」/ 边标签含 `then` `else` `sequence` / 全部节点在画布内 / `.lf-graph` 背景透明；
+    自动分层几何 5 项（if 在 trigger 右、分支在 if 右、then 在 else 上、汇合在分支右、sequence 逐列）；
+  - 交互：点击 `orch-seq::trigger` → `.orch-row.active=orch-seq`、当前节点高亮 5 个均属 orch-seq、编辑区 id 回显；
+    拖拽 `orch-if::0` → `layout['0']={x:484,y:134}`、Undo 标签「编排画布拖动 orch-if」、深度 +1；松手 500ms 不回弹；
+    Undo 移除 layout / Redo 恢复同坐标；「自动重排」→ 全部 layout 为 null、撤销标签「编排画布自动重排」、节点仍 12；Undo 自动重排恢复 layout；
+    缩放＋（节点宽 63.1→74.1）/－（→62.7）；全屏放大 1558×834 节点仍 12、按钮变「还原」；还原 385×300；「适应」全部节点回可视区；
+  - 模板：①overheat → 4 编排、「遥测超温告警」telemetry `highlightNode,toast`、自动选中、节点 15、0 error；②click-sequence → 5 编排、
+    「点击延时序列」sequence `delay,highlightNode,toast`、节点 20；③alarm-branch → 6 编排、「变量告警分支」variable、自动补建变量
+    `alarmOn:boolean:false`（与预置 `flagOn` 共 2 个）、if 节点 2 个、边标签含 then/else、节点 24、0 error 且编排/变量无 warning；
+    重复新建 alarm-branch → 7 编排、`alarmOn` 仍 1 个；
+  - 持久化：模板后再次拖拽 `orch-seq::0` → `layout['0']={x:357,y:224}`；`saveScene()` 成功（`已保存 orch-flow-e2e.scene.json（public + dist）`）；
+    磁盘回读 7 编排 / 2 变量 / `orch-if.layout['0']={x:484,y:134}` / `orch-seq.layout['0']={x:357,y:224}`；
+    服务端 `/api/scene/validate` `valid:true`；重载场景后 `layout` 保留、画布「7 编排 · 28 节点 · 22 连线」；
+  - 截图：`logs\p3m2-orch-flow-canvas.png`、`logs\p3m2-orch-flow-dragged.png`、`logs\p3m2-orch-flow-expanded.png`、`logs\p3m2-orch-flow-all-templates.png`；
+  - 构建：`npm --prefix studio run build`、`npm --prefix studio run build:demo`、`npm --prefix viewer run build` 均成功。
+- **限制**：画布不支持连线增删/结构编辑（走动作树与代码模式）；仅持久化节点坐标，不持久化视口缩放/平移与全屏状态；
+  拖动单个节点后其它自动布局节点不自动避让可能重叠（「自动重排」恢复）；节点仅一行标题 + 一行 32 字符摘要；
+  未做节点虚拟化，适用于数十个编排以内的场景。
+- **全量回归（2026-12-22 晚，29/29 项 = 27 套验证 + viewer/studio 2 个构建，全绿）**：
+  - 本轮环境三轮障碍与处理：① Docker Desktop Hyper-V 引擎启动失败——backend 日志 `engine linux/hyperv failed to start: DockerDesktopVM 无法启动`，
+    根因宿主机空闲内存仅约 2.7GB（另一会话的 ComfyUI python 进程 `D:\minimax\main.py` 占约 27GB 工作集）而 Docker VM 默认分配 4096MB；
+    将 `%APPDATA%\Docker\settings-store.json` 的 `MemoryMiB` 4096→2048（原文件备份于 `logs/docker-settings-store.backup.json`）后 Docker 正常启动，
+    postgres/thingsboard-ce/dt-tb-gateway 容器自动恢复；② 宿主机 8080 被另一会话进程（PID 88248 `node tools/serve-webgl.cjs`）占用不可杀、不可碰，
+    ThingsBoard 无法绑定 8080 → 临时用 `logs/tb-port.override.yml`（`ports: !override`，仅 logs/ 下 gitignored）把 TB 映射到 `18080:8080` 并 `up -d` 重建容器；
+    Studio dev 以 `TB_URL=http://localhost:18080` 重启；TB 相关套件以 `TB_URL=http://localhost:18080` 环境变量运行（`verify-gateway/governance/analysis`、`studio/vite.config.js`、
+    `studio/server/governance.mjs` 本就支持；`mcp/scripts/verify-mcp.mjs` 顺手补了 `TB_URL` 环境变量覆盖，与其它 verify 脚本一致）；③ `modbus-sim`（127.0.0.1:5020）/`opcua-sim`（4840）在 Docker 恢复后才启动，
+    `dt-tb-gateway` 容器日志残留 10:36:06 一条 `Failed to connect to server, retrying...` 导致 `verify-gateway` 首跑 33/34（仅「无 OPC UA 连接失败循环」一项）→ `docker compose -f deploy/gateway/docker-compose.yml up -d --force-recreate` 清空日志窗口后重跑 **34/34 PASS**；
+  - 非 TB 批次 `logs/_run-regression-notb.sh`（22 套）：20 PASS；`verify-mcp`（70/74，4 项为 TB 设备/遥测）、`verify-twin` 因当时 TB 尚未恢复失败，随后在 TB 批次全部 PASS；
+  - TB 批次 `logs/_run-regression-tb.sh`（7 套）：verify-mcp PASS、verify-twin PASS、verify-release PASS、verify-gateway PASS（重跑）、verify-governance PASS、verify-analysis PASS、verify-simulation PASS；
+  - 构建：viewer-build、studio-build 复跑 PASS；`SKIP_BUILD=1 node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（`logs/verify-pages-studio-demo-p3m2.log`）；
+  - 汇总归档：`logs/regression-summary.round19-pass.txt`；回归产生的噪声文件（aux-3d-demo/studio-2d-e2e 场景、twins.json、connected_devices.json）已还原。
 
 ## 安全说明与遗留风险
 

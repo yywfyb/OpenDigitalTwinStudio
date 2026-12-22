@@ -17,6 +17,7 @@
     "@babylonjs/materials": "9.39.0",
     "@babylonjs/node-editor": "9.39.0",
     "@babylonjs/node-particle-editor": "9.39.0",
+    "@logicflow/core": "2.2.5",
     "adm-zip": "^0.5.16",
     "ajv": "^8.20.0",
     "monaco-editor": "^0.55.1",

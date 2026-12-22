@@ -9,6 +9,7 @@ import {
   addVariable,
   removeVariable,
   addOrchestration,
+  addOrchestrationFromTemplate,
   duplicateOrchestration,
   removeOrchestration,
   setDeviceRpcEnabled,
@@ -23,6 +24,7 @@ import {
   ORCH_TRIGGER_LABELS,
   ORCH_WHEN_OPTIONS,
   ORCH_VARIABLE_TYPES,
+  ORCH_FLOW_TEMPLATES,
   KEY_SUGGESTIONS,
   defaultOrchTrigger,
 } from '../editor/defaults.js';
@@ -34,6 +36,7 @@ import {
   fetchOrchestrationLogs,
 } from '../editor/playMode.js';
 import OrchActionTree from './OrchActionTree.vue';
+import OrchFlowCanvas from './OrchFlowCanvas.vue';
 
 const selectedId = ref('');
 const debugEvent = ref('my-event');
@@ -83,6 +86,11 @@ function onAddOrch() {
 function onDuplicate(orch) {
   const copy = duplicateOrchestration(orch);
   if (copy) selectedId.value = copy.id;
+}
+
+function onAddFromTemplate(key) {
+  const orch = addOrchestrationFromTemplate(key);
+  if (orch) selectedId.value = orch.id;
 }
 
 function onRemove(orch) {
@@ -203,6 +211,21 @@ const debugVars = computed(() => {
         <button class="small" data-testid="orch-add" @click="onAddOrch">+ 编排</button>
         <button class="small" @click="openCodeMode()">代码模式</button>
       </span>
+    </div>
+
+    <div class="card orch-flow-card" data-testid="orch-flow-card">
+      <div class="orch-flow-tpl-row">
+        <span class="dim">模板新建：</span>
+        <button
+          v-for="tpl in ORCH_FLOW_TEMPLATES"
+          :key="tpl.key"
+          class="small"
+          :title="tpl.description"
+          :data-testid="'orch-flow-tpl-' + tpl.key"
+          @click="onAddFromTemplate(tpl.key)"
+        >{{ tpl.label }}</button>
+      </div>
+      <OrchFlowCanvas :selected-id="current ? current.id : ''" @select="selectedId = $event" />
     </div>
 
     <div class="orch-list" data-testid="orch-list">
@@ -442,6 +465,8 @@ const debugVars = computed(() => {
 </template>
 
 <style scoped>
+.orch-flow-card { display: flex; flex-direction: column; gap: 6px; }
+.orch-flow-tpl-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 11px; }
 .orch-list { display: flex; flex-direction: column; gap: 4px; }
 .orch-row {
   display: flex;

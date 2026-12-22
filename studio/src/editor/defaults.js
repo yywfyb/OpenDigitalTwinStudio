@@ -839,3 +839,69 @@ export function ensureOrchestrationConfig(scene) {
   scene.orchestrationConfig.deviceRpc = scene.orchestrationConfig.deviceRpc || { enabled: false, allow: [] };
   return scene.orchestrationConfig;
 }
+
+// P3-M2：编排画布「模板新建」—— 一键生成常见「触发 → 动作」节点图（均通过 schema 与语义校验）
+export const ORCH_FLOW_TEMPLATES = [
+  {
+    key: 'overheat',
+    label: '遥测超温 → 高亮 + 告警',
+    name: '遥测超温告警',
+    description: 'temperature > 70 上升沿：高亮当前节点并弹出 warning 提示',
+    variables: [],
+    build() {
+      return {
+        trigger: { type: 'telemetry', match: { entityPattern: '*', key: 'temperature' }, when: 'gt', value: 70, edge: 'rising' },
+        actions: [
+          { type: 'highlightNode', node: '$selection', color: '#ff5a46', ttlMs: 3000 },
+          { type: 'toast', level: 'warning', message: '{label} 超温（{value}）', ttlMs: 3000 },
+        ],
+      };
+    },
+  },
+  {
+    key: 'click-sequence',
+    label: '点击 → 延时序列',
+    name: '点击延时序列',
+    description: '点击节点后进入 sequence：延时 300ms → 高亮 → 提示',
+    variables: [],
+    build() {
+      return {
+        trigger: { type: 'click', match: { nodePattern: '*', component: '' } },
+        actions: [
+          {
+            type: 'sequence',
+            actions: [
+              { type: 'delay', ms: 300 },
+              { type: 'highlightNode', node: '$selection', color: '#ffb454', ttlMs: 2000 },
+              { type: 'toast', level: 'info', message: '已选中 {label}', ttlMs: 2000 },
+            ],
+          },
+        ],
+      };
+    },
+  },
+  {
+    key: 'alarm-branch',
+    label: '变量告警 → if/else 分支',
+    name: '变量告警分支',
+    description: 'alarmOn 变为真值时进入 if/else：告警中 / 已恢复',
+    variables: [{ name: 'alarmOn', type: 'boolean', initial: false, description: '模板变量：告警开关' }],
+    build() {
+      return {
+        trigger: { type: 'variable', name: 'alarmOn', edge: 'rising' },
+        actions: [
+          {
+            type: 'if',
+            condition: 'variables.alarmOn == true',
+            then: [{ type: 'toast', level: 'warning', message: '告警中', ttlMs: 3000 }],
+            else: [{ type: 'toast', level: 'info', message: '已恢复', ttlMs: 3000 }],
+          },
+        ],
+      };
+    },
+  },
+];
+
+export function findOrchFlowTemplate(key) {
+  return ORCH_FLOW_TEMPLATES.find((t) => t.key === key) || null;
+}

@@ -41,6 +41,7 @@ run verify-animation    node tools/verify/verify-animation.mjs
 run verify-render       node tools/verify/verify-render.mjs
 run verify-effects      node tools/verify/verify-effects.mjs
 run verify-orchestration node tools/verify/verify-orchestration.mjs
+run verify-orch-flow    node tools/verify/verify-orch-flow.mjs
 run verify-prefab       node tools/verify/verify-prefab.mjs
 run verify-studio-unified node tools/verify/verify-studio-unified.mjs
 run verify-studio-materials node tools/verify/verify-studio-materials.mjs

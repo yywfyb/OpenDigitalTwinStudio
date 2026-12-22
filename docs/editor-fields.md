@@ -1702,3 +1702,89 @@ schema 定义在 `viewer/public/schemas/scene.schema.json` 的 `$defs.materialSh
 - 源码为内联字符串（≤6000 字符），不做 GLSL 完整编译期校验；语法错误由 WebGL 编译失败时回退默认材质并 `console.warn`。
 - 无 `#include` / 预处理器、无 uniform 块；辅助函数仅 `dtHash21` / `dtNoise21`。
 - 着色器材质不参与 PBR 光照/阴影/IBL（自发光式着色）；透明度仅由 `params.alpha`（自动 blending）与 `discard` 控制，无独立 `needAlphaTesting` 配置。
+
+## 27. LogicFlow 可视化逻辑编排画布（P3-M2，schema v1.9 扩展 `orchestrations[].layout`）
+
+在既有的 v1.9 事件编排（`variables[]` + `orchestrations[]`）之上做**向后兼容扩展**：Studio「事件编排」页签顶部
+新增 LogicFlow 节点画布（`@logicflow/core@2.2.5`，MIT），把当前场景的全部编排渲染为「触发 → 动作」有向图。
+Runtime 不读取 `layout`，不改变任何执行语义；旧场景（无 `layout`）完全兼容。
+
+### 27.1 `orchestrations[].layout` 字段结构
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `layout` | `object`（可选） | 节点 key → `{ x, y }`（画布**图坐标**，节点中心；`additionalProperties:false`，`x`/`y` 必填 number）。仅编辑器布局持久化，Runtime 忽略 |
+
+- **节点 key 规则**（纯函数 `studio/src/editor/orchFlow.js` → `buildOrchGraph`）：
+  - `trigger`：触发器节点；
+  - `0`、`1`…：编排顶层 `actions[i]`；
+  - `0.then.1` / `0.else.1`：第 0 个 `if` 动作的 then / else 分支第 1 个动作；
+  - `0.seq.2`：第 0 个 `sequence` 动作的 `actions[2]`（可嵌套，如 `0.seq.1.then.0`）。
+- 画布**节点 id** 为 `<编排 id>::<节点 key>`（例 `orch-rpm-flow::0.seq.1`），用于 LogicFlow 内部引用与 E2E 定位。
+- 未在 `layout` 中出现的节点一律走自动分层布局（允许只拖部分节点）。
+
+### 27.2 图模型与自动分层布局（`studio/src/editor/orchFlow.js`）
+
+- 顶层动作顺序串联：`trigger → action0 → action1 → …`；
+- `if` 节点分出 `then` / `else` 两条带标签的边；空分支以带标签的直连边落到下一动作；分支最后一个节点出口汇合到父列表的下一动作；
+- `sequence` 节点以 `sequence` 边进入子列表，执行完汇合到父列表的下一动作；
+- 分层自动布局 `autoLayoutOrch`：深度 = 从触发器出发的最长路径列号（`trigger` 为第 0 列）；同行取前驱行最大值，同列冲突顺延；每个编排占一个纵向区块（`ORCH_FLOW = { nodeW:190, nodeH:56, colGap:46, rowGap:14, orchGap:34, marginX:26, marginY:22 }`）；
+- 节点副标题摘要：`triggerSummary(trigger)`（如 `Pump-01 · temperature > 70 (rising)`、`variables.alarmOn (rising)`、`事件 fx-burst`）与 `actionSummary(action)`（如 `fx-flow · intensity`、`延时 300 ms`、`告警中`），超过 32 字符截断并以 title 提示全文。
+
+### 27.3 画布组件（`studio/src/components/OrchFlowCanvas.vue`）
+
+- 自定义 HTML 节点 `orch-node`（继承 `HtmlNode` / `HtmlNodeModel`，重写 `setHtml` 每次清空重建 DOM）；节点按类型着色：`kind-trigger` 绿、`kind-action` 蓝、`kind-if` 黄（菱形点）、`kind-seq` 紫；`enabled:false` 的编排节点加 `.disabled` 半透明；当前选中编排的全部节点加 `.current` 蓝色高亮框；
+- 只读结构：禁止连线增删（`guards.beforeDelete` 返回 false、禁用 adjustEdge/锚点），结构编辑（增删动作、改条件/参数）仍在下方动作树与代码模式完成；
+- 交互：
+  - **点击节点或连线** → 选中该节点所属编排（与编排列表、右侧编辑区联动，`.orch-row.active` 同步）；
+  - **拖动节点** → 松手后 `node:drop` → `setOrchFlowPosition(orchId, key, x, y)` 写入 `orchestrations[].layout[key]`（取整、非有限数拒绝、与旧值相同不写、记入 Undo「编排画布拖动 <orchId>」）；
+  - 重渲染时（编排数据变化、撤销/重做）尝试还原视口 transform（`getTransform()` → `graphModel.transformModel` 四字段）；内容签名（`JSON.stringify(buildOrchFlowData(...))`）未变则跳过重绘，避免拖动后抖动。
+
+### 27.4 工具栏与模板按钮（`OrchestrationPanel.vue` 顶部卡片 `orch-flow-card`）
+
+| 控件 | `data-testid` | 行为 |
+| --- | --- | --- |
+| 模板按钮 ×3 | `orch-flow-tpl-overheat` / `-click-sequence` / `-alarm-branch` | 调 `addOrchestrationFromTemplate(key)` 新建并自动选中；标题（title）为模板说明 |
+| 画布容器 | `orch-flow-canvas` | LogicFlow 实例挂载点（高 300px，深色点阵网格）；全屏时铺满视口 |
+| 统计 | `orch-flow-stats` | `N 编排 · M 节点 · K 连线` |
+| 适应 | `orch-flow-fit` | `lf.fitView(16,16)` 把全部节点缩放进可视范围 |
+| 自动重排 | `orch-flow-auto` | `clearOrchestrationLayout()` 删除全部编排的 `layout`（一个 Undo 步「编排画布自动重排」）后立即按自动布局重绘并适配 |
+| 缩小 / 放大 | `orch-flow-zoom-out` / `orch-flow-zoom-in` | `lf.zoom(当前缩放 × 0.85 / × 1.18)`，钳制 `[0.2, 2.2]` |
+| 放大（全屏） / 还原 | `orch-flow-expand` | 切换 `.orch-flow-wrap.expanded` 固定浮层（`z-index:400`），双 rAF 后 `lf.resize` + `fitView` |
+| 节点 | `orch-flow-node`（带 `data-orch-id` / `data-orch-key` / `data-kind` / `data-action-type`） | 节点 DOM（`.orch-flow-node-head` `.orch-flow-dot` `.orch-flow-title` + `.orch-flow-detail`） |
+| 空态 | `orch-flow-empty` | 无编排时提示「暂无编排：点下方「+ 编排」或模板新建…」 |
+
+内置模板（`studio/src/editor/defaults.js` → `ORCH_FLOW_TEMPLATES`）：
+
+| key | 文案 | 新建内容 |
+| --- | --- | --- |
+| `overheat` | 遥测超温 → 高亮 + 告警 | 名称「遥测超温告警」；`telemetry` `temperature > 70` rising → `highlightNode`(`$selection` 红，3s) → `toast` warning `{label} 超温（{value}）` |
+| `click-sequence` | 点击 → 延时序列 | 名称「点击延时序列」；`click` 任意节点 → `sequence`[`delay` 300ms → `highlightNode` 橙 → `toast` info `已选中 {label}`] |
+| `alarm-branch` | 变量告警 → if/else 分支 | 名称「变量告警分支」；自动补建变量 `alarmOn`（boolean，`initial:false`，按 name 去重）；`variable` `alarmOn` rising → `if variables.alarmOn == true` then `toast 告警中` else `toast 已恢复` |
+
+### 27.5 Store 动作（`studio/src/editor/store.js`）
+
+- `addOrchestrationFromTemplate(key)`：取模板 → `defaultOrchestration(state.scene)` 后用 `tpl.build(state.scene)` 覆盖 `trigger` / `actions` / `condition` → `orch.name = tpl.name` → 模板 `variables[]` 按 name 去重补建 → push → `markUndoLabel('按模板新建编排 …')` → `validateNow()`；
+- `setOrchFlowPosition(orchId, key, x, y)`：写 `orch.layout[key] = {x,y}` → `markUndoLabel('编排画布拖动 ' + orchId)` → `validateNow()`（返回是否写入）；
+- `clearOrchestrationLayout()`：删除全部编排的 `layout` 对象 → `markUndoLabel('编排画布自动重排')` → `validateNow()`（返回清除数量，0 时不记撤销）；
+- 三者均通过 `window.__DT_STUDIO__` 暴露给 E2E。
+
+### 27.6 校验与兼容
+
+- `viewer/public/schemas/scene.schema.json` 的 `$defs.orchestration.properties` 新增可选 `layout`（不改变 version；Studio 客户端 Ajv 与服务端 `studio/vite.config.js` 保存前 Ajv 同源读取该文件，**修改 schema 后需重启 Studio 开发服务器**才会在服务端生效）；
+- `validate:scene` 对含 `layout` 的 `effects-demo.scene.json` 与保存后的场景均通过；服务端 `POST /api/scene/validate` 返回 `valid:true`；
+- Runtime 的 `loadScene` / `orchestration.js` 不读取 `layout`，无行为变化。
+
+### 27.7 无头验证（`tools/verify/verify-orch-flow.mjs`，27 项）与限制
+
+- 覆盖：测试场景（if/else + 汇合、sequence、禁用编排，共 3 编排 / 12 节点 / 10 连线）画布渲染（节点/连线/统计/类型/置灰/分支标签 `then` `else` `sequence`/节点全部落在画布内/透明背景）、自动分层几何（if 列在 trigger 右、then 在 else 上方、汇合列在分支右、sequence 逐列展开）；点击节点选中编排（列表 active + 当前节点高亮 + 编辑区联动）；拖拽 `orch-if::0` → `layout['0']={x,y}` 写入 + 撤销标签 + 松手不回弹；Undo 移除 layout / Redo 恢复；自动重排清空 layout（一个撤销步）+ Undo 恢复；缩放＋/－；全屏放大（>1200×600）与还原（385×300）；适应按钮；3 个模板新建（节点 +3 / +5 / +4、变量 `alarmOn` 自动补建且重复新建不重复、校验 0 error 且编排/变量路径无 warning）；模板后再次拖拽 `orch-seq::0` → 保存 `scene.json` 回读 layout 保留（7 编排 / 28 节点 / 22 连线）、服务端 `/api/scene/validate` valid、重载后 layout 仍在且画布按持久化坐标渲染；全程零控制台错误。
+- 截图：`logs/p3m2-orch-flow-canvas.png`、`logs/p3m2-orch-flow-dragged.png`、`logs/p3m2-orch-flow-expanded.png`、`logs/p3m2-orch-flow-all-templates.png`。
+- 已加入 `tools/regression/run-regression.sh`（28→29 套）。
+
+限制：
+
+- 画布**不支持连线增删 / 结构拖拽编辑**（无节点面板）；增删动作、改条件/参数、改触发器类型仍在下方动作树与代码模式完成，画布负责总览、选中联动、坐标布局；
+- 仅持久化节点坐标，不持久化视口缩放/平移与全屏状态（重开场景自动 `fitView`）；
+- 拖动单个节点后，同编排其它仍走自动布局的节点不会自动避让，可能出现重叠（「自动重排」一键恢复）；
+- 每个节点仅 1 行标题 + 1 行摘要（32 字符截断），不展示动作全部参数；
+- 节点总数与连线数受 LogicFlow DOM 性能约束，适用于数十个编排以内的场景（百节点级别未做虚拟化）。
