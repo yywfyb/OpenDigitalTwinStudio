@@ -1,12 +1,12 @@
 name: E2E
 
-# 27 套端到端验证：需要 Docker（ThingsBoard CE + PostgreSQL）、Node 24 与 Chrome。
+# 29 套端到端验证：需要 Docker（ThingsBoard CE + PostgreSQL）、Node 24 与 Chrome。
 # 默认只在手动触发与每周定时运行；push / PR 由 ci.yml 的轻量校验把关。
 on:
   workflow_dispatch:
     inputs:
       subset:
-        description: '留空 = 全量 27 项'
+        description: '留空 = 全量 29 项'
         required: false
         default: ''
   schedule:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   e2e:
-    name: 端到端回归（27 套）
+    name: 端到端回归（29 套）
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

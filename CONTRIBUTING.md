@@ -47,7 +47,7 @@ npm --prefix viewer run build && node scripts/serve-viewer.mjs &   # 5180
 
 ```bash
 node tools/verify/verify-<新功能>.mjs     # 新增/修改功能的单套件 E2E
-bash tools/regression/run-regression.sh     # 全量 27 套
+bash tools/regression/run-regression.sh     # 全量 29 套
 ```
 
 回归会真实起服务、真实点页面（无头 Chrome + CDP），因此：
@@ -61,7 +61,7 @@ bash tools/regression/run-regression.sh     # 全量 27 套
 - [ ] `npm run validate:scene` 通过（新增场景必须过 schema 校验）
 - [ ] `npm --prefix viewer run build` 与 `npm --prefix studio run build` 通过
 - [ ] `node tools/check-public-assets.mjs` 通过（公开资产无内部标识）
-- [ ] 全量回归 27 项全绿
+- [ ] 全量回归 29 项全绿
 - [ ] 文档同步：README / `docs/development-log.md` / `CHANGELOG.md`
 
 ## 代码风格

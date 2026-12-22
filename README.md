@@ -398,7 +398,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
-3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 28 项全绿；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 29 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
 5. 认领路线图中的条目请先开 Issue 讨论方案；
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
