@@ -1,0 +1,19 @@
+{
+  "name": "dt-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenDigitalTwinStudio 桌面端（Tauri v2）：复用 Web Runtime 产物与 runtime-config.json（dt-runtime-config@1）约定",
+  "type": "module",
+  "scripts": {
+    "prepare:frontend": "node scripts/prepare-frontend.mjs",
+    "gen:icon": "node scripts/gen-icon.mjs",
+    "build:exe": "npm run prepare:frontend && tauri build --no-bundle",
+    "build:msi": "npm run prepare:frontend && tauri build --bundles msi",
+    "build:nsis": "npm run prepare:frontend && tauri build --bundles nsis",
+    "build": "npm run prepare:frontend && tauri build --bundles msi",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

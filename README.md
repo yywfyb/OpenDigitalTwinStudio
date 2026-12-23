@@ -87,7 +87,7 @@
 | **粒子增强（视觉轨 ②）** | ✅ 已完成 | 8 内置预设、颜色/寿命/尺寸/发射率/上限/方向锥/重力/混合覆盖、事件与编排驱动 burst/改色/参数映射、脚本 `ctx.effect`、低/高画质档位 |
 | **光照 / 阴影 / 渲染质量（视觉轨 ③）** | ✅ 已完成 | 程序化 IBL 全景（5 预设，零外部 HDRI）、5 种阴影过滤器 + bias/normalBias/模糊/淡出/半透明、三灯 `enabled`/`specular`/点光 `range`、辉光核与采样、后处理 MSAA/FXAA/锐化/对比度、渲染质量档位（`?renderQuality=low|high`） |
 | **自定义 shader（视觉轨 ④）** | ✅ 已完成 | 材质侧 `shader` 内联 GLSL 片段（`enabled` 时以 `ShaderMaterial` 覆盖 PBR/Standard/NodeMaterial，校验失败/停用自动回退）；8 个内置预设（扫描线 / 全息投影 / 能量脉冲 / 警戒条纹 / 边缘光 / 溶解 / 数据网格 / 等离子流动）；自定义 `uniform float\|vec2\|vec3\|vec4` 由源码声明自动识别；内置 `uTime` 逐帧推进与相机/基底/纹理 uniform；Studio 材质面板「自定义着色器 Shader」区（预设新建、切换预设、源码编辑与实时校验、参数调值、启停与移除）；前后端同源校验（Studio / 服务端 API / Runtime 共用 `shaderSource.js`）；示例场景 `shader-demo` |
-| **桌面 / 移动端打包（视觉轨 ⑤）** | 🚧 未开始 | 计划：Tauri 复用 Web 产物 + `runtime-config` 约定 → Android / iOS 分批；当前仅有 **Web 静态发布**（`发布中心`），无原生安装包 |
+| **桌面端打包（视觉轨 ⑤）** | 🚧 Windows 已完成 | Tauri v2 把 Web Runtime 产物 + `runtime-config.json`（`dt-runtime-config@1`）装进 Windows 原生窗口（系统 WebView2），无 IPC / fs / shell 权限；`desktop/scripts/prepare-frontend.mjs` 组装 frontendDist（默认离线演示 `waterplant` 场景，也可 `--from` 复用发布包）；产出免安装 `OpenDigitalTwinStudio.exe`（30.7 MB）与 MSI 安装包（24.4 MB，WiX；NSIS 脚本可选）；`verify-desktop` 24 项（配置/产物校验 + WebView2 CDP 冒烟）；详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)。**Android / iOS 打包未开始**，macOS / Linux 未验证 |
 
 ### 已知边界（诚实说明）
 
@@ -282,6 +282,7 @@ OpenDigitalTwinStudio/
 ├── viewer/            # 运行时（Babylon.js SPA，5180）
 │   ├── src/runtime    # 场景构建、遥测绑定、动画、粒子、光照阴影、后处理、孪生体
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
+├── desktop/           # 桌面端（Tauri v2：Windows exe / MSI 安装包，复用 viewer/dist + runtime-config）
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
 ├── tools/             # worker、CAD 转换、样例生成、29 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
@@ -310,9 +311,11 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
 | `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
+| `verify-desktop`（独立，不在回归脚本内） | **视觉轨 ⑤ 桌面端（Tauri v2）**：`tauri.conf.json` / `Cargo.toml` / 最小权限 capabilities / 图标 / `frontend` 的 `runtime-config.json`（`dt-runtime-config@1`、`target=desktop`）与 `desktop-manifest.json` 校验；exe 与 MSI/NSIS 安装包存在性；真实启动 exe，经 WebView2 page 级 CDP 校验内置协议来源（`tauri.localhost`）、`sceneReady`、`__DT_CONFIG_RESOLVED__` / `__DT_RUNTIME__`（122 节点 / 16 规则）、canvas 1440×900 渲染、`tank1.liquid` 液位绑定随演示遥测变化、`guard1` 巡逻动画推进、无本地 5180/8080 请求、零控制台错误，并截图 `logs/desktop-smoke.png`（24 项） |
 
 当前状态：**29/29 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
-静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）。
+静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）；
+桌面端验证 `node tools/verify/verify-desktop.mjs` **24/24 PASS**（需先 `npm --prefix desktop run build:msi`，Rust + Windows WebView2，详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)）。
 
 **CI 流水线**（[`.github/workflows/`](.github/workflows)）：
 
@@ -335,12 +338,12 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 视觉轨 ② | 粒子增强 | ✅ 已完成 |
 | 视觉轨 ③ | 光照 / 阴影 / 渲染质量 | ✅ 已完成 |
 | 视觉轨 ④ | 自定义 shader（片段着色器） | ✅ 已完成：材质 `shader` 内联 GLSL、8 预设、自定义 uniform 自动识别、Studio 材质面板着色器区、示例场景 `shader-demo`、`verify-shader` 49 项 |
-| **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **未开始**：计划复用 Web 产物与 `runtime-config` 约定 |
+| **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **Windows 已完成**：`desktop/`（Tauri v2 + WebView2）复用 `viewer/dist` 与 `runtime-config.json` 约定，产出免安装 exe 与 MSI 安装包（NSIS 可选）；`verify-desktop` 24/24 独立验证（配置/产物 + CDP 冒烟）；详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)。**Android / iOS 未开始** |
 | **生态整合** | **CESIUM-TREASURE-BOX（Cesium酱の百宝箱）融入** | 📄 **方案已出、待决策**：[`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) |
 | P3-M2 | LogicFlow 可视化逻辑编排 | ✅ 已完成：事件编排页签顶部 LogicFlow 节点画布（触发 → 动作，if then/else、sequence 子序列），点击节点选中编排联动、拖拽节点坐标持久化 `orchestrations[].layout`（可撤销）、自动重排/缩放/适应/全屏放大、3 个编排模板、`verify-orch-flow` 27 项 |
 | 长期 | 孪生体属性回写 TB、告警中心联动、SeaweedFS 资源库、Keycloak SSO、FMPy 仿真接入 | 🚧 未开始 |
 
-**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ⑤ 桌面 / 移动端打包」入手（方案边界清晰、与既有产物衔接紧密）。
+**想参与实现？** 上面表格里任意一行都可以开 Issue 认领，建议先从「视觉轨 ⑤ 的 Android / iOS 打包」或「生态整合（CESIUM-TREASURE-BOX 方案落地）」入手（方案边界清晰、与既有产物衔接紧密）。
 
 ## 集成与致谢
 

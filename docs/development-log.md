@@ -3689,6 +3689,30 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   - 构建：viewer-build、studio-build 复跑 PASS；`SKIP_BUILD=1 node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（`logs/verify-pages-studio-demo-p3m2.log`）；
   - 汇总归档：`logs/regression-summary.round19-pass.txt`；回归产生的噪声文件（aux-3d-demo/studio-2d-e2e 场景、twins.json、connected_devices.json）已还原。
 
+## 视觉轨 ⑤ 桌面端打包验证（2026-12-23，Tauri v2 · Windows x64）
+
+- **目标与取舍**：用 Tauri v2 把已有 Web Runtime 产物（`viewer/dist`）装进 Windows 原生窗口（系统 WebView2），复用 `runtime-config.json`（`dt-runtime-config@1`）与 Studio 发布包约定；**Runtime 与 Studio 产品代码零改动**，不引入 IPC / 文件系统 / Shell / HTTP 权限（`src/main.rs` 仅 `tauri::Builder::default().run(generate_context!())`，`capabilities/default.json` 仅 `core:default`）。
+- **新增内容**：
+  - `desktop/package.json`（`@tauri-apps/cli@2.13.1` 精确版本；脚本 `prepare:frontend` / `gen:icon` / `build:exe` / `build:msi` / `build` / `build:nsis`）与 `desktop/package-lock.json`；
+  - `desktop/scripts/prepare-frontend.mjs`：复制 `viewer/dist`（或 `--from <发布包>`）到 `desktop/frontend`（`frontendDist`），写 `runtime-config.json`（`schema: dt-runtime-config@1`、`target: "desktop"`、`demo: true`、`defaultScene: "scenes/waterplant.scene.json"`、`title: "数字水厂 · 全流程孪生监控"`、`tbRest/tbWs/mqttWs/studioBase/aiBase` 空串）与 `desktop-manifest.json`（`dt-desktop-manifest@1`）；支持 `--scene` / `--title` / `--out` / `--check`；删除发布包里的 `manifest.json`；实测默认来源 758 文件 / 96.6 MB，`--from dist/releases/rel-mxqzzn28-sa8oo` 复用发布包 1482 文件 / 28.6 MB（`releaseId`/`version` 沿用发布包、`target` 强制改写为 `desktop`）；
+  - `desktop/scripts/gen-icon.mjs`：纯 Node（zlib）生成 1024×1024 RGBA 图标源图（深蓝渐变圆角底 + 白色等轴测立方体），再由 `tauri icon` 派生 `32x32.png` / `64x64.png` / `128x128.png` / `128x128@2x.png` / `icon.png` / `icon.ico`（仅保留 Windows 所需文件，`source.png` 入库）；
+  - `desktop/src-tauri/`：`Cargo.toml`（包 `odts-desktop 0.1.0`，`[[bin]] name = "OpenDigitalTwinStudio"` 让 exe 与产品同名；`tauri 2` + `tauri-build 2` + `custom-protocol`；`strip = true` 避免低内存 LTO）、`build.rs`、`src/main.rs`、`tauri.conf.json`（productName `OpenDigitalTwinStudio`、identifier `cn.opendigitaltwinstudio.desktop`、窗口 1440×900 最小 1024×640、标题 `OpenDigitalTwinStudio · 数字孪生桌面端`、`bundle.targets = ["msi"]`、`nsis.currentUser` 配置保留给可选 `build:nsis`）、`capabilities/default.json`（仅 `core:default`）、`Cargo.lock`、`icons/`；
+  - `.gitignore` 增加 `desktop/frontend/`、`desktop/src-tauri/target/`、`desktop/src-tauri/gen/`；
+  - `tools/verify/verify-desktop.mjs`（独立验证，24 项）；`docs/desktop-packaging.md`（构建 / 组装约定 / 安全配置 / 验证 / 常见问题 / 限制）；README 与 CHANGELOG 同步。
+- **过程中发现并处理的问题**：
+  - **Rust 工具链**：以 `rustup-init.exe -y --profile minimal --default-toolchain stable-x86_64-pc-windows-msvc --no-modify-path` 用户级安装到 `%USERPROFILE%\.cargo`（不改系统 PATH、不需要管理员）；Git Bash 中需 `export PATH="/c/Users/caoti/.cargo/bin:$PATH"`。官方源下载慢（~20–160 KB/s）但最终完成，`rustc/cargo 1.100.1`；
+  - **Tauri bundler 工具下载 `timeout: global`**：GitHub Releases 不可达 → 使用 Tauri bundler 原生支持的环境变量 `TAURI_BUNDLER_TOOLS_GITHUB_MIRROR_TEMPLATE`（占位符 `<owner>` `<repo>` `<version>` `<asset>`，已在 tauri-bundler 源码确认）指向 `https://gh-proxy.com/https://github.com/<owner>/<repo>/releases/download/<version>/<asset>`，成功下载 NSIS 3.13 与 WiX 3.14；
+  - **Windows Defender 拦截 `makensis.exe`（`os error 225`）**：NSIS 打包失败（误报，未关闭/排除防护），改用 WiX MSI 作为默认安装包目标（`bundle.targets = ["msi"]`、`build:msi` / `build`），NSIS 保留为可选脚本，文档记录该已知问题；
+  - **exe 名称产品化**：Cargo 默认产物为 `odts-desktop.exe`，检查生成的 `main.wxs` 后增加 `[[bin]] name = "OpenDigitalTwinStudio"`，重打得到 `OpenDigitalTwinStudio.exe` 与同名 MSI；
+  - **WebView2 仅暴露 page 级 CDP**：`puppeteer.connect` 发 browser 级命令报 `Protocol error (Target.getBrowserContexts): Not allowed` → 验证脚本改用 Node 内置 `WebSocket` 直连 `/json/list` 的 page target（与 `verify-orch-flow` 同类 CDP 实现），以 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9229 --remote-allow-origins=*` 与隔离 `WEBVIEW2_USER_DATA_FOLDER` 启动；
+  - **冒烟断言选型**：首版检查 `motor01.shaft` 为 null（该节点属 factory 场景）→ 改为 waterplant 场景真实的 `tank1.liquid`（`scaling.y` 随演示遥测 `WP-ClearTank.level` 变化）与 `guard1` 巡逻位置（时间线动画）；截图为完整水厂驾驶舱。
+- **验证结果（`logs/verify-desktop-p3m3.log`，24/24 PASS）**：
+  - 静态 10 项：`tauri.conf.json`（productName / identifier / frontendDist / targets 含 msi / 窗口）、版本三处一致（`tauri.conf.json` = `desktop/package.json` = `Cargo.toml` = 0.1.0）、`Cargo.toml`（tauri 2 / tauri-build 2 / custom-protocol）、`capabilities/default.json` 仅 `core:default` 且 `windows` 含 `main`、图标齐全且 `icon.ico` 头合法、`frontend/` 的 `index.html` / `runtime-config.json`（schema / target / demo / title）/ `defaultScene` 存在 / `desktop-manifest.json`（schema / version / fileCount / uncompressedSize）/ 资源目录非空；
+  - 产物 2 项：`target/release/OpenDigitalTwinStudio.exe`（32,189,440 B / 30.7 MB）、`bundle/msi/OpenDigitalTwinStudio_0.1.0_x64_en-US.msi`（25,608,192 B / 24.4 MB）；
+  - 冒烟 12 项（真实启动 exe）：page target 就绪且来源 `http://tauri.localhost/`；`document.body.dataset.sceneReady === '1'`；`__DT_CONFIG_RESOLVED__` 为 `dt-runtime-config@1 / demo=true / defaultScene=scenes/waterplant.scene.json / version=0.1.0`；页面标题 `数字水厂 · 全流程孪生监控`；`__DT_RUNTIME__`（engine / scene / roots=122 / rules=16 / labels=7）；canvas 1440×900 且 `canvas.width > 600`；UA 含 `Edg/`（WebView2）；`tank1.liquid` 液位缩放两次采样变化（演示遥测绑定生效）；`guard1` 巡逻位置 3s 内变化（时间线动画运行）；零 `127.0.0.1`/`localhost` 请求（不依赖 5180/8080 服务）；控制台零错误；截图 `logs/desktop-smoke.png`；结束时 `taskkill /PID <pid> /T /F` 清理进程树。
+- **回归与合规**：本轮 `viewer/`、`studio/`、`mcp/` 等产品代码零改动，上一轮 29/29 全量回归结论保持有效；`verify-desktop` 需 Rust + Windows WebView2，**不进入** `tools/regression/run-regression.sh` 与 GitHub Actions；`node tools/check-public-assets.mjs` 全部通过（`desktop/` 仅含源码、配置、图标、lockfile，无 `target/`、`frontend/`、凭据或个人路径）。
+- **限制**：仅 Windows x64（免安装 exe + MSI 安装包；NSIS 脚本可选，本机因 Defender 拦截 `makensis.exe` 未产出 NSIS 包）；未做代码签名与自动更新；MSI 为机器级安装（需 UAC）；Android / iOS / macOS / Linux 未开始；默认离线演示（`demo: true`），如需连接 TB/MQTT/Studio 需手填 `runtime-config.json` 后重打；`target/` 缓存约 1.3 GB、`desktop/frontend` 约 97 MB 均已 gitignore。
+
 ## 安全说明与遗留风险
 
 - 所有服务仅监听本机（127.0.0.1 / localhost），未对局域网开放；请勿在公网暴露 8080/1883 端口。

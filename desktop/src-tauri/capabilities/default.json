@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "桌面端主窗口默认能力：仅核心窗口/事件权限，不授予文件系统、Shell 或 HTTP 访问",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

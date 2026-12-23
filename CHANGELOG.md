@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- **视觉轨 ⑤ 桌面端（Tauri v2 · Windows EXE / MSI，复用 Web 产物与 `dt-runtime-config@1` 约定）**：
+  - 新增 `desktop/` 子项目（`@tauri-apps/cli@2.13.1` 精确版本；Rust 侧仅 `tauri 2` + `tauri-build 2` + `custom-protocol`，`src/main.rs` 只有 `tauri::Builder::default().run(generate_context!())`，不注册任何 IPC 命令）；
+  - `desktop/scripts/prepare-frontend.mjs` 把 `viewer/dist`（或 `--from <发布包目录>`）复制到 `desktop/frontend`（`frontendDist`，758 文件 / 96.6 MB），并写入 `runtime-config.json`（`dt-runtime-config@1`：`target: "desktop"`、`demo: true`、`defaultScene: "scenes/waterplant.scene.json"`、`title: "数字水厂 · 全流程孪生监控"`、`tbRest/tbWs/mqttWs/studioBase/aiBase` 空串）与 `desktop-manifest.json`（`dt-desktop-manifest@1`）；支持 `--scene` / `--title` / `--out` / `--check`；Runtime 侧零改动（`loadRuntimeConfig()` 在 Tauri 内置协议下直接 fetch 内置资源）；
+  - `desktop/src-tauri/`：`productName=OpenDigitalTwinStudio`、`identifier=cn.opendigitaltwinstudio.desktop`、`[[bin]] name = "OpenDigitalTwinStudio"`，主窗口 1440×900（最小 1024×640）标题 `OpenDigitalTwinStudio · 数字孪生桌面端`；`capabilities/default.json` 仅 `core:default`（不授予 fs / shell / http）；`bundle.targets = ["msi"]`（WiX 3.14，`bundle.windows.nsis` 的 `currentUser` 配置保留给可选 `build:nsis`）；
+  - 图标：`desktop/scripts/gen-icon.mjs` 纯 Node（zlib）生成 1024×1024 RGBA PNG（深蓝渐变圆角底 + 白色等轴测立方体），再由 `tauri icon` 派生 `32x32.png` / `64x64.png` / `128x128.png` / `128x128@2x.png` / `icon.png` / `icon.ico`（`source.png` 一并入库）；
+  - 脚本：`prepare:frontend`、`gen:icon`、`build:exe`（`tauri build --no-bundle`）、`build:msi` / `build`（`--bundles msi`）、`build:nsis`（可选）；产物 `target/release/OpenDigitalTwinStudio.exe`（30.7 MB）与 `target/release/bundle/msi/OpenDigitalTwinStudio_0.1.0_x64_en-US.msi`（24.4 MB），`target/`、`frontend/`、`gen/` 均已 gitignore；
+  - 新增验证 `tools/verify/verify-desktop.mjs`（**24 项**全通过，独立脚本、不进入 29 项全量回归）：静态校验（tauri.conf.json / 版本三处一致 / Cargo.toml / capabilities / 图标 / frontend 约定与 manifest）+ 产物存在与体积 + 真实启动 exe 的 WebView2 page 级 CDP 冒烟（`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9229`、隔离 `WEBVIEW2_USER_DATA_FOLDER`；来源 `http://tauri.localhost/`、`sceneReady=1`、`__DT_CONFIG_RESOLVED__` schema/demo/defaultScene/version/title、`__DT_RUNTIME__` 122 节点 / 16 规则 / 7 标签、canvas 1440×900、UA 含 `Edg/`、`tank1.liquid` 液位缩放随演示遥测变化、`guard1` 巡逻位置 3s 内变化、零本地 5180/8080 请求、零控制台错误、截图 `logs/desktop-smoke.png`、`taskkill /T /F` 清理）；
+  - 文档：新增 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)（构建/组装约定/安全配置/验证/常见问题/限制），README 路线图与功能表、`docs/development-log.md` 同步；
+  - 环境备注（本机构建）：Rust 1.100.1 stable-x86_64-pc-windows-msvc 以 rustup `--profile minimal --no-modify-path` 用户级安装；crates.io 依赖正常拉取；Tauri bundler 工具下载 GitHub Releases 超时（`timeout: global`）→ 用 `TAURI_BUNDLER_TOOLS_GITHUB_MIRROR_TEMPLATE` 指向 gh-proxy 镜像后完成；NSIS 的 `makensis.exe` 被 Windows Defender 以 `os error 225` 拦截（未关闭防护），改用 WiX MSI 作为默认安装包目标；
 - **P3-M2 LogicFlow 可视化逻辑编排画布（schema v1.9 向后兼容扩展 `orchestrations[].layout`）**：
   - 新增依赖 `@logicflow/core@2.2.5`（精确版本），Studio「事件编排」页签顶部新增 LogicFlow 节点画布：把 `orchestrations[]` 展开为「触发 → 动作」有向图（顶层顺序串联；`if` 分 `then` / `else` 带标签边并汇合，空分支直连；`sequence` 子序列逐列展开），节点按类型着色（trigger / action / if / seq）、禁用编排节点置灰、当前选中编排节点高亮；
   - 纯函数图模型 `studio/src/editor/orchFlow.js`（`buildOrchGraph` / `autoLayoutOrch` / `triggerSummary` / `actionSummary` / `buildOrchFlowData`），无 DOM / LogicFlow 依赖，可在组件与测试中复用；自动分层布局按最长路径列号分列、同列冲突顺延、按编排纵向分块；
@@ -35,7 +44,7 @@
   - 公开示例模型 `plant-floor-f1..f6.glb` 的 `scenes[0].nodes` 引用了越界节点索引（Babylon 加载报 `Failed to find index` 并回退占位体）→ 修正 GLB 场景节点列表；
 - **Runtime 首屏加载优化**：`vite` 构建合并 vendor chunk（JS 产物 1454 → 664，首屏请求 789 → 26）；新增加载遮罩与 WebGL 不可用 / 加载失败的明确提示；
 - **测试稳健性**：`verify-simulation` 推演对比断言改为按基线/场景驱动是否相同判定（温度强降温相位驱动被钳制为 0 时两线重合属正确行为）；
-- 进行中：视觉轨 ⑤ 桌面/移动端打包、CESIUM-TREASURE-BOX 整合方案落地。
+- 进行中：视觉轨 ⑤ 移动端（Android / iOS）打包、CESIUM-TREASURE-BOX 整合方案落地。
 
 ## [0.1.0] — 2026-12-17
 

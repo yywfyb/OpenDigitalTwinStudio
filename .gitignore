@@ -61,6 +61,11 @@ viewer/public/models/jijing-*
 viewer/public/scenes/jijing-plant.scene.json
 viewer/public/assets/library/uploads/
 
+# ---------- 视觉轨 ⑤ 桌面端（Tauri v2）派生产物 ----------
+desktop/frontend/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
 # ---------- 本机路径与 IDE ----------
 .vscode/
 .idea/
