@@ -1788,3 +1788,62 @@ Runtime 不读取 `layout`，不改变任何执行语义；旧场景（无 `layo
 - 拖动单个节点后，同编排其它仍走自动布局的节点不会自动避让，可能出现重叠（「自动重排」一键恢复）；
 - 每个节点仅 1 行标题 + 1 行摘要（32 字符截断），不展示动作全部参数；
 - 节点总数与连线数受 LogicFlow DOM 性能约束，适用于数十个编排以内的场景（百节点级别未做虚拟化）。
+
+## 28. 特效视口拖拽定位（发射点标记 + 位移 gizmo，schema 不变）
+
+> 选中一个特效即可在 3D 视口直接拖动它的发射点（像拖物体一样），松手写回 `effects[].offset`（可撤销）。
+> 只改编辑器行为，不改 schema：`offset` 语义不变（挂节点时相对锚点，无节点时即世界坐标）。
+
+### 28.1 面板与选中
+
+| 入口 | 行为 |
+| --- | --- |
+| 特效卡片「定位/拖动」按钮（`data-testid="fx-locate"`） | 选中该特效（再点一次取消）；选中后卡片 `.selected` 高亮、按钮变 `✓ 拖动中`（`title="取消视口定位（Esc）"`） |
+| `selectEffect(id)`（`window.__DT_STUDIO__` 暴露） | 清空 `selectedIds / selectedId / selectedComponentIds`，`state.tab = 'fx'`，工具切到 `move`，标记显示并挂位移 gizmo |
+| 选 3D 节点 / 选 2D 组件 / 新建或删除其它对象 | 互斥：退出特效定位，标记隐藏、gizmo 卸载 |
+| `Esc`（未在其他输入控件内） | 取消特效定位（标记隐藏、gizmo 卸载、卡片按钮复位、右侧仍停留在特效页签） |
+| 面板删除按钮（`data-testid="fx-remove"`） | 若删的是正在定位的特效，选中 / 标记 / gizmo 一并清理 |
+
+- `state.selectedFxId` 与 `body.dataset.selectedFxId` 同步；工具栏显示「已选特效 fx-flow（flow · 挂载 pump01）」，状态栏 `data-testid="status-selection"` 计入「已选: 1」。
+- 选中互斥清理点：`selectNode / selectComponent / selectComponents / clearMaterial / rebuildScene / historyGoto` 等选择入口都会先 `clearEffectSelection()`；
+  Undo / Redo、重建场景、清空材质引用后若原特效仍存在会按 id 重新选回并重建标记 / gizmo。
+
+### 28.2 视口标记与 gizmo
+
+- 标记球 `ed.fxMarker`（名 `__dt_fx_marker`，`metadata.dtFxMarker = true`，`renderingGroupId = 1` 叠加渲染，始终可拾取）：随 `_refreshFxMarker()` 定位到发射点世界坐标，未选中时 `setEnabled(false)`；不进入 `ed.roots` / 不写入 scene.json。
+- 位置公式与 Runtime `EffectsEngine.emitterPoint` 一致（`EditorScene._fxWorldPos`）：
+  - 挂节点：`anchor.getAbsolutePosition() + offset`（锚点 `computeWorldMatrix(true)`）；
+  - 无节点：`offset` 本身。
+- `_syncFxMarkerFrame()` 在渲染循环每帧调用：未拖动且有锚点时标记跟随锚点世界位置（锚点被动画 / 遥测 / 时间线移动时不错位）；拖动中调用 `_applyFxDragPreview()`。
+- 选中特效时 `_applyGizmoMode()` 只启用位移 gizmo 并将其 `attachToNode(fxMarker)`：`positionGizmoEnabled=true`、`rotationGizmoEnabled=false`、`scaleGizmoEnabled=false`；store 的 `setGizmoMode` 在选中特效时把非 `none/move` 钳制为 `move`；切到 `select` 工具时 `gizmoMode='none'` 仅隐藏 gizmo（标记与选中保留），切回 `move` 恢复。
+
+### 28.3 拖动预览与写回
+
+- `_onGizmoDragStart`（fx 分支）：记录 `this._fxDrag = { id, anchorRoot, start, offset }`，不写任何 JSON。
+- 拖动中（每帧 `_applyFxDragPreview`）：由标记球当前位置反算（有锚点减去锚点世界坐标，四舍五入 4 位小数）得到 `offset`，同步 `rec.offset`（`EffectsEngine.records`）与发射点——自定义 NPE 记录写 `rec.ps.emitterNode`，内置模板写 `rec.ps.emitter`，画面粒子实时跟随；场景 JSON 保持原 `offset` 不变（`dirty` 不变）。
+- `_onGizmoDragEnd`（fx 分支）：`callbacks.onEffectMove(id, offset)` → store `syncEffectOffset(id, offset)`：
+  1. `markUndoLabel('移动特效 <id>')`；`fx.offset = [x,y,z]`（4 位小数、去 `-0`）；
+  2. `applyAuxToEditor()`（重建粒子并把新 offset 落到引擎记录）→ `validateNow()`；
+  3. 与当前值相差 < 0.00005 视为未移动，不写文档、不记撤销。
+- 一次拖动 = 一个撤销步；Undo / Redo 后标记与 gizmo 仍挂在选中特效上并随 offset 移动。
+- 面板改 `offset`、改挂载节点下拉、代码模式改 JSON 时，`applyAux → _refreshFxMarker()` 自动把标记移到新位置。
+
+### 28.4 指针与键盘守卫
+
+- `POINTERPICK`（`PointerEventTypes.POINTERPICK = 0x10`）监听里：`pickedMesh.metadata.dtFxMarker` 为真时直接 return（点标记球不算点空白、不触发 `onPick`，特效选中保持）；点中其它网格照常 `onPick(root.metadata.nodeId)` → `selectNode` 退出特效定位。
+- `pickPoint` / `focusSelection`：拾取射线排除标记球；选中特效时「定位到画布」（`F`）飞到标记位置。
+- `SceneOverlayEditor.vue` / `Canvas2DEditor.vue` 的 window `keydown` 仅在 `state.selectedComponentIds.length > 0` 时才响应 `Esc` 清空 2D 选中，避免抢走视口特效定位的 `Esc` 并把右侧页签切到「画布」。
+
+### 28.5 无头验证（`tools/verify/verify-fx-gizmo.mjs`，46 项）
+
+- 覆盖：基线（5 特效 / 标记隐藏 / 无 gizmo）；面板 5 张卡片均有「定位/拖动」按钮；点击 `fx-locate` 选中（store / editor / dataset 三处一致）、卡片高亮与按钮文案、标记位于 `pump01 + [0,2.6,0]`、仅位移 gizmo 挂 `__dt_fx_marker`、工具栏/状态栏提示；选 3D 节点退出特效定位、再选特效清空节点选择；钳制旋转工具为 `move`、切「选择」工具隐藏 gizmo 再恢复；挂节点拖拽 `+[1.5,0.75,0]`（预览 offset `[1.5,3.35,0]` 且世界发射点 `[1.5,3.85,0.0094]`、JSON 未写脏；松手写回 + 标签「移动特效 fx-flow」+ 校验通过；Undo / Redo / Undo）；面板改 offset 与挂载节点（`tank01`）后标记跟随并还原；新建无节点特效 `fire` 默认 `[0,1,0]` → 拖动预览/写回世界坐标 `[-2.25,1,1.5]` → Undo；`POINTERPICK` 点标记球保持选中、点 `motor01` 退出特效定位并改挂节点 gizmo；`Esc` 取消（右侧仍为特效页签）；删除按钮删掉正在定位的 `fire`（选中/标记/gizmo 清理、校验通过）→ 撤销恢复；保存副本到服务端（`/api/scene` 200）→ 回读 `offset [1.25,2.1,0]` 与 `/api/scene/validate` valid → 重载场景后标记/发射点一致；全程零页面异常。
+- 截图：`logs/fx-gizmo-studio.png`、`logs/fx-gizmo-dragged.png`、`logs/fx-gizmo-world.png`、`logs/fx-gizmo-reloaded.png`；摘要 `logs/verify-fx-gizmo-summary.txt`。
+- 已加入 `tools/regression/run-regression.sh`（29→30 套）；测试场景副本写入 `viewer/public/scenes` 后于 `finally` 清理。
+
+限制：
+
+- 只做**平移定位**（`offset` 三轴）；不能拖旋转 / 缩放粒子系统；
+- 标记球是固定外观球体（不随粒子尺寸变化），仅用于指示发射点；
+- 一次只定位一个特效（不做特效多选）；
+- 拖动固定沿世界坐标轴（`updateGizmoRotationToMatchAttachedMesh = false`，不随 World/Local 切换）；网格吸附沿用全局吸附开关（开时位置步进 0.5 m）；
+- 无「自动创建锚点 group」：挂节点特效改的是相对 offset，想让特效独立于节点运动可先把「挂载节点」设为「世界坐标」再拖。

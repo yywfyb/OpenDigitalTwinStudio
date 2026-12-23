@@ -750,7 +750,13 @@ input[type="color"] { width: 34px; height: 26px; padding: 1px 2px; background: #
   flex-direction: column;
   gap: 6px;
 }
+.aux-card.selected {
+  border-color: #ff9f1a;
+  box-shadow: 0 0 0 1px rgba(255, 159, 26, 0.35), 0 0 14px rgba(255, 159, 26, 0.14);
+}
 .aux-card .field-row > label:first-child { width: 74px; }
+.fx-locate-btn { flex: none; white-space: nowrap; }
+.fx-locate-btn.active { color: #ffd9a0; border-color: #b06a12; background: #2a1c0b; }
 .aux-index {
   width: 20px; height: 20px;
   border-radius: 50%;

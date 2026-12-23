@@ -3713,6 +3713,29 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 - **回归与合规**：本轮 `viewer/`、`studio/`、`mcp/` 等产品代码零改动，上一轮 29/29 全量回归结论保持有效；`verify-desktop` 需 Rust + Windows WebView2，**不进入** `tools/regression/run-regression.sh` 与 GitHub Actions；`node tools/check-public-assets.mjs` 全部通过（`desktop/` 仅含源码、配置、图标、lockfile，无 `target/`、`frontend/`、凭据或个人路径）。
 - **限制**：仅 Windows x64（免安装 exe + MSI 安装包；NSIS 脚本可选，本机因 Defender 拦截 `makensis.exe` 未产出 NSIS 包）；未做代码签名与自动更新；MSI 为机器级安装（需 UAC）；Android / iOS / macOS / Linux 未开始；默认离线演示（`demo: true`），如需连接 TB/MQTT/Studio 需手填 `runtime-config.json` 后重打；`target/` 缓存约 1.3 GB、`desktop/frontend` 约 97 MB 均已 gitignore。
 
+## Studio 特效视口拖拽定位验证（2026-12-23，发射点标记 + 位移 gizmo 写回 `effects[].offset`）
+
+- **需求**：「特效能改动位置么 能否当做一个物体」→ 选中特效即可在 3D 视口直接拖动发射点，松手写回 `effects[].offset`（schema 不变；挂节点时 offset = 标记世界坐标 − 锚点节点世界坐标，无节点时 offset = 世界坐标）。
+- **实现**：
+  - `studio/src/editor/editorScene.js`：常驻发射点标记球 `fxMarker`（名 `__dt_fx_marker`、`metadata.dtFxMarker`、`renderingGroupId = 1`，`buildNodes` 跳过、不写入场景 JSON）；`selectedFxId`、`selectEffect(id)`、`_fxList/_fxDef/_fxOffsetOf/_fxWorldPos`、`_refreshFxMarker()`、`_syncFxMarkerFrame()`（渲染循环每帧：拖动中 → 预览；未拖动且有锚点 → 标记跟随锚点世界坐标）；`_applyFxDragPreview()` 由标记位置反算 offset（4 位小数）并同步 `EffectsEngine.records` 的 `rec.offset` 与发射点（自定义 `ps.emitterNode` / 内置 `ps.emitter`）；`_applyGizmoMode` / `_attachGizmo` 在 fx 选中时只启用位移 gizmo 并挂到标记球（`updateGizmoRotationToMatchAttachedMesh = false` 世界轴）；`_onGizmoDragStart/End` 的 fx 分支（松手 `callbacks.onEffectMove(id, offset)`）；`POINTERPICK` 监听忽略 `metadata.dtFxMarker`、`pickPoint` 射线排除标记、`focusSelection` fx 分支飞到标记；`select()` 选节点时清 fx；`applyAux` 后刷新标记；
+  - `studio/src/editor/store.js`：`state.selectedFxId`、`selectEffect(id)`（清 3D/2D 选中、`tab='fx'`、切 `move` 工具）、`syncEffectOffset(id, offset)`（去噪 → `markUndoLabel('移动特效 <id>')` → 写 `fx.offset` → `applyAuxToEditor()` → `validateNow()`）、`clearEffectSelection()`；`selectNode / selectComponent / selectComponents / clearMaterial / rebuildScene` 等入口清 fx 定位；`setGizmoMode` 在 fx 选中时把非 `none/move` 钳制为 `move`；`removeEffect` 清选中；`historyGoto / rebuildScene / clearMaterial / clearNodeMaterialRef` 在重建后按 id 重新选回 fx；
+  - `studio/src/components/EffectsPanel.vue`：卡片 `.selected` 高亮、`data-fx` / `data-testid="fx-card-<id>"`；第一行新增「定位/拖动」按钮（`data-testid="fx-locate"`，选中后 `✓ 拖动中`、`title="取消视口定位（Esc）"`）；`studio/src/styles.css` 新增 `.aux-card.selected` / `.fx-locate-btn` / `.fx-locate-btn.active`（`flex: none; white-space: nowrap` 防换行挤压）；
+  - `studio/src/App.vue`：`selectionInfo` fx 分支（「已选特效 fx-flow（flow · 挂载 pump01）」）、画布工具栏「特效 fx-flow · 拖动视口箭头改位置（Esc 取消）」、状态栏 `status-selection` 计入 fx、`onEffectMove → syncEffectOffset`、`__DT_STUDIO__` 新增 `selectEffect / syncEffectOffset`、`body.dataset.selectedFxId`；`Esc` 分支：先取消特效定位 → 再清节点/组件选择 → 最后回到「选择」工具；
+  - **真实产品 bug 修复**：`SceneOverlayEditor.vue`（同屏编辑）与 `Canvas2DEditor.vue` 的 window `keydown` 原先对 `Esc` 无条件 `selectComponent(null)`（store 里会 `state.tab = 'canvas2d'`），导致在视口按 `Esc` 取消特效定位时右侧页签被切到「画布」、特效面板卸载 → 改为仅当 `state.selectedComponentIds.length > 0` 时才清空 2D 选中。
+- **新增验证 `tools/verify/verify-fx-gizmo.mjs`（**46/46 PASS**，无头 Chrome 9227 + Studio 5190，`logs/verify-fx-gizmo-summary.txt`）**：
+  - 基线 4 项：加载 `effects-demo.scene.json`、5 特效且校验通过、标记球已创建但隐藏（`__dt_fx_marker` / `dtFxMarker` / 渲染组 1）、未选中无 gizmo；
+  - 面板 4 项：5 张卡片均有「定位/拖动」按钮且默认未选中；点击 `fx-locate` → store / editor / dataset 三处 `selectedFxId='fx-flow'` 且 `tab='fx'`；卡片高亮 + 按钮「✓ 拖动中」；标记位于 `pump01 + [0,2.6,0] = [0,3.1,0.0094]`；仅位移 gizmo 挂 `__dt_fx_marker`；工具栏 / 状态栏提示（截图 `logs/fx-gizmo-studio.png`）；
+  - 互斥与工具 6 项：`selectNode('motor01')` 退出特效定位（标记隐藏、gizmo 改挂 motor01）；切回特效页再选 fx-flow 清空节点选择；`setTool('rotate')` 被钳制为 `move`（rot/scale 关闭、position 仍挂标记）；切「选择」工具隐藏 gizmo 但保留标记/选中、切回 `move` 恢复；
+  - 挂节点拖拽 8 项：程序化驱动 gizmo（`_onGizmoDragStart` → `pivot.position += [1.5,0.75,0]` → `_applyMultiDrag` 前的 `_syncFxMarkerFrame` 预览）——预览 `rec.offset=[1.5,3.35,0]`、世界发射点 `[1.5,3.85,0.0094]`、store 仍 `[0,2.6,0]`（不写脏）；松手 `_onGizmoDragEnd` → `offset [1.5,3.35,0]`、历史标签「移动特效 fx-flow」、校验通过、标记/发射点落到新位置（截图 `logs/fx-gizmo-dragged.png`）；Undo / Redo / 再 Undo 后 offset、标记、选中态、gizmo 均正确；
+  - 面板改字段 3 项：offset `[0.5,3,0.25]` → 标记 `[0.5,3.5,0.2594]`；改挂载 `tank01` → 标记 `[13.5,3.5,0.25]`；还原 `pump01 / [0,2.6,0]`；
+  - 无节点特效 5 项：新建 `fire`（默认 `[0,1,0]`）定位后标记 `[0,1,0]`（截图 `logs/fx-gizmo-world.png`）；拖拽预览 offset/emitter `[-2.25,1,1.5]` 且 store 仍 `[0,1,0]`；松手写回世界坐标 `[-2.25,1,1.5]`；标记与发射点一致；Undo 复位；
+  - POINTERPICK 守卫 2 项（`PointerEventTypes.POINTERPICK = 0x10`，曾误用 `0x04` POINTERMOVE 导致观察者不处理）：点标记球保持特效选中 / 标记 / gizmo；点 `motor01` 网格退出特效定位（`selectedFxId=null`、`dataset.selectedFxId=''`、标记隐藏、`selectedIds=['motor01']`、gizmo 改挂 motor01）；
+  - 取消 / 删除 5 项：切回特效页选 fx-flow；`Esc` 取消（选中清空、标记隐藏、gizmo 卸载、按钮「定位/拖动」、卡片去高亮、右侧仍 `tab='fx'` 且面板在）；点面板删除按钮删掉正在定位的 `fire`（选中/标记/gizmo 清理、卡片移除、5 特效、校验通过）；撤销删除恢复 `fire`（6 特效、offset `[0,1,0]`、无残留选中）；
+  - 持久化 7 项：拖动 fx-flow `[1.25,2.1,0]` → 页面内 POST `/api/scene` 保存副本（200 / ok）→ 宿主机 GET 回读 `offset [1.25,2.1,0]` + `/api/scene/validate` valid → 重新导航加载副本 → 再定位 fx-flow：offset、标记/发射点 `[1.25,2.6,0.0094]` 与保存前一致（截图 `logs/fx-gizmo-reloaded.png`）；全程无页面异常 / `console.error`。
+  - 脚本 `finally` 清理临时场景 `fx-gizmo-verify.scene.json`（`viewer/public/scenes` 与 `viewer/dist/scenes`）、Chrome 与 profile；已加入 `tools/regression/run-regression.sh`（29→30 套）。
+- **回归**：`verify-effects` **81/81 PASS**、`verify-unity` **52/52 PASS**（`SceneOverlayEditor.vue` Esc 改动）、`verify-studio-2d` **PASS**（`Canvas2DEditor.vue` Esc 改动）。
+- **限制**：仅平移（`offset` 三轴，沿世界轴；吸附沿用全局开关 0.5 m 步进）；标记为固定外观球体；一次只定位一个特效；无「自动创建锚点 group」；2D overlay 无特效层。
+
 ## 安全说明与遗留风险
 
 - 所有服务仅监听本机（127.0.0.1 / localhost），未对局域网开放；请勿在公网暴露 8080/1883 端口。

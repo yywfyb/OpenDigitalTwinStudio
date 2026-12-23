@@ -40,6 +40,7 @@ run verify-ai           node tools/verify/verify-ai.mjs
 run verify-animation    node tools/verify/verify-animation.mjs
 run verify-render       node tools/verify/verify-render.mjs
 run verify-effects      node tools/verify/verify-effects.mjs
+run verify-fx-gizmo     node tools/verify/verify-fx-gizmo.mjs
 run verify-orchestration node tools/verify/verify-orchestration.mjs
 run verify-orch-flow    node tools/verify/verify-orch-flow.mjs
 run verify-prefab       node tools/verify/verify-prefab.mjs

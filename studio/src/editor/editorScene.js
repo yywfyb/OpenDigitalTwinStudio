@@ -8,6 +8,7 @@ import {
   Color3,
   Color4,
   Mesh,
+  MeshBuilder,
   GizmoManager,
   PointerEventTypes,
   Vector3,
@@ -122,6 +123,11 @@ export class EditorScene {
     this.annoHost = annoHost;
     this.annotationLayer = new AnnotationLayer(this.scene, this.roots, annoHost, {}, this.camera);
     this.effectsEngine = new EffectsEngine(this.scene);
+    // 特效定位：选中特效时在视口显示可拖动的发射点标记球（gizmo 挂到标记上，松手写回 effects[].offset）
+    this.selectedFxId = null;
+    this._fxDrag = null;
+    this._auxJson = null; // 最近一次 applyAux 的快照（编辑器内最新的特效/辅助 JSON）
+    this.fxMarker = this._createFxMarker();
     this.postFx = new PostFxEngine(this.scene);
     this.libraryMats = new Map(); // `${nodeId}:${mesh.uniqueId}` → material
     this.tourPlayer = new TourPlayer(this.scene, this.camera, {});
@@ -135,6 +141,8 @@ export class EditorScene {
       if (pi.type === PointerEventTypes.POINTERPICK) {
         if (this._marquee && this._marquee.active) return;
         const mesh = pi.pickInfo?.pickedMesh;
+        // 点中特效发射点标记：保持当前特效选中（不当作「点空白」清空选择）
+        if (mesh && mesh.metadata && mesh.metadata.dtFxMarker) return;
         const root = mesh ? findNodeRoot(mesh) : null;
         const id = root?.metadata?.nodeId || null;
         const evt = pi.event || {};
@@ -148,6 +156,7 @@ export class EditorScene {
     this.engine.runRenderLoop(() => {
       if (this._multi && this._multi.dragging) this._applyMultiDrag();
       if (this.timeline) this.timeline.update(this.engine.getDeltaTime());
+      this._syncFxMarkerFrame();
       this.scene.render();
     });
     window.addEventListener('resize', () => this.engine.resize());
@@ -179,6 +188,9 @@ export class EditorScene {
     this.libraryMats.clear();
     this.selectedId = null;
     this.selectedIds = [];
+    this.selectedFxId = null;
+    this._fxDrag = null;
+    if (this.fxMarker) this.fxMarker.setEnabled(false);
     if (this.clipEngine) this.clipEngine.reset();
     // 旧时间线随节点销毁（不恢复旧基线）
     if (this.timeline) {
@@ -187,7 +199,10 @@ export class EditorScene {
     }
     this._timelineJson = null;
 
-    for (const mesh of this.scene.meshes.slice()) mesh.dispose();
+    for (const mesh of this.scene.meshes.slice()) {
+      if (mesh === this.fxMarker) continue; // 特效标记球常驻，不随场景重建销毁
+      mesh.dispose();
+    }
     for (const tn of this.scene.transformNodes.slice()) {
       if (tn !== this.pivot) tn.dispose();
     }
@@ -279,12 +294,128 @@ export class EditorScene {
   // 应用 3D 辅助配置（剖切/标注/特效/漫游配置），buildNodes 后自动调用
   applyAux(json = this.json) {
     if (!json) return;
+    this._auxJson = json;
     this.clipEngine.apply(json.clipping || {}, this.roots);
     this.annotationLayer.build(json, this.roots);
     this.effectsEngine.apply(json, this.roots);
+    this._refreshFxMarker();
     this.postFx.apply(json.postProcessing || {});
     if (this.onRenderChange) this.onRenderChange();
     this.tourPlayer.configure(json.tour || {});
+  }
+
+  // ======== 特效定位：视口发射点标记 + 可拖动 gizmo ========
+  _createFxMarker() {
+    const marker = MeshBuilder.CreateSphere('__dt_fx_marker', { diameter: 0.8, segments: 12 }, this.scene);
+    marker.metadata = { dtFxMarker: true };
+    marker.renderingGroupId = 1; // 叠加在场景之上，避免被几何遮挡
+    const mat = new StandardMaterial('__dt_fx_marker_mat', this.scene);
+    mat.emissiveColor = Color3.FromHexString('#ff9f1a');
+    mat.diffuseColor = Color3.Black();
+    mat.disableLighting = true;
+    marker.material = mat;
+    marker.setEnabled(false);
+    return marker;
+  }
+
+  _fxList() {
+    if (this._auxJson && Array.isArray(this._auxJson.effects)) return this._auxJson.effects;
+    return Array.isArray(this.json?.effects) ? this.json.effects : [];
+  }
+
+  _fxDef(id = this.selectedFxId) {
+    if (!id) return null;
+    return this._fxList().find((f) => f && f.id === id) || null;
+  }
+
+  _fxOffsetOf(fx) {
+    const o = Array.isArray(fx?.offset) ? fx.offset : [0, 0, 0];
+    return [Number(o[0]) || 0, Number(o[1]) || 0, Number(o[2]) || 0];
+  }
+
+  // 发射点世界坐标：挂载节点时 = 锚点世界位置 + offset；否则 offset 即世界坐标（与 EffectsEngine.emitterPoint 一致）
+  _fxWorldPos(fx) {
+    const off = this._fxOffsetOf(fx);
+    const anchor = fx && fx.node ? this.roots.get(fx.node) : null;
+    if (anchor) {
+      anchor.computeWorldMatrix(true);
+      return anchor.getAbsolutePosition().add(new Vector3(off[0], off[1], off[2]));
+    }
+    return new Vector3(off[0], off[1], off[2]);
+  }
+
+  // 选中特效（null / 无效 id 取消）：只显示发射点标记并挂位移 gizmo；3D 节点选中互斥
+  selectEffect(id) {
+    const fxId = id ? String(id) : null;
+    const fx = fxId ? this._fxDef(fxId) : null;
+    this.selectedFxId = fx ? fxId : null;
+    if (this.selectedFxId) {
+      this.selectedIds = [];
+      this.selectedId = null;
+      this._multi = null;
+      this._fxDrag = null;
+      this._refreshHighlights();
+    }
+    this._refreshFxMarker();
+    this._applyGizmoMode();
+    return !!this.selectedFxId;
+  }
+
+  _refreshFxMarker() {
+    const marker = this.fxMarker;
+    if (!marker) return;
+    const fx = this._fxDef(this.selectedFxId);
+    if (!fx) {
+      marker.setEnabled(false);
+      return;
+    }
+    marker.position.copyFrom(this._fxWorldPos(fx));
+    marker.setEnabled(true);
+  }
+
+  // 每帧：拖动中实时预览发射点；未拖动时标记跟随锚点（节点被动画/遥测移动时不错位）
+  _syncFxMarkerFrame() {
+    if (!this.fxMarker) return;
+    if (this._fxDrag) {
+      this._applyFxDragPreview();
+      return;
+    }
+    if (!this.selectedFxId || !this.fxMarker.isEnabled()) return;
+    const fx = this._fxDef(this.selectedFxId);
+    if (!fx || !fx.node) return;
+    const anchor = this.roots.get(fx.node);
+    if (!anchor) return;
+    const off = this._fxOffsetOf(fx);
+    anchor.computeWorldMatrix(true);
+    this.fxMarker.position.copyFrom(anchor.getAbsolutePosition().add(new Vector3(off[0], off[1], off[2])));
+  }
+
+  // 拖动预览：由标记球当前位置反算 offset，并同步 EffectsEngine 记录的发射点（内置 ps.emitter / 自定义 ps.emitterNode）
+  _applyFxDragPreview() {
+    const d = this._fxDrag;
+    if (!d) return;
+    const m = this.fxMarker.position;
+    let ox = m.x;
+    let oy = m.y;
+    let oz = m.z;
+    if (d.anchorRoot) {
+      d.anchorRoot.computeWorldMatrix(true);
+      const a = d.anchorRoot.getAbsolutePosition();
+      ox -= a.x;
+      oy -= a.y;
+      oz -= a.z;
+    }
+    const offset = [r4(ox), r4(oy), r4(oz)];
+    d.offset = offset;
+    const rec = this.effectsEngine?.records?.find((r) => r.id === d.id) || null;
+    if (rec && rec.ps) {
+      rec.offset.set(offset[0], offset[1], offset[2]);
+      const point = d.anchorRoot
+        ? d.anchorRoot.getAbsolutePosition().add(new Vector3(offset[0], offset[1], offset[2]))
+        : new Vector3(offset[0], offset[1], offset[2]);
+      if (rec.isSet) rec.ps.emitterNode = point;
+      else rec.ps.emitter = point;
+    }
   }
 
   // ②粒子增强：预览特效质量档位（high / low，低档位容量与发射率减半）
@@ -462,6 +593,13 @@ export class EditorScene {
     this.selectedIds = ids;
     this.selectedId = ids.length ? ids[ids.length - 1] : null;
     this._multi = null;
+    if (ids.length && this.selectedFxId) {
+      // 选中 3D 节点时退出特效定位
+      this.selectedFxId = null;
+      this._fxDrag = null;
+      this._refreshFxMarker();
+      this._applyGizmoMode();
+    }
     this._refreshHighlights();
     this._attachGizmo();
   }
@@ -559,9 +697,20 @@ export class EditorScene {
 
   setGizmoMode(mode) {
     this.gizmoMode = mode;
-    this.gm.positionGizmoEnabled = mode === 'move';
-    this.gm.rotationGizmoEnabled = mode === 'rotate';
-    this.gm.scaleGizmoEnabled = mode === 'scale';
+    this._applyGizmoMode();
+  }
+
+  // 按「特效定位 / 节点选择」决定启用哪些 gizmo（特效只支持位移）
+  _applyGizmoMode() {
+    if (this.selectedFxId) {
+      this.gm.positionGizmoEnabled = this.gizmoMode !== 'none';
+      this.gm.rotationGizmoEnabled = false;
+      this.gm.scaleGizmoEnabled = false;
+    } else {
+      this.gm.positionGizmoEnabled = this.gizmoMode === 'move';
+      this.gm.rotationGizmoEnabled = this.gizmoMode === 'rotate';
+      this.gm.scaleGizmoEnabled = this.gizmoMode === 'scale';
+    }
     this._wireGizmoDrags();
     this._applySnap();
     this._attachGizmo();
@@ -570,6 +719,16 @@ export class EditorScene {
   _attachGizmo() {
     this.gm.attachToNode(null);
     this._multi = null;
+    if (this.selectedFxId) {
+      if (this.fxMarker && this.fxMarker.isEnabled() && this.gizmoMode !== 'none') {
+        this.gm.attachToNode(this.fxMarker);
+        const gz = this.gm.gizmos.positionGizmo;
+        if (gz) {
+          try { gz.updateGizmoRotationToMatchAttachedMesh = false; } catch { /* ignore */ }
+        }
+      }
+      return;
+    }
     if (this.gizmoMode === 'none' || !this.selectedIds.length) return;
     if (this.selectedIds.length === 1) {
       this.gm.attachToNode(this.roots.get(this.selectedIds[0]) || null);
@@ -612,6 +771,20 @@ export class EditorScene {
   }
 
   _onGizmoDragStart() {
+    // 特效定位：记录起点（标记球由位移 gizmo 驱动，松手后写回 effects[].offset）
+    if (this.selectedFxId && this.fxMarker && this.fxMarker.isEnabled()) {
+      const fx = this._fxDef(this.selectedFxId);
+      if (fx) {
+        const anchorRoot = fx.node ? this.roots.get(fx.node) || null : null;
+        this._fxDrag = {
+          id: this.selectedFxId,
+          anchorRoot,
+          start: this.fxMarker.position.clone(),
+          offset: this._fxOffsetOf(fx),
+        };
+      }
+      return;
+    }
     if (!this._multi) return;
     // 枢轴可能在吸附/局部轴下被重置：重新记录起点
     this._multi.dragging = true;
@@ -666,6 +839,14 @@ export class EditorScene {
   }
 
   _onGizmoDragEnd() {
+    if (this._fxDrag) {
+      const d = this._fxDrag;
+      this._applyFxDragPreview();
+      const offset = d.offset || [0, 0, 0];
+      this._fxDrag = null;
+      this.callbacks.onEffectMove?.(d.id, offset);
+      return;
+    }
     if (this._multi) {
       this._multi.dragging = false;
       const list = [];
@@ -808,7 +989,14 @@ export class EditorScene {
   // ======== P4-M3：F 聚焦多选（包围盒中心 + 合适半径） ========
   focusSelection() {
     const ids = this.selectionIds();
-    if (!ids.length) return false;
+    if (!ids.length) {
+      // 特效定位中：聚焦到发射点标记
+      if (this.selectedFxId && this.fxMarker?.isEnabled()) {
+        this._flyCamera(this.fxMarker.position.clone(), 12);
+        return true;
+      }
+      return false;
+    }
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     let any = false;
@@ -860,7 +1048,7 @@ export class EditorScene {
     const x = ((clientX - rect.left) * this.engine.getRenderWidth()) / rect.width;
     const y = ((clientY - rect.top) * this.engine.getRenderHeight()) / rect.height;
     const ray = this.scene.createPickingRay(x, y, Matrix.Identity(), this.camera);
-    const hit = this.scene.pickWithRay(ray, (m) => m.isPickable);
+    const hit = this.scene.pickWithRay(ray, (m) => m.isPickable && !(m.metadata && m.metadata.dtFxMarker));
     return hit && hit.hit && hit.pickedPoint ? hit.pickedPoint.clone() : null;
   }
 

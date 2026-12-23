@@ -45,7 +45,7 @@
 - **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
 - **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
 - **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
-- **质量侧**自建 **29 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+- **质量侧**自建 **30 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
 
 一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
 
@@ -284,7 +284,7 @@ OpenDigitalTwinStudio/
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
 ├── desktop/           # 桌面端（Tauri v2：Windows exe / MSI 安装包，复用 viewer/dist + runtime-config）
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
-├── tools/             # worker、CAD 转换、样例生成、29 套 E2E 验证脚本
+├── tools/             # worker、CAD 转换、样例生成、30 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
 ├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
 ├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
@@ -294,10 +294,10 @@ OpenDigitalTwinStudio/
 
 ## 验证与测试
 
-仓库自带 **29 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+仓库自带 **30 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
-bash tools/regression/run-regression.sh      # 全量 29 项（Windows 用 Git Bash）
+bash tools/regression/run-regression.sh      # 全量 30 项（Windows 用 Git Bash）
 node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
 ```
 
@@ -306,6 +306,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-runtime` / `verify-studio*` | 场景构建、3D/2D 同屏、Inspector、Prefab、材质、事件脚本 |
 | `verify-animation` / `verify-effects` / `verify-render` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位） |
 | `verify-shader` | 视觉轨 ④ 自定义片段着色器：Studio 面板（预设新建/切换、源码校验、参数调值、启停/移除）、代码模式与服务端 API 正负例、Runtime `ShaderMaterial` 就绪/预设 uniform/`uTime` 递增/停用回退 PBR、零 console 错误（49 项） |
+| `verify-fx-gizmo` | Studio 特效视口拖拽定位：面板「定位/拖动」选中态与提示、3D 节点/2D 组件互斥、旋转/缩放工具钳制为移动、挂节点（offset 相对锚点）与无节点（世界坐标）特效拖拽（实时预览不写脏 → 松手写回 + 历史标签 + 校验）、Undo/Redo、面板改 offset/挂载节点标记跟随、POINTERPICK 守卫、Esc 取消、删除与撤销、保存到服务端 + 回读 + 重载持久化（46 项） |
 | `verify-orch-flow` | P3-M2 LogicFlow 可视化编排画布：节点/连线/分支标签渲染与自动分层布局、点击节点选中编排联动、拖拽节点写入 `orchestrations[].layout` + Undo/Redo、自动重排清 layout（可撤销）、缩放/适应/全屏放大、3 个模板新建（变量自动补建与去重）、保存回读与服务端校验（27 项） |
 | `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
@@ -313,7 +314,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
 | `verify-desktop`（独立，不在回归脚本内） | **视觉轨 ⑤ 桌面端（Tauri v2）**：`tauri.conf.json` / `Cargo.toml` / 最小权限 capabilities / 图标 / `frontend` 的 `runtime-config.json`（`dt-runtime-config@1`、`target=desktop`）与 `desktop-manifest.json` 校验；exe 与 MSI/NSIS 安装包存在性；真实启动 exe，经 WebView2 page 级 CDP 校验内置协议来源（`tauri.localhost`）、`sceneReady`、`__DT_CONFIG_RESOLVED__` / `__DT_RUNTIME__`（122 节点 / 16 规则）、canvas 1440×900 渲染、`tank1.liquid` 液位绑定随演示遥测变化、`guard1` 巡逻动画推进、无本地 5180/8080 请求、零控制台错误，并截图 `logs/desktop-smoke.png`（24 项） |
 
-当前状态：**29/29 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
+当前状态：**30/30 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
 静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）；
 桌面端验证 `node tools/verify/verify-desktop.mjs` **24/24 PASS**（需先 `npm --prefix desktop run build:msi`，Rust + Windows WebView2，详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)）。
 
@@ -322,7 +323,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
-| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 29 套 E2E** → 上传回归日志 artifact |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 30 套 E2E** → 上传回归日志 artifact |
 | `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
@@ -401,13 +402,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
-3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 29 项全绿；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 30 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
 5. 认领路线图中的条目请先开 Issue 讨论方案；
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 
 **CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
-`e2e.yml` 手动或每周定时跑**全量 29 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
+`e2e.yml` 手动或每周定时跑**全量 30 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 

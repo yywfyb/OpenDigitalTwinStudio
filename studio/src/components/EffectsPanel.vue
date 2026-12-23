@@ -9,6 +9,7 @@ import {
   resetEffectParams,
   setEffectsQuality,
   removeEffect,
+  selectEffect,
   convertEffectToCustom,
   setNodePostProcessingEnabled,
   setPostProcessingField,
@@ -40,6 +41,11 @@ const nodeOptions = computed(() => (state.scene?.nodes || []).map((n) => n.id));
 
 function onAdd(type) {
   addEffect(type);
+}
+// 特效定位：在视口显示发射点标记球与位移 gizmo，拖动即可改位置（写回 offset，可撤销）
+function toggleLocate(fx) {
+  if (state.selectedFxId === fx.id) selectEffect(null);
+  else selectEffect(fx.id);
 }
 function onFxType(fx, e) {
   const type = e.target.value;
@@ -174,15 +180,23 @@ function openPpCode() {
       预设：烟/火/雨/蒸汽/火花 + 浓烟柱 smokePlume / 气流 flow / 告警脉冲 alarmPulse；下方可覆盖颜色渐变、寿命、尺寸、发射率、
       方向锥、重力、混合模式与粒子数上限（留空/点「重置参数」回到预设默认）；自定义（NPE）保存 NodeParticleSystemSet JSON。
       选中节点后添加会自动挂载。预览质量仅影响编辑视口，不写入 scene.json（Runtime 可用 ?fxQuality=low）。
+      点任一特效的「定位/拖动」会在视口显示橙色发射点标记与位移箭头，拖拽即可改位置（挂节点时按相对锚点的 offset 写回，可撤销）。
     </div>
 
-    <div v-for="fx in effects" :key="fx.id" class="aux-card" :data-fx="fx.id" :data-testid="`fx-card-${fx.id}`">
+    <div v-for="fx in effects" :key="fx.id" class="aux-card" :class="{ selected: state.selectedFxId === fx.id }" :data-fx="fx.id" :data-testid="`fx-card-${fx.id}`">
       <div class="field-row">
         <label>类型</label>
         <select :value="fx.type" data-testid="fx-type" @change="onFxType(fx, $event)">
           <option v-for="t in EFFECT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
         <span v-if="fx.type === 'custom'" class="aux-badge on">NPE · {{ blockCount(fx) }} 块</span>
+        <button
+          class="small fx-locate-btn"
+          data-testid="fx-locate"
+          :class="{ active: state.selectedFxId === fx.id }"
+          :title="state.selectedFxId === fx.id ? '取消视口定位（Esc）' : '在视口中显示可拖动的发射点标记与位移箭头'"
+          @click="toggleLocate(fx)"
+        >{{ state.selectedFxId === fx.id ? '✓ 拖动中' : '定位/拖动' }}</button>
         <button class="small danger" data-testid="fx-remove" @click="removeEffect(fx.id)">删除</button>
       </div>
       <div class="field-row">

@@ -365,7 +365,7 @@ function onKeydown(e) {
     e.preventDefault();
     removeComponents();
   } else if (e.key === 'Escape') {
-    selectComponent(null);
+    if (state.selectedComponentIds.length) selectComponent(null);
   }
 }
 

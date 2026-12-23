@@ -99,6 +99,8 @@ import {
   captureTourPoint,
   addEffect,
   setEffectField,
+  selectEffect,
+  syncEffectOffset,
   playTourPreview,
   materials,
   findMaterial,
@@ -276,6 +278,11 @@ const selected3dCount = computed(() => (state.selectedIds || []).length);
 const selectionInfo = computed(() => {
   const ids = state.selectedIds || [];
   const comps = state.selectedComponentIds || [];
+  if (state.selectedFxId) {
+    const fx = (state.scene?.effects || []).find((x) => x && x.id === state.selectedFxId);
+    if (fx) return `已选特效 ${fx.id}（${fx.type}${fx.node ? ' · 挂载 ' + fx.node : ' · 世界坐标'}）`;
+    return `已选特效 ${state.selectedFxId}`;
+  }
   if (ids.length > 1) return `已选 ${ids.length} 个节点：${ids.slice(0, 3).join(', ')}${ids.length > 3 ? '…' : ''}`;
   if (ids.length === 1) return `已选 ${ids[0]}`;
   if (comps.length > 1) return `已选 ${comps.length} 个组件`;
@@ -405,7 +412,9 @@ function onKeydown(e) {
       }
       break;
     case 'escape':
-      if ((state.selectedIds || []).length || (state.selectedComponentIds || []).length) {
+      if (state.selectedFxId) {
+        selectEffect(null);
+      } else if ((state.selectedIds || []).length || (state.selectedComponentIds || []).length) {
         selectNode(null);
       } else if (state.tool !== 'select') {
         setTool('select');
@@ -434,6 +443,7 @@ async function initEditor() {
     onPick: (id, opts) => selectNode(id, opts || {}),
     onTransform: (id, transform) => syncNodeTransform(id, transform),
     onMultiTransform: (list) => syncNodesTransform(list),
+    onEffectMove: (id, offset) => syncEffectOffset(id, offset),
     onBoxSelect: (ids, opts) => selectFromBox(ids, opts || {}),
   });
   bindEditor(editor);
@@ -488,6 +498,8 @@ async function initEditor() {
     captureTourPoint,
     addEffect,
     setEffectField,
+    selectEffect,
+    syncEffectOffset,
     playTourPreview,
     materials,
     findMaterial,
@@ -732,6 +744,7 @@ watch(() => [...(state.selectedComponentIds || [])], (v) => {
   document.body.dataset.selectionCount = String((state.selectedIds || []).length + v.length);
 }, { deep: true });
 watch(() => state.tool, (v) => { document.body.dataset.tool = v; }, { immediate: true });
+watch(() => state.selectedFxId, (v) => { document.body.dataset.selectedFxId = v || ''; }, { immediate: true });
 watch(() => state.transformSpace, (v) => { document.body.dataset.transformSpace = v; }, { immediate: true });
 watch(() => state.snapEnabled, (v) => { document.body.dataset.snap = v ? '1' : '0'; }, { immediate: true });
 watch(() => state.history, (h) => {
@@ -924,7 +937,10 @@ watch(
               <button data-testid="focus-2d" class="focus-2d" title="进入纯 2D 大屏精细排版（保留旧版画布编辑器）" @click="switchView('2d')">聚焦 2D</button>
               <span class="divider"></span>
             </template>
-            <span class="selected-info" v-if="selected3dCount">
+            <span class="selected-info" v-if="state.selectedFxId">
+              特效 <b class="mono">{{ state.selectedFxId }}</b> · 拖动视口箭头改位置（Esc 取消）
+            </span>
+            <span class="selected-info" v-else-if="selected3dCount">
               3D 已选 <b>{{ selected3dCount }} 个对象</b>
               <span class="mono">{{ state.selectedIds.slice(0, 3).join(', ') }}{{ selected3dCount > 3 ? '…' : '' }}</span>
             </span>
@@ -994,7 +1010,7 @@ watch(
       <span>ui: {{ uiComponentCount }}</span>
       <span>bindings: {{ rulesCount }}</span>
       <span>view: {{ state.viewMode === '2d' ? '2D 画布' : state.viewMode === 'unified' ? '同屏编辑' : '3D 场景' }}</span>
-      <span data-testid="status-selection">已选: {{ (state.selectedIds || []).length + (state.selectedComponentIds || []).length }}</span>
+      <span data-testid="status-selection">已选: {{ (state.selectedIds || []).length + (state.selectedComponentIds || []).length + (state.selectedFxId ? 1 : 0) }}</span>
       <span>tool: {{ state.tool }} · {{ state.transformSpace }}{{ state.snapEnabled ? ' · 吸附' : '' }}</span>
       <span data-testid="status-history" :title="undoLabel">undo: {{ state.history.index }}/{{ Math.max(0, state.history.depth - 1) }}</span>
       <span>file: <span class="mono">{{ state.file }}</span></span>

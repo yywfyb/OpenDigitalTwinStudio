@@ -88,6 +88,7 @@ export const state = reactive({
   selectedId: null,
   selectedIds: [],
   selectedComponentIds: [],
+  selectedFxId: null,
   lockedNodes: [],
   viewMode: 'unified',
   show2dLayer: true,
@@ -268,8 +269,13 @@ async function historyGoto(index, kind) {
     if (ed) {
       try { await preloadModels(ed.scene, state.scene); } catch (_) { /* 占位兜底 */ }
       try { ed.rebuildEnvironment(state.scene.environment || {}); } catch (_) { /* ignore */ }
+      // 撤销/重做后特效可能已不存在：清理失效的特效定位
+      if (state.selectedFxId && !(state.scene.effects || []).some((fx) => fx && fx.id === state.selectedFxId)) {
+        state.selectedFxId = null;
+      }
       ed.build(snapshot(), { resetCamera: false });
       ed.select(state.selectedIds.length ? state.selectedIds : null);
+      if (state.selectedFxId) ed.selectEffect?.(state.selectedFxId);
     }
     validateNow();
   } finally {
@@ -357,6 +363,7 @@ export async function applyScene(json, file, { dirty = false, keepHistory = fals
   state.selectedId = null;
   state.selectedIds = [];
   state.selectedComponentIds = [];
+  state.selectedFxId = null;
   state.show2dLayer = true;
   state.show3dLayer = true;
   state.dirty = dirty;
@@ -408,8 +415,12 @@ export function toggleNodeLock(id) {
 }
 
 export function selectNode(id, { additive = false } = {}) {
-  // 同一时间只有一种选中对象：选 3D 时清空 2D 选择
+  // 同一时间只有一种选中对象：选 3D 时清空 2D 选择与特效定位
   state.selectedComponentIds = [];
+  if (state.selectedFxId) {
+    state.selectedFxId = null;
+    editor?.selectEffect?.(null);
+  }
   if (!id) {
     state.selectedIds = [];
     state.selectedId = null;
@@ -435,6 +446,10 @@ export function selectNode(id, { additive = false } = {}) {
 
 export function selectNodes(ids = []) {
   state.selectedComponentIds = [];
+  if (state.selectedFxId) {
+    state.selectedFxId = null;
+    editor?.selectEffect?.(null);
+  }
   state.selectedIds = [...new Set(ids)].filter((id) => state.scene?.nodes?.some((n) => n.id === id) && !isNodeLocked(id));
   state.selectedId = state.selectedIds.length ? state.selectedIds[state.selectedIds.length - 1] : null;
   if (state.selectedId) state.tab = 'node';
@@ -459,6 +474,8 @@ export function setTool(tool) {
 }
 
 export function setGizmoMode(mode) {
+  // 特效定位中只支持位移：旋转/缩放工具自动钳制为移动（与 EditorScene 内 position-only gizmo 一致）
+  if (state.selectedFxId && mode !== 'none' && mode !== 'move') mode = 'move';
   state.gizmoMode = mode;
   state.tool = mode === 'none' ? 'select' : mode;
   editor?.setGizmoMode(mode);
@@ -561,7 +578,8 @@ export function clearMaterial(id) {
   if (!node) return;
   delete node.material;
   editor?.build(snapshot(), { resetCamera: false });
-  if (state.selectedId) editor?.select(state.selectedId);
+  if (state.selectedFxId) editor?.selectEffect?.(state.selectedFxId);
+  else if (state.selectedId) editor?.select(state.selectedId);
   setMessage('已清除材质覆盖并重建场景', 'info', 2500);
 }
 
@@ -804,7 +822,8 @@ export function clearNodeMaterialRef(nodeId) {
   markUndoLabel(`解除材质引用 ${nodeId}`);
   delete node.materialRef;
   editor?.build(snapshot(), { resetCamera: false });
-  if (state.selectedId) editor?.select(state.selectedId);
+  if (state.selectedFxId) editor?.selectEffect?.(state.selectedFxId);
+  else if (state.selectedId) editor?.select(state.selectedId);
   validateNow();
   setMessage('已解除材质引用并恢复节点默认材质', 'info', 2500);
 }
@@ -1360,7 +1379,8 @@ export function rebuildScene() {
   (async () => {
     try { await preloadModels(ed.scene, json); } catch (_) { /* 失败走占位兜底 */ }
     ed.build(json, { resetCamera: false });
-    if (state.selectedId) ed.select(state.selectedId);
+    if (state.selectedFxId && (json.effects || []).some((fx) => fx && fx.id === state.selectedFxId)) ed.selectEffect?.(state.selectedFxId);
+    else if (state.selectedId) ed.select(state.selectedId);
   })();
 }
 
@@ -1541,6 +1561,10 @@ export function setViewMode(mode) {
     // 聚焦 2D 时释放 3D 选中，避免 gizmo/高亮残留在隐藏画布
     state.selectedId = null;
     state.selectedIds = [];
+    if (state.selectedFxId) {
+      state.selectedFxId = null;
+      editor?.selectEffect?.(null);
+    }
     editor?.select(null);
     if (!['component', 'canvas2d', 'bindings', 'events', 'validation', 'json'].includes(state.tab)) {
       state.tab = state.selectedComponentIds.length ? 'component' : 'canvas2d';
@@ -1574,6 +1598,10 @@ export function set3dLayerVisible(visible) {
   if (!state.show3dLayer) {
     state.selectedId = null;
     state.selectedIds = [];
+    if (state.selectedFxId) {
+      state.selectedFxId = null;
+      editor?.selectEffect?.(null);
+    }
     editor?.select(null);
     if (['node', 'env', 'aux3d'].includes(state.tab)) {
       state.tab = state.selectedComponentIds.length ? 'component' : 'validation';
@@ -1608,6 +1636,10 @@ export function selectComponent(id, { additive = false, keepGroup = false } = {}
   // 2D/3D 选择互斥
   state.selectedId = null;
   state.selectedIds = [];
+  if (state.selectedFxId) {
+    state.selectedFxId = null;
+    editor?.selectEffect?.(null);
+  }
   editor?.select(null);
   if (!id) {
     state.selectedComponentIds = [];
@@ -1636,6 +1668,10 @@ export function selectComponents(ids = []) {
   if (state.viewMode === '3d') state.viewMode = '2d';
   state.selectedId = null;
   state.selectedIds = [];
+  if (state.selectedFxId) {
+    state.selectedFxId = null;
+    editor?.selectEffect?.(null);
+  }
   editor?.select(null);
   state.selectedComponentIds = [...new Set(ids)].filter((id) => !!findComponent(id));
   state.tab = state.selectedComponentIds.length ? 'component' : 'canvas2d';
@@ -2154,6 +2190,47 @@ export function stopTourPreview() {
   editor?.stopTourPreview();
 }
 
+// ======== 特效定位：选中特效并在视口显示可拖动发射点（与 3D 节点 / 2D 组件选中互斥） ========
+function clearEffectSelection() {
+  if (!state.selectedFxId) return;
+  state.selectedFxId = null;
+  editor?.selectEffect?.(null);
+}
+
+export function selectEffect(id) {
+  const fx = id ? (state.scene?.effects || []).find((x) => x && x.id === id) : null;
+  if (!fx) {
+    clearEffectSelection();
+    return null;
+  }
+  state.selectedIds = [];
+  state.selectedId = null;
+  state.selectedComponentIds = [];
+  state.selectedFxId = fx.id;
+  state.tab = 'fx';
+  editor?.selectEffect?.(fx.id);
+  // 特效只支持位移：定位时切到「移动」工具，保证视口出现位移 gizmo
+  if (state.gizmoMode !== 'move' || state.tool !== 'move') setGizmoMode('move');
+  return fx;
+}
+
+// 视口拖动特效发射点结束（EditorScene → gizmo 松手）：写回 effects[].offset（挂节点时相对锚点，无节点时世界坐标）
+export function syncEffectOffset(id, offset) {
+  const fx = (state.scene?.effects || []).find((x) => x && x.id === id);
+  if (!fx || !Array.isArray(offset) || offset.length < 3) return false;
+  const prev = Array.isArray(fx.offset) ? fx.offset : [0, 0, 0];
+  const next = [0, 1, 2].map((i) => {
+    const v = Math.round((Number(offset[i]) || 0) * 10000) / 10000;
+    return Object.is(v, -0) ? 0 : v;
+  });
+  if (next.every((v, i) => Math.abs(v - (Number(prev[i]) || 0)) < 0.00005)) return false;
+  markUndoLabel(`移动特效 ${id}`);
+  fx.offset = next;
+  applyAuxToEditor();
+  validateNow();
+  return true;
+}
+
 export function addEffect(type = 'fire') {
   const s = state.scene;
   if (!s) return null;
@@ -2216,6 +2293,7 @@ export function removeEffect(id) {
   if (!s?.effects) return;
   markUndoLabel(`删除特效 ${id}`);
   s.effects = s.effects.filter((fx) => fx.id !== id);
+  if (state.selectedFxId === id) clearEffectSelection();
   applyAuxToEditor();
   validateNow();
 }

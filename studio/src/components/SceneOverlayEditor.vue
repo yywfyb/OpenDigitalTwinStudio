@@ -318,7 +318,8 @@ function onKeydown(e) {
     e.preventDefault();
     removeComponents();
   } else if (e.key === 'Escape') {
-    selectComponent(null);
+    // 只有确实选中 2D 组件时才清空选中：避免视口「特效定位」按 Esc 取消时被这里抢去切到画布页签
+    if (state.selectedComponentIds.length) selectComponent(null);
   }
 }
 

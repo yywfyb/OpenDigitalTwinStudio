@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- **Studio 特效视口拖拽定位（发射点标记 + 位移 gizmo，写回 `effects[].offset`，可撤销）**：
+  - 特效面板每张卡片新增「定位/拖动」按钮（`data-testid="fx-locate"`，选中后变为 `✓ 拖动中`，卡片带 `data-fx` / `fx-card-<id>` 与 `.selected` 高亮）；选中特效后视口显示常驻发射点标记球 `__dt_fx_marker`（`metadata.dtFxMarker`、叠加渲染组 1，不写入场景 JSON）并挂位移 gizmo（旋转/缩放 gizmo 关闭，`Q/W/E/R` 切旋转/缩放时被钳制为 `move`，切到「选择」工具只隐藏 gizmo、保留标记与选中）；
+  - 拖动规则：挂节点特效 `offset = 标记世界坐标 − 锚点节点世界坐标`，无节点特效 `offset = 标记世界坐标`；拖动中只做运行时预览（实时更新标记球与 `EffectsEngine` 记录的发射点 `ps.emitter` / `ps.emitterNode`，不写脏场景 JSON）；松手后经 `onEffectMove → syncEffectOffset` 四舍五入到 4 位小数写回 `effects[].offset`，Undo 标签「移动特效 `<id>`」，一次拖动一个撤销步，Undo/Redo 后选中态、标记与 gizmo 保持；面板改 `offset` / 改挂载节点时标记跟随，锚点节点被动画/遥测移动时每帧跟随；
+  - 互斥与取消：特效选中与 3D 节点 / 2D 组件选中互斥；`POINTERPICK` 点中标记球不当作点空白（保持特效选中），点中 3D 物体退出特效定位并选中该节点；`Esc` 取消特效定位且右侧停留在特效页签；删除正在定位的特效时选中 / 标记 / gizmo 一并清理；
+  - 修复：`SceneOverlayEditor.vue` / `Canvas2DEditor.vue` 的 window `keydown` 对 `Esc` 无条件 `selectComponent(null)`（会把右侧页签切到「画布」并打断特效定位）→ 仅当确实选中 2D 组件时才清空；
+  - 无头钩子：`window.__DT_STUDIO__` 新增 `selectEffect(id)` / `syncEffectOffset(id, offset)`，`body.dataset.selectedFxId`；工具栏 / 状态栏显示「已选特效 fx-flow（flow · 挂载 pump01）」与「特效 fx-flow · 拖动视口箭头改位置（Esc 取消）」；
+  - 新增验证 `tools/verify/verify-fx-gizmo.mjs`（**46 项**：基线、面板按钮/选中态/提示、3D 节点互斥、工具钳制、挂节点拖拽（预览/写回/历史标签/校验/Undo/Redo）、面板改 offset 与挂载节点后标记跟随、新建世界坐标特效拖拽、POINTERPICK 守卫、Esc 取消、删除与撤销恢复、保存到服务端 + 校验 + 重载持久化、零控制台错误），加入 `tools/regression/run-regression.sh`（29→30 套）；回归 `verify-effects` 81/81、`verify-unity` 52/52、`verify-studio-2d` PASS；
 - **视觉轨 ⑤ 桌面端（Tauri v2 · Windows EXE / MSI，复用 Web 产物与 `dt-runtime-config@1` 约定）**：
   - 新增 `desktop/` 子项目（`@tauri-apps/cli@2.13.1` 精确版本；Rust 侧仅 `tauri 2` + `tauri-build 2` + `custom-protocol`，`src/main.rs` 只有 `tauri::Builder::default().run(generate_context!())`，不注册任何 IPC 命令）；
   - `desktop/scripts/prepare-frontend.mjs` 把 `viewer/dist`（或 `--from <发布包目录>`）复制到 `desktop/frontend`（`frontendDist`，758 文件 / 96.6 MB），并写入 `runtime-config.json`（`dt-runtime-config@1`：`target: "desktop"`、`demo: true`、`defaultScene: "scenes/waterplant.scene.json"`、`title: "数字水厂 · 全流程孪生监控"`、`tbRest/tbWs/mqttWs/studioBase/aiBase` 空串）与 `desktop-manifest.json`（`dt-desktop-manifest@1`）；支持 `--scene` / `--title` / `--out` / `--check`；Runtime 侧零改动（`loadRuntimeConfig()` 在 Tauri 内置协议下直接 fetch 内置资源）；

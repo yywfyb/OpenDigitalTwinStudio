@@ -143,7 +143,7 @@ node tools/verify/verify-desktop.mjs --static-only  # 未构建 exe 时只校验
   （时间线动画运行）；无 5180 / 8080 等本地服务请求；控制台无错误；截图到 `logs/desktop-smoke.png`；
   结束后 `taskkill /T /F` 清理进程树。
 
-当前实测 **24/24 通过**。该脚本**不进入** `tools/regression/run-regression.sh`（29 项全量回归需要 Linux CI + Docker，
+当前实测 **24/24 通过**。该脚本**不进入** `tools/regression/run-regression.sh`（30 项全量回归需要 Linux CI + Docker，
 且不预装 Rust 工具链），按需单独运行；Windows 开发机建议每次改动 `desktop/` 后跑一遍。
 
 ## 常见问题
