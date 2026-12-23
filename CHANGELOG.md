@@ -4,11 +4,22 @@
 
 ## [Unreleased]
 
+- **Studio Unity 风格停靠布局（可拖拽分隔条 / 页签拖出浮动 / 停靠到左栏与底栏 / 页签重排 / 持久化）**：
+  - 新增 `studio/src/editor/dockStore.js`：`reactive dockState`（`leftW/rightW/consoleH`、`right/left/bottom` 页签队列、`rightActive/bottomActive`、`floating[]`、`zTop`），默认布局与旧版完全一致（左 278 / 右 432 / Console 240、18 个页签全在右侧）；localStorage 持久化（key `odts-studio-dock-v2`，150ms 防抖）并在载入时净化（数值钳制、未知/重复面板丢弃、缺失面板按默认顺序补回右侧、校验激活页签、浮动窗 `z` 重排）；导出 `dockPanelTo / floatPanel / moveFloat / resizeFloat / bringFloatToFront / locatePanel / resetDockLayout / isDockCustom / hitTestDock`；
+  - 分隔条：左栏（`data-testid="split-left"`）、右栏（`split-right`）、底栏 Console 高度（`split-console`）三条拖动热区，拖动中实时更新 `--left-w / --right-w` 与底栏高度（左 190–560、右 300–760、Console 96–640，且保证中间画布 ≥ 320px），ResizeObserver + rAF 节流调用 `editor.engine.resize()` 与 2D overlay 重排；双击分隔条复位单项，工具条「重置布局」（`data-testid="dock-reset"`）复位全部；
+  - 底栏改为 `.center-panel` 内 `position:absolute` 覆盖层（默认高度 240 时视觉与画布几何与旧版一致，不挤压画布）；底部页签条仅在停靠了面板时出现（内置「Console」+ 停靠面板），Console 与停靠面板按 `bottomActive` 切换；
+  - 页签拖拽：右栏页签按住拖动 ≥5px 进入拖拽（ghost 标签 + 落点竖线），松手按 `hitTestDock` 结果：落在左/右/底栏页签条（按按钮中点算插入位置）或容器空白区 → 停靠，落在其它区域 → 以松手位置为基准弹出浮动窗（默认宽 `clamp(视口宽*0.3, 280, 460)`、高 `clamp(视口高*0.52, 180, 520)`）；同容器内可重排；拖动后 200ms 内抑制 click 防止误切页签；
+  - 浮动窗口 `studio/src/components/DockFloating.vue`：标题栏拖动移动（保证标题栏不会完全拖出视口）、右下角拖动缩放（最小 280×180）、`data-testid="float-head"` / `float-resize` / `float-redock`（⇥ 停靠回右侧末尾）与标题栏双击停靠、点击置顶（`zTop` 自增）；拖动标题栏经过停靠区域时写 `body.dataset.dockDrop` 高亮该区域，松手即停靠；
+  - 左栏停靠：`unified/3d/2d` 三种视图的页签条均可接收停靠面板（内置按钮 `data-dock-builtin="1"`，停靠页签追加在内置按钮之后，不影响 2D「场景树/图层」等既有 `nth-child` 选择器）；选中停靠页签时左栏切换为该面板，点内置页签（如「场景树」）自动回到内置视图并恢复右侧激活页签；3D 视图仅在存在停靠面板时渲染页签条，否则三堆叠结构不变；
+  - 激活态与 `state.tab` 双向同步：`state.tab` 变化自动同步 `rightActive / bottomActive / floating 置顶`，右栏 / 底栏 / 左栏停靠页签点击或 `activatePanel(id)` 也会回写 `state.tab`，`release` 面板沿用 `can('canPublish')` 权限门禁；
+  - 无头钩子：`window.__DT_STUDIO__.dock = { state, reset, dockPanelTo, floatPanel, activatePanel, isCustom }`；`body.dataset` 新增 `dockFloating / dockRight / dockLeft / dockBottom / dockBottomActive / dockSizes / dockCustom`；
+  - 新增验证 `tools/verify/verify-dock.mjs`（**42 项**，无头 Chrome + CDP 真实指针事件：默认布局与真实点击、左/右分隔条拖动/上下限/双击复位（含引擎 `renderWidth` 联动）、Console 高度拖动/下限/复位、拖出「特效」为浮动窗、浮动窗移动与缩放、⇥ 停靠回右侧、拖到底栏并切换 Console/特效页签、右栏页签重排、拖到左栏停靠与内置页签切换、localStorage 内容、`Page.reload` 后布局完整保留、重置布局、零控制台错误），加入 `tools/regression/run-regression.sh`（30→31 套）；
 - **Studio 特效视口拖拽定位（发射点标记 + 位移 gizmo，写回 `effects[].offset`，可撤销）**：
   - 特效面板每张卡片新增「定位/拖动」按钮（`data-testid="fx-locate"`，选中后变为 `✓ 拖动中`，卡片带 `data-fx` / `fx-card-<id>` 与 `.selected` 高亮）；选中特效后视口显示常驻发射点标记球 `__dt_fx_marker`（`metadata.dtFxMarker`、叠加渲染组 1，不写入场景 JSON）并挂位移 gizmo（旋转/缩放 gizmo 关闭，`Q/W/E/R` 切旋转/缩放时被钳制为 `move`，切到「选择」工具只隐藏 gizmo、保留标记与选中）；
   - 拖动规则：挂节点特效 `offset = 标记世界坐标 − 锚点节点世界坐标`，无节点特效 `offset = 标记世界坐标`；拖动中只做运行时预览（实时更新标记球与 `EffectsEngine` 记录的发射点 `ps.emitter` / `ps.emitterNode`，不写脏场景 JSON）；松手后经 `onEffectMove → syncEffectOffset` 四舍五入到 4 位小数写回 `effects[].offset`，Undo 标签「移动特效 `<id>`」，一次拖动一个撤销步，Undo/Redo 后选中态、标记与 gizmo 保持；面板改 `offset` / 改挂载节点时标记跟随，锚点节点被动画/遥测移动时每帧跟随；
   - 互斥与取消：特效选中与 3D 节点 / 2D 组件选中互斥；`POINTERPICK` 点中标记球不当作点空白（保持特效选中），点中 3D 物体退出特效定位并选中该节点；`Esc` 取消特效定位且右侧停留在特效页签；删除正在定位的特效时选中 / 标记 / gizmo 一并清理；
   - 修复：`SceneOverlayEditor.vue` / `Canvas2DEditor.vue` 的 window `keydown` 对 `Esc` 无条件 `selectComponent(null)`（会把右侧页签切到「画布」并打断特效定位）→ 仅当确实选中 2D 组件时才清空；
+  - 修复：`viewer/src/runtime/buildScene.js` 的 `registerShadowCasters` 把编辑器辅助网格（`metadata.dtFxMarker` 的定位标记球 `__dt_fx_marker`）计入了阴影投影/接收（Studio 基线 18/19，期望 17/18，`verify-render` 失败）→ 跳过辅助网格并 `receiveShadows = false`，`verify-render` 恢复 **76/76 PASS**；
   - 无头钩子：`window.__DT_STUDIO__` 新增 `selectEffect(id)` / `syncEffectOffset(id, offset)`，`body.dataset.selectedFxId`；工具栏 / 状态栏显示「已选特效 fx-flow（flow · 挂载 pump01）」与「特效 fx-flow · 拖动视口箭头改位置（Esc 取消）」；
   - 新增验证 `tools/verify/verify-fx-gizmo.mjs`（**46 项**：基线、面板按钮/选中态/提示、3D 节点互斥、工具钳制、挂节点拖拽（预览/写回/历史标签/校验/Undo/Redo）、面板改 offset 与挂载节点后标记跟随、新建世界坐标特效拖拽、POINTERPICK 守卫、Esc 取消、删除与撤销恢复、保存到服务端 + 校验 + 重载持久化、零控制台错误），加入 `tools/regression/run-regression.sh`（29→30 套）；回归 `verify-effects` 81/81、`verify-unity` 52/52、`verify-studio-2d` PASS；
 - **视觉轨 ⑤ 桌面端（Tauri v2 · Windows EXE / MSI，复用 Web 产物与 `dt-runtime-config@1` 约定）**：

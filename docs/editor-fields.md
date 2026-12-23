@@ -1847,3 +1847,65 @@ Runtime 不读取 `layout`，不改变任何执行语义；旧场景（无 `layo
 - 一次只定位一个特效（不做特效多选）；
 - 拖动固定沿世界坐标轴（`updateGizmoRotationToMatchAttachedMesh = false`，不随 World/Local 切换）；网格吸附沿用全局吸附开关（开时位置步进 0.5 m）；
 - 无「自动创建锚点 group」：挂节点特效改的是相对 offset，想让特效独立于节点运动可先把「挂载节点」设为「世界坐标」再拖。
+
+## 29. Unity 风格停靠布局（可拖拽分隔条 / 页签浮动 / 停靠左栏与底栏 / 重排 / 持久化，schema 不变）
+
+> 仅改 Studio 编辑器布局与交互，**不改 scene.json schema**：场景文件与 Runtime 均不受影响。
+> 布局状态保存在浏览器 `localStorage`（key `odts-studio-dock-v2`），每个浏览器/每台机器独立记忆。
+
+### 29.1 布局状态（`studio/src/editor/dockStore.js`）
+
+| 字段 | 默认 | 说明 |
+| --- | --- | --- |
+| `leftW` | 278 | 左栏宽度（px），范围 190–560 |
+| `rightW` | 432 | 右栏宽度（px），范围 300–760 |
+| `consoleH` | 240 | 底部 Console 高度（px），范围 96–640 |
+| `right / left / bottom` | 18 个面板全在 `right` | 各停靠区的页签顺序（`node, component, canvas2d, env, materials, fx, animation, aux3d, bindings, events, orchestration, twins, validation, json, governance, analysis, simulation, release`） |
+| `rightActive` | `node` | 右栏当前激活页签 |
+| `bottomActive` | `console` | 底栏当前激活页（`'console'` 或停靠在底栏的面板 id） |
+| `floating` | `[]` | 浮动窗 `{ panel, x, y, w, h, z }`（x/y 视口坐标，最小 280×180） |
+| `zTop` | 100 | 浮动窗置顶游标（运行时，不持久化） |
+
+- 保存：`watch(dockState, {deep:true})` 150ms 防抖 → `localStorage['odts-studio-dock-v2'] = { v:2, leftW, rightW, consoleH, right, left, bottom, rightActive, bottomActive, floating(去 z) }`。
+- 载入净化：数值非有限或越界 → 钳制/回默认；面板 id 未知或重复 → 丢弃；缺失面板按默认顺序补回右侧末尾；`rightActive` / `bottomActive` 非法 → 回默认；浮动窗 `x/y/w/h` 钳制在视口内，`z` 重新编号为 101+。
+- 默认布局与旧版完全兼容：18 个页签全在右栏、无左栏停靠页签、无底栏页签条、无浮动窗，Console 240 为覆盖层不压缩画布；`body.dataset.dockCustom` 默认 `'0'`。
+
+### 29.2 交互
+
+| 操作 | 行为 |
+| --- | --- |
+| 拖动左分隔条（`[data-testid="split-left"]`） | 调整左栏宽 `clamp(start+dx, 190, min(560, 主区宽 − 右栏宽 − 10 − 320))`，实时写 `--left-w` 并 rAF 节流调 `engine.resize()` + 2D overlay 重排；双击复位 278 |
+| 拖动右分隔条（`split-right`） | 调整右栏宽 `clamp(start−dx, 300, min(760, 主区宽 − 左栏宽 − 10 − 320))`；双击复位 432 |
+| 拖动底栏上沿（`split-console`，`.dock-resizer-h`） | 调整 Console 高度 `clamp(start−dy, 96, max(140, 中栏高 × 0.72))`；双击复位 240 |
+| 按住页签拖动 ≥5px | 进入拖拽：显示 ghost 标签 + 落点竖线（页签条内按按钮中点算插入位置） |
+| 松手落在页签条 / 停靠区空白处 | 停靠到该区（`hitTestDock` 判定）；同容器内可重排；落在右侧使 `rightActive`=该面板、底栏使 `bottomActive`=该面板 |
+| 松手落在其它区域 | 以松手位置为基准弹出浮动窗（左上角偏移 −70/−16，宽 `clamp(视口宽×0.3, 280, 460)`、高 `clamp(视口高×0.52, 180, 520)`）；若已是浮动窗则仅置顶 |
+| 拖动浮动窗标题栏（`float-head`） | 移动（x 允许 `−w+120 .. vw−120`、y `0 .. vh−36`，防止标题栏拖出无法找回）；经过停靠区时该区高亮（`body[data-dock-drop]`），松手即停靠 |
+| 拖动浮动窗右下角（`float-resize`） | 缩放（宽高钳制在视口 −16 内，最小 280×180） |
+| 双击浮动窗标题栏 / 点 ⇥（`float-redock`） | 停靠回右侧末尾并激活 |
+| 点击浮动窗 | 置顶并聚焦 |
+| 左栏内置页签（场景树 / 图层 / 模型 等，`data-dock-builtin="1"`） | 切回左栏内置视图，并把右侧激活页签回写 `state.tab`；停靠页签追加在内置按钮之后 |
+| 底部内置「Console」页签（`bottom-tab-console`） | 切回 Console（并展开 `consoleState.open=true`）；停靠在底栏的面板与 Console 互切 |
+| 工具条「重置布局」（`dock-reset`） | 调用 `resetDockLayout()`：尺寸、页签顺序、浮动窗全部恢复默认（自定义时按钮高亮） |
+
+- 激活态双向同步：`state.tab` 变化 → `syncDockActiveFor(id)`（在 right 则更新 `rightActive`，在 bottom 则更新 `bottomActive`，在 floating 则置顶）；停靠页签点击 / `activatePanel(id)` → 回写 `state.tab`；`release` 面板受 `can('canPublish')` 限制，无权限时不渲染面板（右栏显示空态提示）。
+- 拖动结束 200ms 内的 `click` 被抑制，避免拖动页签后误切页签。
+
+### 29.3 无头钩子
+
+- `window.__DT_STUDIO__.dock = { state, reset, dockPanelTo, floatPanel, activatePanel, isCustom }`；
+- `document.body.dataset`：`dockFloating`（浮动窗数量）、`dockRight` / `dockLeft` / `dockBottom`（各停靠区页签，逗号分隔）、`dockBottomActive`、`dockSizes`（`leftW,rightW,consoleH`）、`dockCustom`（`'1'` / `'0'`）。
+
+### 29.4 无头验证（`tools/verify/verify-dock.mjs`，42 项）
+
+- 真实 CDP 指针事件（`Input.dispatchMouseEvent`）覆盖：默认布局与真实点击页签；左/右分隔条拖动、上下限与双击复位（含引擎 `renderWidth` 联动）；Console 高度拖动/下限/复位；拖出「特效」为浮动窗（尺寸/位置/右栏移除/`state.tab`/dataset）；浮动窗标题栏移动与右下角缩放；⇥ 停靠回右侧；拖到底栏停靠并在 Console 与特效页签间互切；右栏页签重排；拖到左栏停靠与内置「场景树」/停靠页签互切；localStorage 内容断言；`Page.reload` 后布局完整保留；工具条「重置布局」恢复默认并同步 localStorage；全程零页面异常。
+- 截图：`logs/dock-default.png`、`logs/dock-float.png`、`logs/dock-bottom.png`、`logs/dock-reorder.png`、`logs/dock-left.png`、`logs/dock-reloaded.png`、`logs/dock-reset.png`；摘要 `logs/verify-dock-summary.txt`。
+- 已加入 `tools/regression/run-regression.sh`（30→31 套）。
+
+限制：
+
+- 仅支持左 / 右 / 底三个停靠区，不做停靠网格嵌套再拆分、不做跨浏览器窗口撕出、不支持多选页签同时拖动；
+- 布局只存本机浏览器 `localStorage`（不随 scene.json 保存/分享，换浏览器或清缓存后回默认）；
+- 左栏 3D 视图默认不渲染页签条（保持旧 DOM），需先把页签拖入左栏后才出现页签条；
+- 底栏为覆盖层（与旧版 Console 一致，不压缩画布），可拖动 Console 高度让出下方画布；
+- 3D 场景中右栏宽度与左栏宽度互相约束（保证中间画布 ≥ 320px），极窄窗口下拖动会被钳制。

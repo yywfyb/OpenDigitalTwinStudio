@@ -34,12 +34,17 @@ import ConsolePanel from './components/ConsolePanel.vue';
 import PlayOverlay from './components/PlayOverlay.vue';
 import LoginView from './components/LoginView.vue';
 import AdminPanel from './components/AdminPanel.vue';
+import DockFloating from './components/DockFloating.vue';
 import {
   authState, can, bootstrapAuth, installAuthRequiredListener, logout, switchTenant,
 } from './editor/authStore.js';
 import { twinState } from './editor/twinsStore.js';
 import { openAssistant } from './editor/aiStore.js';
-import { installConsoleCapture, logConsole } from './editor/consoleStore.js';
+import { installConsoleCapture, logConsole, consoleState } from './editor/consoleStore.js';
+import {
+  dockState, isDockCustom, dockPanelTo, floatPanel,
+  bringFloatToFront, resetDockLayout, hitTestDock, DOCK_DEFAULTS,
+} from './editor/dockStore.js';
 import {
   playState, startPlay, pausePlay, resumePlay, stopPlay, playActive,
   triggerOrchestrationInPlay, emitOrchestrationEventInPlay, fetchOrchestrationLogs,
@@ -269,6 +274,214 @@ const tabs = computed(() => {
   if (can('canPublish')) return base;
   return base.filter((t) => t.id !== 'release');
 });
+
+// ======== V2 停靠布局（Unity 风格）：分隔条 / 页签拖出浮动 / 跨容器停靠 / 重排 / 持久化 ========
+const TAB_LABELS = {};
+for (const list of [TABS_UNIFIED, TABS_3D, TABS_2D]) for (const t of list) TAB_LABELS[t.id] = t.label;
+function tabLabel(id) { return TAB_LABELS[id] || id; }
+const availableTabIds = computed(() => new Set(tabs.value.map((t) => t.id)));
+const PANEL_COMPONENTS = {
+  node: NodeInspector,
+  component: ComponentInspector,
+  canvas2d: CanvasSettings,
+  env: EnvironmentPanel,
+  materials: MaterialPanel,
+  fx: EffectsPanel,
+  animation: AnimationPanel,
+  aux3d: Aux3DPanel,
+  bindings: BindingsPanel,
+  events: EventsPanel,
+  orchestration: OrchestrationPanel,
+  twins: TwinPanel,
+  validation: ValidationPanel,
+  json: JsonPanel,
+  governance: GovernancePanel,
+  analysis: AnalysisPanel,
+  simulation: SimulationPanel,
+  release: ReleasePanel,
+};
+function panelComp(id) {
+  if (!id) return null;
+  if (id === 'release' && !can('canPublish')) return null;
+  return PANEL_COMPONENTS[id] || null;
+}
+const viewTabs = (list) => list
+  .filter((id) => availableTabIds.value.has(id))
+  .map((id) => ({ id, label: tabLabel(id) }));
+const rightTabsView = computed(() => viewTabs(dockState.right));
+const leftTabsView = computed(() => viewTabs(dockState.left));
+const bottomTabsView = computed(() => viewTabs(dockState.bottom));
+const floatWins = computed(() => dockState.floating.filter((w) => availableTabIds.value.has(w.panel)));
+
+// 右侧显示的活动面板：state.tab 在右侧列表 → 用它；否则用 rightActive；再否则首个可用的右侧页签
+const activeRight = computed(() => {
+  const avail = availableTabIds.value;
+  if (dockState.right.includes(state.tab) && avail.has(state.tab)) return state.tab;
+  if (dockState.rightActive && dockState.right.includes(dockState.rightActive) && avail.has(dockState.rightActive)) return dockState.rightActive;
+  return rightTabsView.value[0]?.id || null;
+});
+const activeBottom = computed(() => {
+  const a = dockState.bottomActive;
+  if (a && a !== 'console' && bottomTabsView.value.some((t) => t.id === a)) return a;
+  return 'console';
+});
+const leftActiveExtra = computed(() => {
+  const t = state.tab;
+  return t && availableTabIds.value.has(t) && dockState.left.includes(t) ? t : null;
+});
+// Console 收起时底栏自动收缩为标题条高度；展开或有底部面板时使用可拖拽的 consoleH
+const bottomDockAuto = computed(() => activeBottom.value === 'console' && !consoleState.open);
+const bottomDockStyle = computed(() => (bottomDockAuto.value ? { height: 'auto' } : { height: `${dockState.consoleH}px` }));
+const bottomDockOpenClass = computed(() => (activeBottom.value === 'console' ? !!consoleState.open : true));
+
+function syncDockActiveFor(id) {
+  if (!id) return;
+  if (dockState.right.includes(id)) { dockState.rightActive = id; return; }
+  if (dockState.bottom.includes(id)) { dockState.bottomActive = id; return; }
+  if (dockState.floating.some((w) => w.panel === id)) bringFloatToFront(id);
+}
+// 程序化 state.tab 赋值（store / NodeInspector / prefabStore / aiStore / selectEffect 等）自动同步停靠激活态
+watch(() => state.tab, (id) => syncDockActiveFor(id));
+watch(activeRight, (id) => {
+  if (id && dockState.rightActive !== id) dockState.rightActive = id;
+});
+function activatePanel(id) {
+  if (!id || !availableTabIds.value.has(id)) return;
+  syncDockActiveFor(id);
+  if (state.tab !== id) state.tab = id;
+}
+
+// ---- 页签拖拽（拖动 ≥5px 进入拖拽；结束后短时间屏蔽 click，避免松手误触切换） ----
+const tabDrag = ref(null);
+let tabPointer = null;
+let lastTabDragEnd = 0;
+function onTabPointerDown(id, e) {
+  if (e.button !== 0) return;
+  tabPointer = { id, x0: e.clientX, y0: e.clientY };
+  window.addEventListener('pointermove', onTabPointerMove);
+  window.addEventListener('pointerup', onTabPointerUp, { once: true });
+}
+function onTabPointerMove(e) {
+  if (!tabPointer) return;
+  const dx = e.clientX - tabPointer.x0;
+  const dy = e.clientY - tabPointer.y0;
+  if (!tabDrag.value && Math.hypot(dx, dy) < 5) return;
+  tabDrag.value = { panel: tabPointer.id, x: e.clientX, y: e.clientY, over: hitTestDock(e.clientX, e.clientY) };
+}
+function onTabPointerUp(e) {
+  window.removeEventListener('pointermove', onTabPointerMove);
+  const drag = tabDrag.value;
+  tabPointer = null;
+  tabDrag.value = null;
+  if (!drag) return;
+  lastTabDragEnd = performance.now();
+  const over = hitTestDock(e.clientX, e.clientY);
+  if (over.type === 'dock') dockPanelTo(drag.panel, over.dock, over.index);
+  else floatPanel(drag.panel, e.clientX, e.clientY);
+  activatePanel(drag.panel);
+}
+function onTabClick(id) {
+  if (performance.now() - lastTabDragEnd < 200) return;
+  activatePanel(id);
+}
+
+// ---- 左栏内置页签 / 底栏 Console 页签 ----
+function onLeftBuiltinClick(tab) {
+  if (tab && tab !== '__stack') {
+    if (state.viewMode === '2d') left2dTab.value = tab;
+    else leftTab.value = tab;
+  }
+  if (leftActiveExtra.value) {
+    const avail = availableTabIds.value;
+    const back = dockState.rightActive && avail.has(dockState.rightActive)
+      ? dockState.rightActive
+      : (avail.has('node') ? 'node' : tabs.value[0]?.id);
+    if (back) activatePanel(back);
+  }
+}
+function onBottomConsoleClick() {
+  dockState.bottomActive = 'console';
+  if (!consoleState.open) consoleState.open = true;
+}
+
+// ---- 浮动窗口回调 ----
+function onFloatFocus(panel) { bringFloatToFront(panel); }
+function onFloatRedock(panel) {
+  dockPanelTo(panel, 'right', -1);
+  activatePanel(panel);
+}
+function onFloatDockTo(panel, dock) {
+  dockPanelTo(panel, dock, -1);
+  activatePanel(panel);
+}
+
+// ---- 分隔条拖拽（左栏 / 右栏宽度，底栏高度） ----
+const mainEl = ref(null);
+const centerEl = ref(null);
+const mainStyle = computed(() => ({
+  '--left-w': `${dockState.leftW}px`,
+  '--right-w': `${dockState.rightW}px`,
+}));
+let resizeRaf = 0;
+function scheduleEditorResize() {
+  if (resizeRaf) return;
+  resizeRaf = requestAnimationFrame(() => {
+    resizeRaf = 0;
+    try { editor?.engine?.resize(); } catch { /* ignore */ }
+    try { overlayRef.value?.layout?.(); } catch { /* ignore */ }
+  });
+}
+let splitDrag = null;
+function startSplit(which, e) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  splitDrag = {
+    which,
+    x0: e.clientX,
+    y0: e.clientY,
+    leftW: dockState.leftW,
+    rightW: dockState.rightW,
+    consoleH: dockState.consoleH,
+    mainW: mainEl.value?.clientWidth || 1280,
+    centerH: centerEl.value?.clientHeight || 600,
+  };
+  document.body.classList.add(which === 'console' ? 'dock-resize-row' : 'dock-resize-col');
+  window.addEventListener('pointermove', onSplitMove);
+  window.addEventListener('pointerup', onSplitUp, { once: true });
+}
+function onSplitMove(e) {
+  const s = splitDrag;
+  if (!s) return;
+  const clampN = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+  if (s.which === 'left') {
+    const max = Math.min(560, Math.max(190, s.mainW - s.rightW - 10 - 320));
+    dockState.leftW = clampN(s.leftW + (e.clientX - s.x0), 190, max);
+  } else if (s.which === 'right') {
+    const max = Math.min(760, Math.max(300, s.mainW - s.leftW - 10 - 320));
+    dockState.rightW = clampN(s.rightW - (e.clientX - s.x0), 300, max);
+  } else {
+    const max = Math.max(140, Math.round(s.centerH * 0.72));
+    dockState.consoleH = clampN(s.consoleH - (e.clientY - s.y0), 96, max);
+  }
+  scheduleEditorResize();
+}
+function onSplitUp() {
+  window.removeEventListener('pointermove', onSplitMove);
+  splitDrag = null;
+  document.body.classList.remove('dock-resize-row', 'dock-resize-col');
+  scheduleEditorResize();
+}
+function resetSplit(which) {
+  if (which === 'left') dockState.leftW = DOCK_DEFAULTS.leftW;
+  else if (which === 'right') dockState.rightW = DOCK_DEFAULTS.rightW;
+  else dockState.consoleH = DOCK_DEFAULTS.consoleH;
+  scheduleEditorResize();
+}
+function onResetDock() {
+  resetDockLayout();
+  scheduleEditorResize();
+}
+
 const canManageUsers = computed(() => ['admin', 'superadmin'].includes(authState.user?.role || ''));
 const uiComponentCount = computed(() => state.scene?.ui?.components?.length || 0);
 const selectedComps = computed(() => selectedComponents());
@@ -608,6 +821,15 @@ async function initEditor() {
       emitOrch: emitOrchestrationEventInPlay,
       orchLogs: fetchOrchestrationLogs,
     },
+    // V2 停靠系统（Unity 风格）
+    dock: {
+      state: dockState,
+      reset: onResetDock,
+      dockPanelTo,
+      floatPanel,
+      activatePanel,
+      isCustom: isDockCustom,
+    },
     logConsole,
   };
 
@@ -667,8 +889,31 @@ watch(() => authState.user?.id, async (v) => {
   }
 });
 
+// 停靠布局变化（分隔条拖拽 / 底栏改高 / 侧栏宽度变化）后让 Babylon 引擎与 2D overlay 重新布局
+let layoutRo = null;
+watch([mainEl, centerEl], ([m, c]) => {
+  layoutRo?.disconnect();
+  layoutRo = null;
+  if (typeof ResizeObserver !== 'undefined' && (m || c)) {
+    layoutRo = new ResizeObserver(() => scheduleEditorResize());
+    if (m) layoutRo.observe(m);
+    if (c) layoutRo.observe(c);
+  }
+  scheduleEditorResize();
+});
+watch(() => dockState.floating.length, (v) => { document.body.dataset.dockFloating = String(v); }, { immediate: true });
+watch(() => dockState.right.join(','), (v) => { document.body.dataset.dockRight = v; }, { immediate: true });
+watch(() => dockState.left.join(','), (v) => { document.body.dataset.dockLeft = v; }, { immediate: true });
+watch(() => dockState.bottom.join(','), (v) => { document.body.dataset.dockBottom = v; }, { immediate: true });
+watch(() => dockState.bottomActive, (v) => { document.body.dataset.dockBottomActive = v || ''; }, { immediate: true });
+watch(() => [dockState.leftW, dockState.rightW, dockState.consoleH].join(','), (v) => { document.body.dataset.dockSizes = v; }, { immediate: true });
+watch(isDockCustom, (v) => { document.body.dataset.dockCustom = v ? '1' : '0'; }, { immediate: true });
+
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown);
+  layoutRo?.disconnect();
+  layoutRo = null;
+  if (resizeRaf) cancelAnimationFrame(resizeRaf);
 });
 
 watch(() => state.scene?.id, (v) => { document.body.dataset.sceneId = v || ''; });
@@ -863,53 +1108,118 @@ watch(
       <span class="tool-hint">Q/W/E/R 工具 · F 聚焦 · Ctrl+Z/Y · Ctrl+D 复制 · Del 删除 · Esc 取消 · Ctrl+S 保存</span>
       <span class="grow"></span>
       <span class="tool-selection" data-testid="tool-selection">{{ selectionInfo || '未选中对象' }}</span>
+      <button
+        class="tool-btn mini"
+        data-testid="dock-reset"
+        :class="{ active: isDockCustom }"
+        title="重置面板布局：分隔条宽度 / 浮动窗口 / 停靠位置（仅浏览器本地记忆，不改场景）"
+        @click="onResetDock"
+      >重置布局</button>
     </div>
 
-    <main class="studio-main">
-      <aside class="left-panel">
+    <main ref="mainEl" class="studio-main" :style="mainStyle">
+      <aside class="left-panel" :class="{ 'dock-drop-target': tabDrag?.over?.dock === 'left' }">
         <template v-if="state.viewMode === 'unified'">
           <ModelLibrary />
-          <nav class="tabs tabs-mini left-unified-tabs">
-            <button data-testid="left-tab-scene" :class="{ active: leftTab === 'scene' }" @click="leftTab = 'scene'">
+          <nav class="tabs tabs-mini left-unified-tabs" data-dock-tabs="left">
+            <button data-dock-builtin="1" data-testid="left-tab-scene" :class="{ active: !leftActiveExtra && leftTab === 'scene' }" @click="onLeftBuiltinClick('scene')">
               场景树 <span class="count">{{ (state.scene?.nodes?.length || 0) + uiComponentCount }}</span>
             </button>
-            <button data-testid="left-tab-assets" :class="{ active: leftTab === 'assets' }" @click="leftTab = 'assets'">
+            <button data-dock-builtin="1" data-testid="left-tab-assets" :class="{ active: !leftActiveExtra && leftTab === 'assets' }" @click="onLeftBuiltinClick('assets')">
               资源库
             </button>
-            <button data-testid="left-tab-prefabs" :class="{ active: leftTab === 'prefabs' }" @click="leftTab = 'prefabs'">
+            <button data-dock-builtin="1" data-testid="left-tab-prefabs" :class="{ active: !leftActiveExtra && leftTab === 'prefabs' }" @click="onLeftBuiltinClick('prefabs')">
               模板 <span class="count">{{ prefabState.items.length }}</span>
             </button>
+            <button
+              v-for="t in leftTabsView"
+              :key="t.id"
+              :data-dock-panel="t.id"
+              :data-testid="`left-dock-tab-${t.id}`"
+              :class="{ active: leftActiveExtra === t.id }"
+              :title="`${t.label}（拖动可重新停靠 / 拖出浮动）`"
+              @pointerdown="onTabPointerDown(t.id, $event)"
+              @click="onTabClick(t.id)"
+            >{{ t.label }}</button>
           </nav>
           <div class="left-tab-body">
-            <SceneTree v-if="state.scene && leftTab === 'scene'" include-components />
+            <template v-if="leftActiveExtra">
+              <div class="panel-body left-dock-panel">
+                <component :is="panelComp(leftActiveExtra)" v-if="panelComp(leftActiveExtra)" />
+              </div>
+            </template>
+            <SceneTree v-else-if="state.scene && leftTab === 'scene'" include-components />
             <AssetLibrary v-else-if="leftTab === 'assets'" />
             <PrefabLibrary v-else-if="leftTab === 'prefabs'" />
           </div>
         </template>
         <template v-else-if="state.viewMode === '3d'">
-          <div class="panel-head">模型库 <span class="count">{{ state.models?.length || 0 }}</span></div>
-          <ModelLibrary />
-          <div class="panel-head">场景树 <span class="count">{{ state.scene?.nodes?.length || 0 }}</span></div>
-          <SceneTree v-if="state.scene" />
-          <div class="panel-head">Prefab 模板 <span class="count">{{ prefabState.items.length }}</span></div>
-          <PrefabLibrary />
+          <nav v-if="leftTabsView.length" class="tabs tabs-mini left-unified-tabs" data-dock-tabs="left">
+            <button data-dock-builtin="1" :class="{ active: !leftActiveExtra }" @click="onLeftBuiltinClick('__stack')">模型 / 场景树</button>
+            <button
+              v-for="t in leftTabsView"
+              :key="t.id"
+              :data-dock-panel="t.id"
+              :data-testid="`left-dock-tab-${t.id}`"
+              :class="{ active: leftActiveExtra === t.id }"
+              :title="`${t.label}（拖动可重新停靠 / 拖出浮动）`"
+              @pointerdown="onTabPointerDown(t.id, $event)"
+              @click="onTabClick(t.id)"
+            >{{ t.label }}</button>
+          </nav>
+          <template v-if="leftActiveExtra">
+            <div class="left-tab-body">
+              <div class="panel-body left-dock-panel">
+                <component :is="panelComp(leftActiveExtra)" v-if="panelComp(leftActiveExtra)" />
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <div class="panel-head">模型库 <span class="count">{{ state.models?.length || 0 }}</span></div>
+            <ModelLibrary />
+            <div class="panel-head">场景树 <span class="count">{{ state.scene?.nodes?.length || 0 }}</span></div>
+            <SceneTree v-if="state.scene" />
+            <div class="panel-head">Prefab 模板 <span class="count">{{ prefabState.items.length }}</span></div>
+            <PrefabLibrary />
+          </template>
         </template>
         <template v-else>
           <div class="panel-head">2D 资源 <span class="count">{{ uiComponentCount }}</span></div>
-          <nav class="tabs tabs-mini">
-            <button :class="{ active: left2dTab === 'library' }" @click="left2dTab = 'library'">组件库</button>
-            <button :class="{ active: left2dTab === 'layers' }" @click="left2dTab = 'layers'">图层</button>
-            <button data-testid="left2d-tab-prefabs" :class="{ active: left2dTab === 'prefabs' }" @click="left2dTab = 'prefabs'">模板</button>
+          <nav class="tabs tabs-mini" data-dock-tabs="left">
+            <button data-dock-builtin="1" :class="{ active: !leftActiveExtra && left2dTab === 'library' }" @click="onLeftBuiltinClick('library')">组件库</button>
+            <button data-dock-builtin="1" :class="{ active: !leftActiveExtra && left2dTab === 'layers' }" @click="onLeftBuiltinClick('layers')">图层</button>
+            <button data-dock-builtin="1" data-testid="left2d-tab-prefabs" :class="{ active: !leftActiveExtra && left2dTab === 'prefabs' }" @click="onLeftBuiltinClick('prefabs')">模板</button>
+            <button
+              v-for="t in leftTabsView"
+              :key="t.id"
+              :data-dock-panel="t.id"
+              :data-testid="`left-dock-tab-${t.id}`"
+              :class="{ active: leftActiveExtra === t.id }"
+              :title="`${t.label}（拖动可重新停靠 / 拖出浮动）`"
+              @pointerdown="onTabPointerDown(t.id, $event)"
+              @click="onTabClick(t.id)"
+            >{{ t.label }}</button>
           </nav>
           <div class="panel-body">
-            <ComponentLibrary v-if="left2dTab === 'library'" />
+            <template v-if="leftActiveExtra">
+              <component :is="panelComp(leftActiveExtra)" v-if="panelComp(leftActiveExtra)" />
+            </template>
+            <ComponentLibrary v-else-if="left2dTab === 'library'" />
             <LayerList v-else-if="left2dTab === 'layers'" />
             <PrefabLibrary v-else />
           </div>
         </template>
       </aside>
 
-      <section class="center-panel">
+      <div
+        class="dock-splitter-v"
+        data-testid="split-left"
+        title="拖动调整左栏宽度（双击复位）"
+        @pointerdown="startSplit('left', $event)"
+        @dblclick="resetSplit('left')"
+      ></div>
+
+      <section class="center-panel" ref="centerEl">
         <div
           v-show="state.viewMode !== '2d'"
           class="canvas-shell"
@@ -961,44 +1271,118 @@ watch(
         </div>
         <Canvas2DEditor v-if="state.viewMode === '2d'" />
         <PlayOverlay />
-        <ConsolePanel />
+        <div
+          class="dock-bottom"
+          data-testid="dock-bottom"
+          :class="{
+            'is-auto': bottomDockAuto,
+            'is-open': bottomDockOpenClass,
+            'dock-drop-target': tabDrag?.over?.dock === 'bottom',
+          }"
+          :style="bottomDockStyle"
+        >
+          <div
+            v-if="!bottomDockAuto"
+            class="dock-resizer-h"
+            data-testid="split-console"
+            title="拖动调整底部面板高度（双击复位）"
+            @pointerdown="startSplit('console', $event)"
+            @dblclick="resetSplit('console')"
+          ></div>
+          <nav v-if="bottomTabsView.length" class="tabs tabs-mini dock-tabs-bottom" data-dock-tabs="bottom">
+            <button
+              data-dock-console="1"
+              data-testid="bottom-tab-console"
+              :class="{ active: activeBottom === 'console' }"
+              title="Console（内置）"
+              @click="onBottomConsoleClick"
+            >Console</button>
+            <button
+              v-for="t in bottomTabsView"
+              :key="t.id"
+              :data-dock-panel="t.id"
+              :data-testid="`bottom-dock-tab-${t.id}`"
+              :class="{ active: activeBottom === t.id }"
+              :title="`${t.label}（拖动可重新停靠 / 拖出浮动）`"
+              @pointerdown="onTabPointerDown(t.id, $event)"
+              @click="onTabClick(t.id)"
+            >{{ t.label }}</button>
+          </nav>
+          <div class="dock-bottom-body">
+            <ConsolePanel v-show="activeBottom === 'console'" />
+            <div v-if="activeBottom !== 'console'" class="panel-body bottom-panel-body">
+              <component :is="panelComp(activeBottom)" v-if="panelComp(activeBottom)" />
+            </div>
+          </div>
+        </div>
         <transition name="fade">
           <div v-if="state.message" class="studio-toast" :class="state.messageLevel">{{ state.message }}</div>
         </transition>
         <div v-if="!state.ready" class="canvas-loading">加载场景中…</div>
       </section>
 
-      <aside class="right-panel">
-        <nav class="tabs">
-          <button v-for="t in tabs" :key="t.id" :class="{ active: state.tab === t.id }" @click="state.tab = t.id">
-            {{ t.label }}
-            <span v-if="t.id === 'bindings' && rulesCount" class="tab-badge">{{ rulesCount }}</span>
-            <span v-if="t.id === 'twins' && twinState.types.length + twinState.instances.length" class="tab-badge">{{ twinState.types.length }}/{{ twinState.instances.length }}</span>
-            <span v-if="t.id === 'validation' && !state.validation.ok" class="tab-dot"></span>
-          </button>
+      <div
+        class="dock-splitter-v"
+        data-testid="split-right"
+        title="拖动调整右栏宽度（双击复位）"
+        @pointerdown="startSplit('right', $event)"
+        @dblclick="resetSplit('right')"
+      ></div>
+
+      <aside class="right-panel" :class="{ 'dock-drop-target': tabDrag?.over?.dock === 'right' }">
+        <nav class="tabs" data-dock-tabs="right">
+          <button
+            v-for="t in rightTabsView"
+            :key="t.id"
+            :data-dock-panel="t.id"
+            :class="{ active: activeRight === t.id }"
+            :title="`${t.label}（拖动可重排 / 停靠到左栏、底栏 / 拖出浮动窗口）`"
+            @pointerdown="onTabPointerDown(t.id, $event)"
+            @click="onTabClick(t.id)"
+          >{{ t.label }}<span v-if="t.id === 'bindings' && rulesCount" class="tab-badge">{{ rulesCount }}</span><span v-if="t.id === 'twins' && twinState.types.length + twinState.instances.length" class="tab-badge">{{ twinState.types.length }}/{{ twinState.instances.length }}</span><span v-if="t.id === 'validation' && !state.validation.ok" class="tab-dot"></span></button>
         </nav>
         <div class="panel-body" v-if="state.ready">
-          <NodeInspector v-if="state.tab === 'node'" />
-          <EnvironmentPanel v-else-if="state.tab === 'env'" />
-          <MaterialPanel v-else-if="state.tab === 'materials'" />
-          <EffectsPanel v-else-if="state.tab === 'fx'" />
-          <AnimationPanel v-else-if="state.tab === 'animation'" />
-          <Aux3DPanel v-else-if="state.tab === 'aux3d'" />
-          <ComponentInspector v-else-if="state.tab === 'component'" />
-          <CanvasSettings v-else-if="state.tab === 'canvas2d'" />
-          <BindingsPanel v-else-if="state.tab === 'bindings'" />
-          <EventsPanel v-else-if="state.tab === 'events'" />
-          <OrchestrationPanel v-else-if="state.tab === 'orchestration'" />
-          <TwinPanel v-else-if="state.tab === 'twins'" />
-          <ValidationPanel v-else-if="state.tab === 'validation'" />
-          <JsonPanel v-else-if="state.tab === 'json'" />
-          <GovernancePanel v-else-if="state.tab === 'governance'" />
-          <AnalysisPanel v-else-if="state.tab === 'analysis'" />
-          <SimulationPanel v-else-if="state.tab === 'simulation'" />
-          <ReleasePanel v-else-if="state.tab === 'release' && can('canPublish')" />
+          <template v-if="activeRight && panelComp(activeRight)">
+            <component :is="panelComp(activeRight)" :key="activeRight" />
+          </template>
+          <div v-else class="dock-empty">
+            右侧暂无页签 · 把页签拖回右栏，或点工具条「重置布局」恢复默认
+          </div>
         </div>
       </aside>
     </main>
+
+    <!-- 浮动面板窗口（拖出的页签） -->
+    <DockFloating
+      v-for="w in floatWins"
+      :key="w.panel"
+      :win="w"
+      :title="tabLabel(w.panel)"
+      :active="state.tab === w.panel"
+      @focus="onFloatFocus(w.panel)"
+      @redock="onFloatRedock(w.panel)"
+      @dockto="(d) => onFloatDockTo(w.panel, d)"
+    >
+      <div class="panel-body" v-if="state.ready && panelComp(w.panel)">
+        <component :is="panelComp(w.panel)" :key="w.panel" />
+      </div>
+    </DockFloating>
+
+    <!-- 页签拖拽幽灵 + 停靠插入指示线 -->
+    <div
+      v-if="tabDrag"
+      class="dock-drag-ghost"
+      :style="{ left: `${tabDrag.x + 12}px`, top: `${tabDrag.y + 10}px` }"
+    >{{ tabLabel(tabDrag.panel) }}</div>
+    <div
+      v-if="tabDrag && tabDrag.over && tabDrag.over.type === 'dock'"
+      class="dock-drop-line"
+      :style="{
+        left: `${tabDrag.over.lineX}px`,
+        top: `${tabDrag.over.top}px`,
+        height: `${Math.max(12, tabDrag.over.bottom - tabDrag.over.top)}px`,
+      }"
+    ></div>
 
     <footer class="statusbar">
       <span>scene: <b class="mono">{{ state.scene?.id || '—' }}</b></span>

@@ -114,12 +114,13 @@ input[type="color"] { width: 34px; height: 26px; padding: 1px 2px; background: #
 .validation-pill.warn { color: #ffd9a1; border-color: #72501f; background: #241b0e; }
 .validation-pill.bad { color: #ffb3b3; border-color: #702f35; background: #2a1115; }
 
-/* main grid */
+/* main grid（V2 停靠系统：列宽由 dockState 注入的 CSS 变量驱动，默认 278 / 432 与原布局一致） */
 .studio-main {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 278px minmax(0, 1fr) 432px;
+  grid-template-columns: var(--left-w, 278px) minmax(0, 1fr) var(--right-w, 432px);
 }
 .left-panel, .right-panel {
   background: var(--panel);
@@ -1518,3 +1519,193 @@ input[type="color"] { width: 34px; height: 26px; padding: 1px 2px; background: #
 .orch-flow-node.disabled { opacity: 0.45; }
 .orch-flow-node.current { box-shadow: 0 0 0 2px #4fa3ff, 0 0 12px rgba(79, 163, 255, 0.45); }
 .orch-flow-wrap .orch-flow-empty { font-size: 11px; opacity: 0.6; padding: 2px 1px; }
+
+/* ===================== V2 停靠系统（Unity 风格） ===================== */
+/* 分隔条：绝对定位覆盖在栏边界上（默认布局几何不变，仅多出 7px 抓取热区） */
+.dock-splitter-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  z-index: 14;
+  cursor: col-resize;
+  background: transparent;
+  touch-action: none;
+}
+.dock-splitter-v[data-testid="split-left"] { left: calc(var(--left-w, 278px) - 3px); }
+.dock-splitter-v[data-testid="split-right"] { right: calc(var(--right-w, 432px) - 3px); }
+.dock-splitter-v::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: transparent;
+  transition: background .12s ease, box-shadow .12s ease;
+}
+.dock-splitter-v:hover::after,
+body.dock-resize-col .dock-splitter-v::after {
+  background: var(--accent);
+  box-shadow: 0 0 7px rgba(79, 209, 255, .65);
+}
+body.dock-resize-col,
+body.dock-resize-col * { cursor: col-resize !important; user-select: none !important; }
+body.dock-resize-row,
+body.dock-resize-row * { cursor: row-resize !important; user-select: none !important; }
+body.dock-dragging,
+body.dock-dragging * { user-select: none !important; }
+
+/* 底部停靠区（默认只含 Console：与旧版覆盖式 Console 抽屉视觉一致） */
+.dock-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: rgba(8, 13, 21, .96);
+  backdrop-filter: blur(4px);
+}
+.dock-bottom.is-auto { height: auto; }
+.dock-bottom.is-open { box-shadow: 0 -8px 24px rgba(0, 0, 0, .35); }
+.dock-resizer-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 8px;
+  z-index: 3;
+  cursor: row-resize;
+  touch-action: none;
+}
+.dock-resizer-h::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 1px;
+  background: transparent;
+  transition: background .12s ease, box-shadow .12s ease;
+}
+.dock-resizer-h:hover::after,
+body.dock-resize-row .dock-resizer-h::after {
+  background: var(--accent);
+  box-shadow: 0 0 7px rgba(79, 209, 255, .65);
+}
+.dock-tabs-bottom { flex: none; border-bottom: 1px solid var(--line-soft); background: #0a111c; }
+.dock-bottom-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* 底栏内的 Console 由绝对定位改为静态填充（外层 .dock-bottom 负责背景 / 边框 / 高度） */
+.dock-bottom .console-panel {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  max-height: none;
+  border-top: 0;
+  background: transparent;
+  backdrop-filter: none;
+  flex: 1;
+  min-height: 0;
+}
+.dock-bottom .console-panel:not(.open) { flex: none; }
+.dock-bottom .console-panel.open,
+.dock-bottom .console-panel.open:hover { box-shadow: none; }
+.dock-bottom .console-list { max-height: none; }
+.bottom-panel-body { flex: 1; min-height: 0; overflow: auto; }
+
+/* 左栏停靠面板 / 空态 */
+.left-dock-panel { flex: 1; min-height: 0; overflow: auto; }
+.dock-empty { padding: 26px 16px; color: var(--dim); font-size: 12px; text-align: center; line-height: 1.7; }
+
+/* 页签拖拽幽灵 + 插入指示线 + 落点高亮 */
+.dock-drag-ghost {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(79, 209, 255, .65);
+  background: rgba(13, 32, 48, .94);
+  color: #dff3ff;
+  font-size: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  white-space: nowrap;
+}
+.dock-drop-line {
+  position: fixed;
+  z-index: 199;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(79, 209, 255, .85);
+  pointer-events: none;
+}
+.dock-drop-target { outline: 1px dashed rgba(79, 209, 255, .6); outline-offset: -2px; }
+
+/* 浮动面板窗口 */
+.dock-float {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #2a4866;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.dock-float.is-active { border-color: rgba(79, 209, 255, .7); box-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(79, 209, 255, .25); }
+.dock-float-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 11px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #101b2b, #0b1420);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.dock-float.is-active .dock-float-head { background: linear-gradient(180deg, #14263a, #0c1726); }
+.dock-float-title { font-size: 12.5px; font-weight: 600; color: #dff3ff; letter-spacing: .02em; }
+.dock-float-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.dock-float-btn:hover { background: #17304a; border-color: #2b5274; color: #dff3ff; }
+.dock-float-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.dock-float-body > .panel-body { flex: 1; min-height: 0; overflow: auto; }
+.dock-float-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 0 50%, rgba(120, 160, 200, .55) 50% 58%, transparent 58% 70%, rgba(120, 160, 200, .55) 70% 78%, transparent 78%);
+}
+body[data-dock-drop="left"] .left-panel,
+body[data-dock-drop="right"] .right-panel,
+body[data-dock-drop="bottom"] .dock-bottom { outline: 1px dashed rgba(79, 209, 255, .75); outline-offset: -2px; }
+.tabs button { user-select: none; touch-action: none; }

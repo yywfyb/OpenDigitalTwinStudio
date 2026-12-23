@@ -3736,6 +3736,42 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
 - **回归**：`verify-effects` **81/81 PASS**、`verify-unity` **52/52 PASS**（`SceneOverlayEditor.vue` Esc 改动）、`verify-studio-2d` **PASS**（`Canvas2DEditor.vue` Esc 改动）。
 - **限制**：仅平移（`offset` 三轴，沿世界轴；吸附沿用全局开关 0.5 m 步进）；标记为固定外观球体；一次只定位一个特效；无「自动创建锚点 group」；2D overlay 无特效层。
 
+## Studio Unity 风格停靠布局验证（2026-12-23，可拖拽分隔条 / 页签拖出浮动 / 停靠左栏与底栏 / 重排 / 持久化）
+
+- **需求**：「这个页面支不支持动态调整栏的高度之类的 做成类似 unity 那种」→ 选 V2 方案：不仅要能拖分隔条，还要像 Unity 一样把页签拖出来成浮动窗口、再拖到任意停靠区。
+- **实现**：
+  - `studio/src/editor/dockStore.js`（新建）：`reactive dockState = { leftW:278, rightW:432, consoleH:240, right:[18 个面板], left:[], bottom:[], rightActive:'node', bottomActive:'console', floating:[], zTop:100 }`；`DOCK_LIMITS = { leftW:[190,560], rightW:[300,760], consoleH:[96,640], centerMin:320, floatMinW:280, floatMinH:180 }`；localStorage key `odts-studio-dock-v2`（`{v:2,…}`，去 `z` 存储），deep watch 150ms 防抖保存；载入 `normalize()` 钳制数值、按 right→left→bottom→floating 去重、缺失面板补齐到右侧末尾、校验 `rightActive/bottomActive`、浮动窗 `z = 101+序号`；
+  - 操作函数：`dockPanelTo(id, dock, index=-1)`（同容器向后移动索引 -1 修正；停靠 right/bottom 同步激活）、`floatPanel(id, x, y)`（已有浮动窗只置顶；新建窗宽 `clamp(vw*0.3,280,460)` 高 `clamp(vh*0.52,180,520)`，左上角偏移 `(-70,-16)` 并钳制在视口内）、`moveFloat`（x 允许 `-w+120 .. vw-120`，y `0 .. vh-36`）、`resizeFloat`（宽高钳制到视口 16px 内）、`bringFloatToFront`、`resetDockLayout`、`isDockCustom`；
+  - `hitTestDock(x, y)` 纯 DOM 矩形几何（不依赖 `elementFromPoint`，避免被拖动中的浮动窗自身遮挡）：先测 `[data-dock-tabs]` 页签条（按 `[data-dock-panel]` 按钮中点计算插入 `index` 与落点竖线 `lineX/top/bottom`），再测 `.left-panel / .right-panel / .dock-bottom` 容器空白区（`index:-1` 追加到末尾），否则返回 `{type:'float'}`；
+  - `studio/src/App.vue`：网格列改为 `var(--left-w, 278px) minmax(0,1fr) var(--right-w, 432px)`（`mainStyle` 注入）；三条分隔条热区（`split-left / split-right / split-console`，均为绝对定位 7px / 8px 宽热区，不占布局），`startSplit(which, e)` 的 window pointermove/up 拖动，左 `clamp(start.leftW+dx, 190, min(560, mainW-rightW-10-320))`、右 `clamp(start.rightW-dx, 300, min(760, mainW-leftW-10-320))`、Console `clamp(start.consoleH-dy, 96, max(140, centerH*0.72))`；`scheduleEditorResize()` rAF 节流调 `editor.engine.resize()` + `overlayRef.layout()`；ResizeObserver 监听 `main/center` 尺寸变化；双击分隔条 `resetSplit(which)`；工具条「重置布局」`onResetDock()`；
+  - 底栏 `.dock-bottom` 是 `.center-panel` 内 `position:absolute; left:0; right:0; bottom:0; z-index:12` 的覆盖层（沿用旧 ConsolePanel 的定位/背景/边框/blur，**不挤压画布**，默认 240 时画布几何与旧版一致）；`.dock-bottom .console-panel` 改为 `position:static; flex:1; min-height:0; border-top:0; background:transparent; backdrop-filter:none; box-shadow:none`；`bottomDockAuto = bottomActive==='console' && !consoleState.open` 时 `height:auto`；底部页签条 `.dock-tabs-bottom` 仅在 `bottomTabsView.length > 0` 时渲染（默认无 → 旧 DOM 不变），含内置「Console」（`data-testid="bottom-tab-console"`）与停靠页签；`ConsolePanel` 改 `v-show="activeBottom==='console'"`；
+  - 页签拖拽：`onTabPointerDown(id, e)`（仅左键）记录起点，位移 ≥5px 进入 `tabDrag = { panel, x, y, over: hitTestDock(x,y) }`（渲染 `.dock-drag-ghost` 与 `.dock-drop-line`）；pointerup 记录 `lastTabDragEnd = performance.now()`，按最终命中执行 `dockPanelTo(panel, over.dock, over.index)` 或 `floatPanel(panel, x, y)` 并 `activatePanel(panel)`；`onTabClick` 在 200ms 内忽略以防止拖动后误切；
+  - 激活态与 `state.tab` 解耦又双向同步：`availableTabIds`、`rightTabsView / leftTabsView / bottomTabsView = viewTabs(dockState.x)`；`activeRight`（`state.tab` 在 right 且可用优先，否则 `rightActive`，否则首个右栏页签）、`activeBottom`（`bottomActive` 若为有效底部页签则用之，否则 `'console'`）、`leftActiveExtra`（`state.tab` 在 left 且可用时即它）；`watch(() => state.tab)` → `syncDockActiveFor(id)` 让 store 里任何 `state.tab = …`（NodeInspector / aiStore / prefabStore / selectEffect 等）自动同步停靠激活态并置顶浮动窗；`watch(activeRight)` 回写 `rightActive`；`activatePanel(id)` 校验可用 → `syncDockActiveFor` → `state.tab = id`；`PANEL_COMPONENTS` 映射 18 个面板（`release` 仍走 `can('canPublish')` 门禁，无权限时显示空态）；
+  - 左栏三套视图（unified / 3d / 2d）页签条加 `data-dock-tabs="left"`，内置按钮加 `data-dock-builtin="1"` 与 `!leftActiveExtra &&` 激活条件、点击改走 `onLeftBuiltinClick(tab)`（有停靠面板激活时点内置页签会同时 `activatePanel(rightActive || 'node' || tabs[0])` 回到内置视图），停靠页签 `v-for="t in leftTabsView"` 追加在内置按钮之后（2D 的 `.tabs-mini button:nth-child(2)` 仍是「图层」）；3D 左栏仅当 `leftTabsView.length` 时渲染停靠页签条，否则三堆叠结构逐字不变；
+  - `studio/src/components/DockFloating.vue`（新建）：`fixed` 定位浮动窗（inline `left/top/width/height/zIndex`），标题栏 `data-testid="float-head"` 拖动（`moveFloat` + 拖动中 `hitTestDock` 写 `body.dataset.dockDrop`，松手 `emit('dockto', dock)` 停靠）、双击 `emit('redock')`；⇥ 按钮 `data-testid="float-redock"`；右下角 `data-testid="float-resize"` 拖动缩放；`@pointerdown` 置顶并 `emit('focus')`；z-index 101+（低于弹窗模态 1180+），ghost 200、落点线 199、分隔条 14；
+  - `window.__DT_STUDIO__.dock = { state: dockState, reset: onResetDock, dockPanelTo, floatPanel, activatePanel, isCustom: isDockCustom }`；`body.dataset` 新增 `dockFloating / dockRight / dockLeft / dockBottom / dockBottomActive / dockSizes("leftW,rightW,consoleH") / dockCustom('1'|'0')`。
+- **新增验证 `tools/verify/verify-dock.mjs`（**42/42 PASS**，无头 Chrome 9228 + Studio 5190，1600×1000 视口，`logs/verify-dock-summary.txt`）**：
+  - 全部交互用 CDP `Input.dispatchMouseEvent` 真实指针事件驱动：
+  - A 默认布局：18 个页签全在右栏、无浮动窗、无底部页签条、Console 可见、`dockCustom='0'`，真实点击「材质」「节点」页签生效；
+  - B 左分隔条拖动 +90（278→368，引擎 `renderWidth` 890→800）→ 拖到上限 560 → 下限 190 → 双击复位 278；
+  - C 右分隔条拖动 -80（432→512）→ 下限 300 → 复位 432；
+  - D Console 高度 +90（240→330）→ 下限 96 → 复位 240（截图 `logs/dock-default.png`）；
+  - E 拖「特效」页签到视口中部 → 浮动窗 460×520 @ (690,414)、右栏移除 fx、`state.tab='fx'`、`dockFloating='1'`、`dockCustom='1'`、`rightActive` 回退 `'node'`（截图 `logs/dock-float.png`）；
+  - F 浮动窗标题栏拖动 +55/+35、右下角缩放 +20/+30；
+  - G 点 ⇥ → fx 回到右栏末尾并激活、右栏显示特效面板、`dockFloating='0'`；
+  - H 再拖出 fx，再把标题栏拖到底栏空白区松手 → `bottom=['fx']`、`bottomActive='fx'`、底部页签条含 Console + 特效、底栏显示特效面板且 Console 隐藏；点底部「Console」/「特效」页签互切（截图 `logs/dock-bottom.png`）；
+  - I 右栏页签条滚回最左后把「材质」拖到「环境/相机」前 → 右栏顺序 `node,component,canvas2d,materials,env,…`（截图 `logs/dock-reorder.png`）；
+  - J 把「事件」拖到左栏 → `left=['events']`、左栏渲染事件面板、`tab='events'`；点左栏内置「场景树」→ 回到内置视图、`tab` 回到右侧激活页签；点左栏「事件」页签恢复（截图 `logs/dock-left.png`）；
+  - K 等防抖后读 localStorage 与内存一致（right 不含 events/fx）；`Page.reload` 后布局完整保留（activeRight=node、底栏 fx 显示、Console 隐藏、左栏 events 页签仍在、左栏回到内置视图、`dockCustom='1'`），刷新后点左栏 events 页签仍能显示（截图 `logs/dock-reloaded.png`）；
+  - L 点工具条「重置布局」→ 尺寸与 18 页签顺序全部恢复默认、`dockCustom='0'`、Console 可见 240、localStorage 同步默认（截图 `logs/dock-reset.png`）；
+  - M 全程零页面异常 / `console.error`。
+  - 脚本 `finally` 关闭 ws、kill Chrome、删除临时 profile；已加入 `tools/regression/run-regression.sh`（30→31 套）。
+- **回归**（2026-12-23，全量 31 套 `bash tools/regression/run-regression.sh`）：
+  - 通过 25 套：validate-scene、verify-auth、verify-runtime、verify-studio、verify-studio-2d、verify-studio-3d、verify-script、verify-linkage、verify-ai、verify-animation、verify-effects、verify-fx-gizmo、verify-dock（67s）、verify-orchestration、verify-orch-flow、verify-prefab、verify-studio-unified、verify-studio-materials、verify-shader、verify-release、verify-unity、verify-model-formats、viewer-build、studio-build（首轮 24 套，`verify-render` 修复后重跑 **76/76 PASS** 共计 25 套）；
+  - **连带发现并修复的真实产品 bug**：上一里程碑的定位标记球 `__dt_fx_marker` 被 `registerShadowCasters` 计入阴影投影/接收，Studio 基线阴影计数变成 18/19（期望 17/18）导致 `verify-render` 失败 → `viewer/src/runtime/buildScene.js` 跳过 `metadata.dtFxMarker` 辅助网格并 `receiveShadows = false`；修复后重跑 `verify-render` **76/76 PASS**，`verify-runtime`、`verify-effects` **81/81**、`verify-fx-gizmo` **46/46**、`verify-unity` **52/52** 均 PASS；
+  - 环境受限未通过 6 套（与本次改动无关，本机 ThingsBoard 8080 / Docker Desktop 网关未运行，`curl 127.0.0.1:8080` 返回 000、`docker ps` 连不上 npipe）：`verify-mcp`（runtime.status tb 不可达）、`verify-twin`（`twin-fetch-devices` 等 TB 设备）、`verify-gateway`（网关容器 dt-tb-gateway 未运行）、`verify-governance` / `verify-analysis` / `verify-simulation`（`fetch failed ECONNREFUSED 8080`）；启动 Docker Desktop + ThingsBoard 后需重跑这 6 套确认。
+- **限制**：不做跨浏览器窗口撕出、不做停靠网格嵌套再拆分（仅左/右/底三区）；浮动窗尺寸与位置仅存本机 localStorage（不随场景 JSON 同步）；左栏 3D 视图需先把页签拖入左栏后才出现页签条；底部 Console 为覆盖层而非挤压画布（与旧版一致，可拖 Console 高度看清下方画布）；不支持同时多选页签。
+
 ## 安全说明与遗留风险
 
 - 所有服务仅监听本机（127.0.0.1 / localhost），未对局域网开放；请勿在公网暴露 8080/1883 端口。

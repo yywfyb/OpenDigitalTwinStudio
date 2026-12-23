@@ -447,6 +447,11 @@ export function registerShadowCasters(scene, shadow) {
   for (const mesh of scene.meshes) {
     if (!mesh || !mesh.material) continue;
     if (/sky|label/i.test(mesh.name)) continue;
+    // Studio 编辑器专用辅助网格（如特效定位标记球 __dt_fx_marker）不参与投影/接收阴影
+    if (mesh.metadata && mesh.metadata.dtFxMarker) {
+      mesh.receiveShadows = false;
+      continue;
+    }
     const isGround = /(^|\.)ground$/i.test(mesh.name) || /^(road|lawn)/i.test(mesh.name);
     const alpha = mesh.material.alpha;
     const transparent = typeof alpha === 'number' && alpha < 1;
