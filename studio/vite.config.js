@@ -1137,6 +1137,24 @@ function sceneApiPlugin() {
           return res.end(fs.readFileSync(full));
         }
 
+        // ③ IBL 全景资源静态服务（viewer/public/textures/*：.hdr / 等距柱状图片）
+        if (url.pathname.startsWith('/textures/') && (req.method === 'GET' || req.method === 'HEAD')) {
+          let rel = String(url.pathname.slice('/textures/'.length));
+          try { rel = decodeURIComponent(rel); } catch { return res.status(404).end('not found'); }
+          if (!rel || rel.includes('..') || rel.includes('\\') || rel.includes('\0') || !/^[A-Za-z0-9][A-Za-z0-9._/-]*\.(hdr|png|jpe?g|webp)$/i.test(rel)) {
+            res.statusCode = 404; return res.end('not found');
+          }
+          const full = path.join(VIEWER, 'public', 'textures', rel);
+          if (!fs.existsSync(full)) { res.statusCode = 404; return res.end('texture not found'); }
+          const ext = path.extname(full).toLowerCase();
+          const types = { '.hdr': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+          res.setHeader('Content-Type', types[ext] || 'application/octet-stream');
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          if (req.method === 'HEAD') return res.end();
+          return res.end(fs.readFileSync(full));
+        }
+
         // glTF 资源静态服务（Studio 视口直接加载 /models/*.glb；Runtime 侧由 viewer 自己托管）
         if (url.pathname.startsWith('/models/') && (req.method === 'GET' || req.method === 'HEAD')) {
           const rel = safeModelRelPath(url.pathname.slice('/models/'.length));

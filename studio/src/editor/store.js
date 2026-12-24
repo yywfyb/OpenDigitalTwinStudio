@@ -3,6 +3,7 @@ import { reactive, watch, nextTick } from 'vue';
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from '@viewer/public/schemas/scene.schema.json';
 import { matchPattern } from '@viewer/src/runtime/util.js';
+import { detectRenderQuality } from '@viewer/src/runtime/lighting.js';
 import { preloadModels } from '@viewer/src/runtime/models.js';
 import { checkScriptSyntax, resolveScriptCode } from '@viewer/src/runtime/scriptSandbox.js';
 import { tryParseExpression, exprIdentifiers, exprUnsafeMembers } from '@viewer/src/runtime/twinExpr.js';
@@ -110,6 +111,8 @@ export const state = reactive({
   animationPreview: null,
   fxQuality: 'high',
   renderQuality: 'high',
+  renderQualityRequested: 'high',
+  renderQualityPersist: false,
 });
 
 let editor = null;
@@ -360,6 +363,17 @@ export async function applyScene(json, file, { dirty = false, keepHistory = fals
   suppressDirty = true;
   state.scene = json;
   state.file = file;
+  // ③ 场景可携带默认渲染质量（environment.renderQuality，含 auto）；URL ?renderQuality 仍优先
+  const sceneRQ = json && json.environment && json.environment.renderQuality;
+  if (['auto', 'low', 'medium', 'high'].includes(sceneRQ)) {
+    state.renderQualityRequested = sceneRQ;
+    state.renderQualityPersist = true;
+    state.renderQuality = sceneRQ === 'auto' ? detectRenderQuality().quality : sceneRQ;
+  } else {
+    state.renderQualityRequested = 'high';
+    state.renderQualityPersist = false;
+    state.renderQuality = 'high';
+  }
   state.selectedId = null;
   state.selectedIds = [];
   state.selectedComponentIds = [];
@@ -375,6 +389,7 @@ export async function applyScene(json, file, { dirty = false, keepHistory = fals
     if (editor) {
       // glTF 模型先预加载（容器缓存），再同步构建节点
       try { await preloadModels(editor.scene, json); } catch (_) { /* 失败走占位兜底 */ }
+      editor.setRenderQuality?.(state.renderQuality);
       editor.load(snapshot());
       editor.setContentVisible?.(state.show3dLayer);
       publishRenderState();
@@ -1189,19 +1204,37 @@ export function applyEnvironmentSoon() {
   }, 120);
 }
 
-// ③ 光照/阴影/渲染质量：预览档位（仅影响预览与 dataset，不写入 scene.json）
+// ③ 光照/阴影/渲染质量：预览档位（仅影响预览与 dataset；默认不写 scene.json，勾选持久化后写 environment.renderQuality）
 export function setRenderQuality(quality) {
-  state.renderQuality = quality === 'low' ? 'low' : 'high';
+  const q = ['auto', 'low', 'medium', 'high'].includes(String(quality)) ? String(quality) : 'high';
+  state.renderQualityRequested = q;
+  state.renderQuality = q === 'auto' ? detectRenderQuality().quality : q;
+  if (state.renderQualityPersist && state.scene) {
+    state.scene.environment = state.scene.environment || {};
+    state.scene.environment.renderQuality = q;
+    state.dirty = true;
+  }
   editor?.setRenderQuality?.(state.renderQuality);
   publishRenderState();
 }
 
-// ③：把编辑场景的渲染态（IBL / 阴影 / 灯光 / 辉光 / 后处理）发布到 dataset，供无头验证与排查
+export function setRenderQualityPersist(persist) {
+  state.renderQualityPersist = !!persist;
+  if (!state.scene) return;
+  state.scene.environment = state.scene.environment || {};
+  if (state.renderQualityPersist) state.scene.environment.renderQuality = state.renderQualityRequested;
+  else delete state.scene.environment.renderQuality;
+  state.dirty = true;
+}
+
+// ③：把编辑场景的渲染态（IBL / 阴影 / 灯光 / 辉光 / 点光阴影 / 后处理）发布到 dataset，供无头验证与排查
 export function publishRenderState() {
   document.body.dataset.renderQuality = state.renderQuality;
+  document.body.dataset.renderQualityRequested = state.renderQualityRequested || state.renderQuality;
   const info = editor?.renderState?.();
   if (!info) return;
   document.body.dataset.shadows = info.shadows ? JSON.stringify(info.shadows) : 'off';
+  document.body.dataset.pointShadows = info.pointShadows ? JSON.stringify(info.pointShadows) : 'off';
   document.body.dataset.ibl = info.ibl && info.ibl.enabled ? JSON.stringify(info.ibl) : 'off';
   document.body.dataset.lights = JSON.stringify(info.lights || {});
   document.body.dataset.glow = info.glow ? JSON.stringify(info.glow) : 'off';

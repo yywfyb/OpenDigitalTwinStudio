@@ -965,17 +965,45 @@
               "type": "boolean",
               "default": false,
               "description": "③：是否让半透明材质参与投影"
+            },
+            "cascades": {
+              "type": "integer",
+              "enum": [0, 1, 2, 3, 4],
+              "default": 0,
+              "description": "级联阴影层数：0/1=单张 shadow map；2/3/4=使用 CascadedShadowGenerator 的级联阴影"
+            },
+            "cascadeLambda": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.5,
+              "description": "级联分割系数（0=线性划分，1=对数划分，0.5 为混合）"
+            },
+            "pointEnabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "是否启用点光（accent）全向 cube shadow map 阴影"
             }
           }
         },
         "ibl": {
           "type": "object",
           "additionalProperties": false,
-          "description": "③：基于图像的环境照明（IBL）。全景图由内置配方程序化生成（canvas → dataURL → EquiRectangularCubeTexture），零外部资源；驱动 PBR 反射与环境漫反射。",
+          "description": "③：基于图像的环境照明（IBL）。source=procedural 由内置配方程序化生成全景（canvas → dataURL → EquiRectangularCubeTexture）；source=file 加载外部 HDRI 文件（.hdr → HDRCubeTexture，或等距柱状图片 → EquiRectangularCubeTexture）。驱动 PBR 反射与环境漫反射。",
           "properties": {
             "enabled": {
               "type": "boolean",
               "default": false
+            },
+            "source": {
+              "enum": ["procedural", "file"],
+              "default": "procedural",
+              "description": "全景来源：procedural=程序化配方；file=外部文件（url）"
+            },
+            "url": {
+              "type": "string",
+              "default": "",
+              "description": "source=file 时的全景资源地址：.hdr（Radiance RGBE 全景）或等距柱状图片（png/jpg/webp），相对 Viewer 根路径或绝对 URL"
             },
             "preset": {
               "enum": ["studio", "sky", "night", "warm", "neutral"],
@@ -993,7 +1021,7 @@
               "minimum": 0,
               "maximum": 360,
               "default": 0,
-              "description": "环境水平旋转（度），通过全景图环绕平移实现"
+              "description": "环境水平旋转（度），通过全景图环绕平移实现（仅 procedural）"
             },
             "blur": {
               "type": "number",
@@ -1006,9 +1034,14 @@
               "type": "integer",
               "enum": [64, 128, 256],
               "default": 128,
-              "description": "立方体面尺寸；低质量档位强制 ≤64"
+              "description": "立方体面尺寸；低质量档位强制 ≤64，中档位 ≤128"
             }
           }
+        },
+        "renderQuality": {
+          "enum": ["auto", "low", "medium", "high"],
+          "default": "high",
+          "description": "①③：默认渲染质量档位。low=阴影减半/PCSS→PCF/MSAA=1/IBL≤64；medium=阴影 75%/MSAA≤2/IBL≤128；high=全量；auto=按设备（CPU 核数/内存/GPU 型号/DPR/移动端）自适应。URL ?renderQuality 优先于本字段"
         }
       }
     },

@@ -1909,3 +1909,13 @@ Runtime 不读取 `layout`，不改变任何执行语义；旧场景（无 `layo
 - 左栏 3D 视图默认不渲染页签条（保持旧 DOM），需先把页签拖入左栏后才出现页签条；
 - 底栏为覆盖层（与旧版 Console 一致，不压缩画布），可拖动 Console 高度让出下方画布；
 - 3D 场景中右栏宽度与左栏宽度互相约束（保证中间画布 ≥ 320px），极窄窗口下拖动会被钳制。
+
+### 渲染扩展字段（environment，均可选，向后兼容）
+
+| 字段 | 控件 data-testid | 说明 |
+| --- | --- | --- |
+| `environment.renderQuality` | `render-quality`（select）+ `render-quality-persist`（复选框） | auto / low / medium / high，默认 high；复选框决定保存时是否写回 scene.json（默认不写） |
+| `environment.ibl.source` / `environment.ibl.url` | `ibl-source` / `ibl-url` | procedural（内置程序化全景）或 file（.hdr → HDRCubeTexture，图片 → 等距全景）；file 时禁用 preset/rotationY |
+| `environment.shadows.cascades` | `shadows-cascades` | 0/1 单张 shadow map；2/3/4 级联阴影（CascadedShadowGenerator，blurred/closeExponential 退化为 none） |
+| `environment.shadows.cascadeLambda` | `shadows-cascade-lambda` | 级联划分系数 0–1，默认 0.5，仅 cascades ≥ 2 生效 |
+| `environment.shadows.pointEnabled` | `shadows-point` | 为点光源启用全向 cube shadow map（dataset.pointShadows） |

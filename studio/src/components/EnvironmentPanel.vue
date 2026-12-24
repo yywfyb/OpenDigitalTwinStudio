@@ -8,6 +8,7 @@ import {
   setCameraField,
   setCameraTarget,
   setRenderQuality,
+  setRenderQualityPersist,
 } from '../editor/store.js';
 
 function init() {
@@ -43,10 +44,15 @@ function init() {
   if (typeof sh.blurBoxOffset !== 'number') sh.blurBoxOffset = 1;
   if (typeof sh.frustumEdgeFalloff !== 'number') sh.frustumEdgeFalloff = 0;
   if (typeof sh.transparencyShadow !== 'boolean') sh.transparencyShadow = false;
-  // ③ IBL：程序化环境贴图（零外部资源）
+  if (![0, 2, 3, 4].includes(sh.cascades)) sh.cascades = 0;
+  if (typeof sh.cascadeLambda !== 'number') sh.cascadeLambda = 0.5;
+  if (typeof sh.pointEnabled !== 'boolean') sh.pointEnabled = false;
+  // ③ IBL：程序化全景 / 外部 HDRI 文件
   e.ibl = e.ibl || {};
   const ibl = e.ibl;
   if (typeof ibl.enabled !== 'boolean') ibl.enabled = false;
+  ibl.source = ibl.source === 'file' ? 'file' : 'procedural';
+  if (typeof ibl.url !== 'string') ibl.url = '';
   ibl.preset = ibl.preset || 'studio';
   if (typeof ibl.intensity !== 'number') ibl.intensity = 1;
   if (typeof ibl.rotationY !== 'number') ibl.rotationY = 0;
@@ -120,6 +126,9 @@ function setPointRange(e) {
 function onRenderQuality(e) {
   setRenderQuality(e.target.value);
 }
+function onRenderQualityPersist(e) {
+  setRenderQualityPersist(e.target.checked);
+}
 </script>
 
 <template>
@@ -127,12 +136,21 @@ function onRenderQuality(e) {
     <div class="section-title">环境 Environment</div>
     <div class="field-row">
       <label>渲染质量</label>
-      <select :value="state.renderQuality" data-testid="render-quality" @change="onRenderQuality">
+      <select :value="state.renderQualityRequested || state.renderQuality" data-testid="render-quality" @change="onRenderQuality">
         <option value="high">high（完整质量）</option>
+        <option value="medium">medium（阴影 75% / MSAA≤2 / IBL 128）</option>
         <option value="low">low（阴影减半 / MSAA 关 / IBL 64）</option>
+        <option value="auto">auto（按设备能力自适应）</option>
       </select>
     </div>
-    <div class="hint">质量档位只影响预览与 Runtime（?renderQuality=low），不写入 scene.json。</div>
+    <div class="field-row">
+      <label>写入场景</label>
+      <label class="check-line">
+        <input type="checkbox" data-testid="render-quality-persist" :checked="state.renderQualityPersist" @change="onRenderQualityPersist" />
+        <span>保存时写入 environment.renderQuality</span>
+      </label>
+    </div>
+    <div class="hint">质量档位影响预览与 Runtime（?renderQuality=low/medium/high/auto，URL 优先于场景字段，auto 按 CPU/内存/GPU/DPR 推断）；默认不写入 scene.json。</div>
     <div class="field-row">
       <label>背景色</label>
       <div class="color-line">
@@ -153,12 +171,24 @@ function onRenderQuality(e) {
       <label>启用</label>
       <label class="check-line">
         <input v-model="ibl.enabled" type="checkbox" data-testid="ibl-enabled" @change="applyEnvironmentSoon" />
-        <span>程序化环境贴图（零外部资源）</span>
+        <span>环境贴图（IBL）</span>
       </label>
     </div>
     <div class="field-row">
+      <label>来源</label>
+      <select v-model="ibl.source" data-testid="ibl-source" :disabled="!ibl.enabled" @change="applyEnvironmentSoon">
+        <option value="procedural">procedural（程序化全景）</option>
+        <option value="file">file（HDRI .hdr / 等距柱状图片）</option>
+      </select>
+    </div>
+    <div v-if="ibl.source === 'file'" class="field-row">
+      <label>文件地址</label>
+      <input v-model.trim="ibl.url" class="mono grow" placeholder="textures/ibl/studio.hdr 或 https://…/env.hdr" data-testid="ibl-url" :disabled="!ibl.enabled" @change="applyEnvironmentSoon" />
+    </div>
+    <div v-if="ibl.source === 'file'" class="hint">.hdr 使用 HDRCubeTexture（Radiance RGBE 全景）；png/jpg/webp 使用 EquiRectangularCubeTexture。示例资源：textures/ibl/demo.hdr</div>
+    <div class="field-row">
       <label>预设</label>
-      <select v-model="ibl.preset" data-testid="ibl-preset" :disabled="!ibl.enabled" @change="applyEnvironmentSoon">
+      <select v-model="ibl.preset" data-testid="ibl-preset" :disabled="!ibl.enabled || ibl.source === 'file'" @change="applyEnvironmentSoon">
         <option value="studio">studio（摄影棚双柔光）</option>
         <option value="sky">sky（蓝天 + 太阳）</option>
         <option value="night">night（夜空 + 月光）</option>
@@ -173,7 +203,7 @@ function onRenderQuality(e) {
     <div class="field-row">
       <label>旋转° / 模糊</label>
       <div class="inline-2">
-        <input v-model.number="ibl.rotationY" type="number" step="5" min="0" max="360" data-testid="ibl-rotation" :disabled="!ibl.enabled" @input="applyEnvironmentSoon" />
+        <input v-model.number="ibl.rotationY" type="number" step="5" min="0" max="360" data-testid="ibl-rotation" :disabled="!ibl.enabled || ibl.source === 'file'" @input="applyEnvironmentSoon" />
         <input v-model.number="ibl.blur" type="number" step="0.05" min="0" max="1" data-testid="ibl-blur" :disabled="!ibl.enabled" @input="applyEnvironmentSoon" />
       </div>
     </div>
@@ -374,7 +404,26 @@ function onRenderQuality(e) {
         <span>transparencyShadow</span>
       </label>
     </div>
-    <div class="hint">地面/道路/绿化只接收阴影；其余不透明网格投影。低质量档位：贴图减半、pcss→pcf。</div>
+    <div class="field-row">
+      <label>级联 / lambda</label>
+      <div class="inline-2">
+        <select v-model.number="shadows.cascades" data-testid="shadows-cascades" :disabled="shadowDisabled" @change="applyEnvironmentSoon">
+          <option :value="0">0（单张 shadow map）</option>
+          <option :value="2">2 级联（CSM）</option>
+          <option :value="3">3 级联（CSM）</option>
+          <option :value="4">4 级联（CSM）</option>
+        </select>
+        <input v-model.number="shadows.cascadeLambda" type="number" step="0.1" min="0" max="1" data-testid="shadows-cascade-lambda" :disabled="shadowDisabled || shadows.cascades < 2" @input="applyEnvironmentSoon" />
+      </div>
+    </div>
+    <div class="field-row">
+      <label>点光阴影</label>
+      <label class="check-line">
+        <input v-model="shadows.pointEnabled" type="checkbox" data-testid="shadows-point" :disabled="shadowDisabled" @change="applyEnvironmentSoon" />
+        <span>点光 cube shadow map（accent）</span>
+      </label>
+    </div>
+    <div class="hint">地面/道路/绿化只接收阴影；其余不透明网格投影。低质量档位：贴图减半、pcss→pcf；cascades≥2 使用级联阴影（CascadedShadowGenerator），pointEnabled 为点光启用全向 cube 阴影。</div>
 
     <div class="section-title">相机 Camera</div>
     <div class="field-row">

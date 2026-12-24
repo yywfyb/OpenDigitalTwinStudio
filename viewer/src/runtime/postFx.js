@@ -47,7 +47,7 @@ export class PostFxEngine {
     this.scene = scene;
     this.pipeline = null;
     this.cfg = null;
-    this.quality = 'high'; // ③：'high' | 'low'（低档位强制 MSAA=1）
+    this.quality = 'high'; // ③：'high' | 'medium' | 'low'（低档位强制 MSAA=1，中档位 MSAA 上限 2）
   }
 
   apply(cfg = {}) {
@@ -65,7 +65,7 @@ export class PostFxEngine {
     const p = this.pipeline;
     // ③ 抗锯齿：MSAA 采样数（1/2/4）+ FXAA 开关
     const samples = [1, 2, 4].includes(Number(cfg.samples)) ? Number(cfg.samples) : 1;
-    p.samples = this.quality === 'low' ? 1 : samples;
+    p.samples = this.quality === 'low' ? 1 : (this.quality === 'medium' ? Math.min(samples, 2) : samples);
     p.fxaaEnabled = cfg.fxaa !== false;
 
     const bloom = cfg.bloom || {};
@@ -108,9 +108,9 @@ export class PostFxEngine {
     return p;
   }
 
-  // ③ 渲染质量档位：低档位关闭 MSAA（保留 FXAA），不修改场景配置
+  // ③ 渲染质量档位：低档位关闭 MSAA（保留 FXAA），中档位 MSAA 上限 2，不修改场景配置
   setQuality(quality) {
-    this.quality = quality === 'low' ? 'low' : 'high';
+    this.quality = quality === 'low' || quality === 'medium' ? quality : 'high';
     if (this.cfg && this.cfg.enabled === true) this.apply(this.cfg);
     else if (this.pipeline) this.pipeline.samples = 1;
     return this.state();

@@ -3802,3 +3802,9 @@ Widget 壳只做 iframe 尺寸与 `postMessage` 数据转发（协议版本 `pro
   如未来需要官方支持，可评估升级到带正式 license 的新版本。
 - 登录自启依赖用户登录与会话；Docker Desktop 需已启动（建议开启其 “Start Docker Desktop when you sign in”）。
 - 本机其他项目与数据（含 `D:\HuanCun` 微信数据）未做任何改动。
+
+## 2026-12-24 边界补齐（一）：渲染（HDRI / CSM 与点光阴影 / 三档 + auto + 可持久化）
+
+- 背景：诚实边界里「IBL 仅程序化全景、阴影仅单平行光单张 map、质量仅 low/high 且不自适应不写回 scene.json」三条。
+- 改动：`lighting.js` 新增 `resolveRenderQuality(requested, caps)` / `detectDeviceCaps()` / `detectRenderQuality()` / `shadowCascadeCount()`；`createEnvironmentTexture` 支持 `source:'file'`（.hdr → `HDRCubeTexture`，图片 → `EquiRectangularCubeTexture`；空 url 写入 `info.error`）；`buildScene.js` 支持 `CascadedShadowGenerator`（2/3/4 级 + lambda + stabilize）与点光 cube shadow map；`configureShadowGenerator` 对 CSM 跳过 ESM/Poisson 开关（CSM `_validateFilter` 会报错）；medium 档：贴图 75%、IBL ≤128、MSAA/辉光 ≤2、过滤质量封顶 medium；low 档 PCSS→PCF。Runtime 质量解析 URL > scene.json > high，`aux.render.setQuality('auto')` 设备推断并发布 `renderQualityRequested / renderDevice`；Studio 面板新增 auto/medium、可选「写入 environment.renderQuality」、IBL source/url、级联层级/lambda、点光阴影开关，vite 增加 `/textures/*` 静态路由；schema 向后兼容扩展；示例 `textures/ibl/demo.hdr` 与 `scenes/render-ext-demo.scene.json`。
+- 验证：新增 `verify-render-ext.mjs` 25/25 PASS；`verify-render.mjs` 76/76 PASS；`validate:scene` 全 OK；回归脚本 32 套。

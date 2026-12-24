@@ -33,6 +33,7 @@ import { TimelineEngine } from './runtime/timeline.js';
 import { OrchestrationEngine } from './runtime/orchestration.js';
 import { initOrchestrationDebug } from './runtime/orchDebug.js';
 import { loadRuntimeConfig } from './runtime/config.js';
+import { detectRenderQuality, normalizeRenderQuality } from './runtime/lighting.js';
 import './runtime/ui2d.css';
 
 const params = new URLSearchParams(location.search);
@@ -62,9 +63,16 @@ try {
 // 模型预加载（M2）：gltf/obj/stl/fbx 容器缓存 + ply/pcd/las 点云解析（按 maxPoints 抽样）；失败走占位兜底
 await preloadModels(scene, sceneJson);
 
-// ③ 渲染质量档位：URL ?renderQuality=low（阴影分辨率减半 / PCSS→PCF / MSAA=1 / IBL 64）
-const initialRenderQuality = params.get('renderQuality') === 'low' ? 'low' : 'high';
-let renderQuality = initialRenderQuality;
+// ③ 渲染质量档位：取值 low / medium / high / auto。
+// 优先级：URL ?renderQuality > scene.json environment.renderQuality > 默认 high；auto 按设备能力自适应。
+let requestedRenderQuality = (() => {
+  const fromUrl = params.get('renderQuality');
+  if (fromUrl) return normalizeRenderQuality(fromUrl, 'high');
+  const fromScene = sceneJson.environment && sceneJson.environment.renderQuality;
+  return normalizeRenderQuality(fromScene, 'high');
+})();
+let detectedRenderQuality = requestedRenderQuality === 'auto' ? detectRenderQuality() : null;
+let renderQuality = detectedRenderQuality ? detectedRenderQuality.quality : requestedRenderQuality;
 let renderPublishReady = false;
 const envResult = applyEnvironment(scene, sceneJson.environment, {
   quality: renderQuality,
@@ -443,7 +451,12 @@ if (initialFxQuality === 'low' || initialFxQuality === 'high') aux.effects.setQu
 function publishRenderState() {
   const info = (scene.metadata && scene.metadata.render) || {};
   document.body.dataset.renderQuality = renderQuality;
+  document.body.dataset.renderQualityRequested = requestedRenderQuality;
+  if (detectedRenderQuality) {
+    try { document.body.dataset.renderDevice = JSON.stringify(detectedRenderQuality.caps); } catch (_) { /* ignore */ }
+  }
   document.body.dataset.shadows = info.shadows ? JSON.stringify(info.shadows) : 'off';
+  document.body.dataset.pointShadows = info.pointShadows ? JSON.stringify(info.pointShadows) : 'off';
   document.body.dataset.ibl = info.ibl && info.ibl.enabled ? JSON.stringify(info.ibl) : 'off';
   document.body.dataset.lights = JSON.stringify(info.lights || {});
   document.body.dataset.glow = info.glow ? JSON.stringify(info.glow) : 'off';
@@ -452,8 +465,12 @@ function publishRenderState() {
 }
 aux.render = {
   get quality() { return renderQuality; },
+  get requestedQuality() { return requestedRenderQuality; },
   setQuality(q) {
-    renderQuality = q === 'low' ? 'low' : 'high';
+    const req = normalizeRenderQuality(q, 'high');
+    requestedRenderQuality = req;
+    detectedRenderQuality = req === 'auto' ? detectRenderQuality() : null;
+    renderQuality = detectedRenderQuality ? detectedRenderQuality.quality : req;
     const res = applyEnvironment(scene, sceneJson.environment, {
       quality: renderQuality,
       onRenderChange: () => publishRenderState(),
@@ -466,7 +483,16 @@ aux.render = {
   },
   state() {
     const info = (scene.metadata && scene.metadata.render) || {};
-    return { quality: renderQuality, ibl: info.ibl || null, shadows: info.shadows || null, glow: info.glow || null, lights: info.lights || {}, postFx: aux.postFx.state() };
+    return {
+      quality: renderQuality,
+      requestedQuality: requestedRenderQuality,
+      ibl: info.ibl || null,
+      shadows: info.shadows || null,
+      pointShadows: info.pointShadows || null,
+      glow: info.glow || null,
+      lights: info.lights || {},
+      postFx: aux.postFx.state(),
+    };
   },
 };
 aux.postFx.setQuality(renderQuality);

@@ -15,6 +15,7 @@ import {
   PointLight,
   GlowLayer,
   ShadowGenerator,
+  CascadedShadowGenerator,
   ArcRotateCamera,
   Scene,
 } from '@babylonjs/core';
@@ -24,9 +25,11 @@ import { applyMaterialToMeshes, collectMeshes } from './materials.js';
 import { componentEnabled } from './componentGate.js';
 import {
   applyLightExtras,
+  clampNum,
   configureShadowGenerator,
   createEnvironmentTexture,
   disposeEnvironmentTexture,
+  shadowCascadeCount,
   shadowMapSize,
 } from './lighting.js';
 
@@ -402,13 +405,21 @@ export function buildSceneFromJson(scene, json) {
     });
   }
 
-  // 阴影：environment.shadows.enabled 时，把不透明网格登记为投影者/受影者
+  // 阴影：environment.shadows.enabled 时，把不透明网格登记为投影者/受影者（含点光 cube 阴影）
   const shadow = scene.metadata && scene.metadata.shadowGenerator;
-  if (shadow) {
-    const counts = registerShadowCasters(scene, shadow);
+  const pointShadow = scene.metadata && scene.metadata.pointShadowGenerator;
+  if (shadow || pointShadow) {
+    const counts = registerShadowCasters(scene, shadow || pointShadow);
     if (scene.metadata.render && scene.metadata.render.shadows) {
       scene.metadata.render.shadows.casters = counts.casters;
       scene.metadata.render.shadows.receivers = counts.receivers;
+    }
+    if (shadow && pointShadow) {
+      registerShadowCasters(scene, pointShadow);
+      if (scene.metadata.render && scene.metadata.render.pointShadows) {
+        scene.metadata.render.pointShadows.casters = counts.casters;
+        scene.metadata.render.pointShadows.receivers = counts.receivers;
+      }
     }
   }
 
@@ -465,9 +476,9 @@ export function registerShadowCasters(scene, shadow) {
   return { casters, receivers };
 }
 
-// ③：opts.quality = 'low' | 'high'（渲染质量档位，不写入场景）；opts.onRenderChange 在 IBL 异步就绪时回调
+// ③：opts.quality = 'low' | 'medium' | 'high'（渲染质量档位，不写入场景）；opts.onRenderChange 在 IBL 异步就绪时回调
 export function applyEnvironment(scene, env = {}, opts = {}) {
-  const quality = opts.quality === 'low' ? 'low' : 'high';
+  const quality = ['low', 'medium'].includes(opts.quality) ? opts.quality : 'high';
   const onRenderChange = typeof opts.onRenderChange === 'function' ? opts.onRenderChange : null;
 
   // 幂等清理：Studio 反复重建环境 / 切换质量档位时不残留旧灯光、辉光、阴影与 IBL
@@ -478,6 +489,8 @@ export function applyEnvironment(scene, env = {}, opts = {}) {
   if (oldGlow) oldGlow.dispose();
   const oldShadow = scene.metadata && scene.metadata.shadowGenerator;
   if (oldShadow) { try { oldShadow.dispose(); } catch { /* 已释放 */ } }
+  const oldPointShadow = scene.metadata && scene.metadata.pointShadowGenerator;
+  if (oldPointShadow) { try { oldPointShadow.dispose(); } catch { /* 已释放 */ } }
   disposeEnvironmentTexture(scene);
 
   if (env.clearColor) {
@@ -518,11 +531,13 @@ export function applyEnvironment(scene, env = {}, opts = {}) {
     lights.dir = applyLightExtras(light, d, 'dir');
   }
 
+  let pointLight = null;
   if (env.pointLight) {
     const p = env.pointLight;
     const light = new PointLight('accent', Vector3.FromArray(p.position ?? [0, 9, -8]), scene);
     light.intensity = p.intensity ?? 0.5;
     if (p.diffuse) light.diffuse = Color3.FromHexString(p.diffuse);
+    pointLight = light;
     lights.point = applyLightExtras(light, p, 'point');
   }
 
@@ -531,37 +546,78 @@ export function applyEnvironment(scene, env = {}, opts = {}) {
   if (env.glow && env.glow.enabled !== false) {
     const blurKernelSize = Math.round(Math.max(16, Math.min(256, Number(env.glow.blurKernelSize) || 64)));
     const samples = [1, 2, 4].includes(Number(env.glow.samples)) ? Number(env.glow.samples) : 1;
+    const effectiveSamples = quality === 'low' ? 1 : (quality === 'medium' ? Math.min(samples, 2) : samples);
     glow = new GlowLayer('glow', scene, {
       blurKernelSize,
-      mainTextureSamples: quality === 'low' ? 1 : samples,
+      mainTextureSamples: effectiveSamples,
     });
     glow.intensity = env.glow.intensity ?? 0.55;
     glowInfo.enabled = true;
     glowInfo.intensity = glow.intensity;
     glowInfo.blurKernelSize = blurKernelSize;
-    glowInfo.samples = quality === 'low' ? 1 : samples;
+    glowInfo.samples = effectiveSamples;
   }
 
   let shadow = null;
+  let pointShadow = null;
   let shadowInfo = null;
-  if (directional && env.shadows && env.shadows.enabled && directional.isEnabled()) {
-    const cfg = env.shadows;
-    const generator = new ShadowGenerator(shadowMapSize(cfg, quality), directional);
-    shadowInfo = configureShadowGenerator(generator, cfg, quality);
-    directional.autoCalcShadowZBounds = true;
+  let pointShadowInfo = null;
+  const shadowCfg = env.shadows || {};
+  const shadowEnabled = !!(shadowCfg.enabled);
+  const cascadeCount = shadowCascadeCount(shadowCfg);
+  if (shadowEnabled && directional && directional.isEnabled()) {
+    const mapSize = shadowMapSize(shadowCfg, quality);
+    // 级联阴影（cascades 2/3/4）：CascadedShadowGenerator 将视锥按 lambda 拆分为多级 CSM
+    const generator = cascadeCount >= 2
+      ? new CascadedShadowGenerator(mapSize, directional)
+      : new ShadowGenerator(mapSize, directional);
+    if (cascadeCount >= 2) {
+      generator.numCascades = cascadeCount;
+      generator.lambda = clampNum(shadowCfg.cascadeLambda, 0, 1, 0.5);
+      generator.stabilizeCascades = true;
+    } else {
+      directional.autoCalcShadowZBounds = true;
+    }
+    shadowInfo = configureShadowGenerator(generator, shadowCfg, quality);
+    shadowInfo.className = generator.getClassName ? generator.getClassName() : 'ShadowGenerator';
+    shadowInfo.cascades = cascadeCount;
+    shadowInfo.cascadeLambda = cascadeCount >= 2 ? generator.lambda : null;
     shadow = generator;
   }
+  // 点光阴影（pointEnabled）：以点光为光源的全向 cube shadow map，独立于平行光阴影开关
+  if (shadowEnabled && shadowCfg.pointEnabled && pointLight && pointLight.isEnabled()) {
+    const pg = new ShadowGenerator(shadowMapSize(shadowCfg, quality), pointLight);
+    pointShadowInfo = configureShadowGenerator(pg, shadowCfg, quality);
+    pointShadowInfo.className = pg.getClassName ? pg.getClassName() : 'ShadowGenerator';
+    pointShadowInfo.cascades = 0;
+    pointShadowInfo.point = true;
+    pointShadow = pg;
+  }
 
-  // ③ IBL：程序化环境贴图（零外部资源），驱动 PBR 反射与环境漫反射
+  // ③ IBL：source='procedural' 程序化全景（零外部资源）/ source='file' 外部 HDRI（.hdr）或等距柱状图片
   const iblResult = createEnvironmentTexture(scene, env.ibl, quality, onRenderChange);
   const iblInfo = iblResult ? iblResult.info : { enabled: false };
 
-  scene.metadata = { ...(scene.metadata || {}), shadowGenerator: shadow };
+  scene.metadata = {
+    ...(scene.metadata || {}),
+    shadowGenerator: shadow,
+    pointShadowGenerator: pointShadow,
+  };
   const counts = registerShadowCasters(scene, shadow);
   if (shadowInfo) {
     shadowInfo.casters = counts.casters;
     shadowInfo.receivers = counts.receivers;
   }
-  scene.metadata.render = { quality, ibl: iblInfo, shadows: shadowInfo, glow: glowInfo, lights };
-  return { glow, shadow, ibl: iblResult ? iblResult.texture : null, render: scene.metadata.render };
+  if (pointShadow) {
+    registerShadowCasters(scene, pointShadow);
+    pointShadowInfo.casters = counts.casters;
+    pointShadowInfo.receivers = counts.receivers;
+    if (shadowInfo) shadowInfo.point = true;
+  } else if (shadowInfo) {
+    shadowInfo.point = false;
+  }
+  scene.metadata.render = {
+    quality, ibl: iblInfo, shadows: shadowInfo, pointShadows: pointShadowInfo, glow: glowInfo, lights,
+  };
+  return { glow, shadow, pointShadow, ibl: iblResult ? iblResult.texture : null, render: scene.metadata.render };
 }

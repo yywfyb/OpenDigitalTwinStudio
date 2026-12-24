@@ -39,6 +39,7 @@ run verify-twin         node tools/verify/verify-twin.mjs
 run verify-ai           node tools/verify/verify-ai.mjs
 run verify-animation    node tools/verify/verify-animation.mjs
 run verify-render       node tools/verify/verify-render.mjs
+run verify-render-ext   node tools/verify/verify-render-ext.mjs
 run verify-effects      node tools/verify/verify-effects.mjs
 run verify-fx-gizmo     node tools/verify/verify-fx-gizmo.mjs
 run verify-dock         node tools/verify/verify-dock.mjs

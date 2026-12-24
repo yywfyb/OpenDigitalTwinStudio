@@ -451,9 +451,9 @@ export class EditorScene {
     return res.render || null;
   }
 
-  // ③ 渲染质量档位（预览用，不写场景）：低档位阴影减半 / PCSS→PCF / MSAA=1 / IBL 64
+  // ③ 渲染质量档位（预览用，默认不写场景）：low=阴影减半/PCSS→PCF/MSAA=1/IBL 64；medium=阴影 75%/MSAA≤2/IBL≤128；high=全量
   setRenderQuality(quality) {
-    this.renderQuality = quality === 'low' ? 'low' : 'high';
+    this.renderQuality = ['low', 'medium'].includes(quality) ? quality : 'high';
     this.postFx?.setQuality(this.renderQuality);
     if (this.json) this.rebuildEnvironment(this.json.environment || {});
     return this.renderState();
@@ -465,6 +465,7 @@ export class EditorScene {
       quality: this.renderQuality,
       ibl: info.ibl || null,
       shadows: info.shadows || null,
+      pointShadows: info.pointShadows || null,
       glow: info.glow || null,
       lights: info.lights || {},
       postFx: this.postFx ? this.postFx.state() : { active: false },
