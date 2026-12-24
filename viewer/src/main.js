@@ -17,6 +17,7 @@ import {
 import { loadScene } from './runtime/loadScene.js';
 import { applyEnvironment, buildSceneFromJson, createCamera } from './runtime/buildScene.js';
 import { BindingEngine, resolveBindingRules } from './runtime/bindings.js';
+import { collectShaderBindEntities } from './runtime/shaderSource.js';
 import { createSceneLabels } from './runtime/labels.js';
 import { EventEngine } from './runtime/events.js';
 import { ScriptSandbox } from './runtime/scriptSandbox.js';
@@ -149,7 +150,8 @@ const twinActiveIds = collectTwinRefs(rules, uiComponents);
 if (twinEngine) twinEngine.setActiveIds(twinActiveIds);
 const twinEntityNames = twinEngine ? twinEngine.entityAliases() : [];
 
-const entityNames = [...new Set([...sceneEntityNames, ...uiEntityNames, ...twinEntityNames])];
+const shaderBindEntityNames = collectShaderBindEntities(sceneJson);
+const entityNames = [...new Set([...sceneEntityNames, ...uiEntityNames, ...twinEntityNames, ...shaderBindEntityNames])];
 
 // ======== P2.5-M1 选中总线（3D / 2D / 脚本统一选中状态） ========
 const selectionBus = new SelectionBus({ roots, entityRoots, twinEngine });
@@ -538,6 +540,8 @@ const bindingEngine = new BindingEngine(scene, rules, {
     }
   },
 });
+// 着色器 uniform 数据绑定（customShader 每帧从 BindingEngine 取值写入 uniform）
+scene.__dtBindingEngine = bindingEngine;
 
 // ======== v1.7 动画时间线（load/click/select/script 触发） ========
 timeline = new TimelineEngine({

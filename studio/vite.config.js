@@ -105,7 +105,30 @@ const MAX_PREFAB_THUMB_BYTES = 800 * 1024;
 const PREFAB_KINDS = new Set(['node', 'ui']);
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validateScene = ajv.compile(JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8')));
+// schema 校验器按文件 mtime 热加载：修改 scene.schema.json 后无需重启 Studio dev 即可生效
+let __sceneAjv = null;
+let __sceneSchemaMtime = 0;
+function validateScene(scene) {
+  try {
+    const mtime = fs.statSync(SCHEMA_PATH).mtimeMs;
+    if (!__sceneAjv || mtime !== __sceneSchemaMtime) {
+      __sceneAjv = ajv.compile(JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8')));
+      __sceneSchemaMtime = mtime;
+    }
+  } catch (e) {
+    if (__sceneAjv) {
+      validateScene.errors = [{ instancePath: '/', message: `schema 读取失败：${e.message}` }];
+      return false;
+    }
+  }
+  if (!__sceneAjv) {
+    validateScene.errors = [{ instancePath: '/', message: 'schema 不可用' }];
+    return false;
+  }
+  const ok = __sceneAjv(scene);
+  validateScene.errors = __sceneAjv.errors || null;
+  return ok;
+}
 const validateTwinTypeSchema = ajv.compile(JSON.parse(fs.readFileSync(TWIN_TYPE_SCHEMA_PATH, 'utf8')));
 const validateTwinInstanceSchema = ajv.compile(JSON.parse(fs.readFileSync(TWIN_INSTANCE_SCHEMA_PATH, 'utf8')));
 const aiApi = createAiApi({ projectDir: PROJECT });

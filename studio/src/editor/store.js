@@ -955,11 +955,17 @@ export function applyMaterialShaderFragment(id, code) {
   const prev = mat.shader && typeof mat.shader === 'object' ? mat.shader : {};
   const prevUniforms = prev.uniforms && typeof prev.uniforms === 'object' ? prev.uniforms : {};
   const nextUniforms = {};
-  for (const d of declaredCustomUniforms(text)) {
+  const allDecl = [...declaredCustomUniforms(text), ...declaredCustomUniforms(typeof prev.vertex === 'string' ? prev.vertex : '')];
+  const seenDecl = new Set();
+  for (const d of allDecl) {
+    if (seenDecl.has(d.name)) continue;
+    seenDecl.add(d.name);
     const old = prevUniforms[d.name];
+    const len = d.array ? d.arrayLen : 0;
     nextUniforms[d.name] = {
       type: d.type,
-      value: old && old.type === d.type ? normalizeUniformValue(d.type, old.value) : defaultUniformValue(d.type),
+      value: old && old.type === d.type ? normalizeUniformValue(d.type, old.value, len) : defaultUniformValue(d.type, len),
+      ...(old && old.bind ? { bind: clone(old.bind) } : {}),
     };
   }
   const next = {
@@ -980,16 +986,63 @@ export function applyMaterialShaderFragment(id, code) {
   return { ok: true, warnings: check.warnings };
 }
 
+// 应用自定义顶点源码（空字符串 = 恢复内置固定顶点模板）；校验不通过时不写入
+export function applyMaterialShaderVertex(id, code) {
+  const mat = findMaterial(id);
+  if (!mat || !mat.shader) return { ok: false, errors: [{ path: '/vertex', message: '材质没有自定义着色器' }] };
+  const text = String(code ?? '');
+  const prev = { ...mat.shader };
+  const next = { ...prev };
+  if (text.trim()) next.vertex = text;
+  else delete next.vertex;
+  const check = validateCustomShader(next);
+  if (check.errors.length) return { ok: false, errors: check.errors };
+  ensureV16(state.scene);
+  markUndoLabel(`修改顶点着色器 · ${mat.name || id}`);
+  mat.shader = next;
+  applyMaterialToEditor(mat);
+  validateNow();
+  setMessage(text.trim() ? '已应用顶点着色器源码' : '已恢复内置顶点模板', 'info', 2500);
+  return { ok: true, warnings: check.warnings };
+}
+
 export function setMaterialShaderUniform(id, name, value) {
   const mat = findMaterial(id);
   const u = mat?.shader?.uniforms?.[name];
   if (!mat || !u) return false;
+  let nextValue;
+  if (u.type === 'sampler2D') {
+    nextValue = String(value ?? '').trim();
+  } else {
+    const src = String(mat.shader.fragment || '') + '\n' + String(mat.shader.vertex || '');
+    const d = declaredCustomUniforms(src).find((x) => x.name === name);
+    nextValue = normalizeUniformValue(u.type, value, d && d.array ? d.arrayLen : 0);
+  }
   markUndoLabel(`修改着色器参数 ${name} · ${mat.name || id}`);
   mat.shader = {
     ...mat.shader,
-    uniforms: { ...mat.shader.uniforms, [name]: { ...u, value: normalizeUniformValue(u.type, value) } },
+    uniforms: { ...mat.shader.uniforms, [name]: { ...u, value: nextValue } },
   };
   applyMaterialToEditor(mat);
+  return true;
+}
+
+// 设置 / 清除 uniform 的遥测·孪生体数据绑定 source（空字符串 = 解除绑定）
+export function setMaterialShaderUniformBind(id, name, source) {
+  const mat = findMaterial(id);
+  const u = mat?.shader?.uniforms?.[name];
+  if (!mat || !u) return false;
+  const src = String(source ?? '').trim();
+  markUndoLabel(`修改着色器绑定 ${name} · ${mat.name || id}`);
+  const next = { ...u };
+  if (src) next.bind = { ...(u.bind && typeof u.bind === 'object' ? u.bind : {}), source: src };
+  else delete next.bind;
+  mat.shader = {
+    ...mat.shader,
+    uniforms: { ...mat.shader.uniforms, [name]: next },
+  };
+  applyMaterialToEditor(mat);
+  validateNow();
   return true;
 }
 

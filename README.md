@@ -45,7 +45,7 @@
 - **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
 - **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
 - **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
-- **质量侧**自建 **32 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+- **质量侧**自建 **33 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
 
 一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
 
@@ -284,7 +284,7 @@ OpenDigitalTwinStudio/
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
 ├── desktop/           # 桌面端（Tauri v2：Windows exe / MSI 安装包，复用 viewer/dist + runtime-config）
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
-├── tools/             # worker、CAD 转换、样例生成、32 套 E2E 验证脚本
+├── tools/             # worker、CAD 转换、样例生成、33 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
 ├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
 ├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
@@ -294,7 +294,7 @@ OpenDigitalTwinStudio/
 
 ## 验证与测试
 
-仓库自带 **32 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+仓库自带 **33 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
 bash tools/regression/run-regression.sh      # 全量 31 项（Windows 用 Git Bash）
@@ -306,6 +306,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-runtime` / `verify-studio*` | 场景构建、3D/2D 同屏、Inspector、Prefab、材质、事件脚本 |
 | `verify-animation` / `verify-effects` / `verify-render` / `verify-render-ext` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位；扩展：HDRI 文件 IBL / 级联与点光阴影 / medium·auto 档位与场景持久化） |
 | `verify-shader` | 视觉轨 ④ 自定义片段着色器：Studio 面板（预设新建/切换、源码校验、参数调值、启停/移除）、代码模式与服务端 API 正负例、Runtime `ShaderMaterial` 就绪/预设 uniform/`uTime` 递增/停用回退 PBR、零 console 错误（49 项） |
+| `verify-shader-ext` | 视觉轨 ④ 着色器扩展：自定义顶点阶段（自定义 varying / 顶点位移 / 内置 attribute·uniform 防重声明）、uniform 数组（`float[3]` 扁平值）、自定义 `sampler2D` 纹理、遥测/孪生体属性绑定（`<实体>.<属性>` 与 `twin://实例/属性`，scale/offset/min/max/component，每帧刷新）、Studio 顶点编辑/数组/sampler URL/绑定回显、服务端校验正负例、零 console 错误（29 项） |
 | `verify-fx-gizmo` | Studio 特效视口拖拽定位：面板「定位/拖动」选中态与提示、3D 节点/2D 组件互斥、旋转/缩放工具钳制为移动、挂节点（offset 相对锚点）与无节点（世界坐标）特效拖拽（实时预览不写脏 → 松手写回 + 历史标签 + 校验）、Undo/Redo、面板改 offset/挂载节点标记跟随、POINTERPICK 守卫、Esc 取消、删除与撤销、保存到服务端 + 回读 + 重载持久化（46 项） |
 | `verify-dock` | Studio Unity 风格停靠布局：左/右分隔条与 Console 高度拖拽（上下限/双击复位/引擎 resize）、页签拖出浮动窗（移动/缩放/⇥ 停靠回右侧）、拖到底栏与左栏停靠及页签互切、右栏页签重排、localStorage 持久化与刷新保留、工具条重置布局（42 项） |
 | `verify-orch-flow` | P3-M2 LogicFlow 可视化编排画布：节点/连线/分支标签渲染与自动分层布局、点击节点选中编排联动、拖拽节点写入 `orchestrations[].layout` + Undo/Redo、自动重排清 layout（可撤销）、缩放/适应/全屏放大、3 个模板新建（变量自动补建与去重）、保存回读与服务端校验（27 项） |
@@ -324,7 +325,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
-| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 32 套 E2E** → 上传回归日志 artifact |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 33 套 E2E** → 上传回归日志 artifact |
 | `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
@@ -339,7 +340,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 视觉轨 ① | 动画 v2 | ✅ 已完成 |
 | 视觉轨 ② | 粒子增强 | ✅ 已完成 |
 | 视觉轨 ③ | 光照 / 阴影 / 渲染质量 | ✅ 已完成 |
-| 视觉轨 ④ | 自定义 shader（片段着色器） | ✅ 已完成：材质 `shader` 内联 GLSL、8 预设、自定义 uniform 自动识别、Studio 材质面板着色器区、示例场景 `shader-demo`、`verify-shader` 49 项 |
+| 视觉轨 ④ | 自定义 shader（顶点 + 片段 / 数组 / sampler / 数据绑定） | ✅ 已完成：材质 `shader` 内联 GLSL、8 预设、自定义 uniform 自动识别、自定义顶点阶段、`float/vecN` 数组与 `sampler2D`、遥测/孪生体属性绑定每帧刷新、Studio 材质面板着色器区（顶点编辑 / 数组 / sampler / 绑定）、示例场景 `shader-demo` / `shader-ext-demo`、`verify-shader` 49 项 + `verify-shader-ext` 29 项 |
 | **视觉轨 ⑤** | **打包：Windows EXE（Tauri）→ Android → iOS** | 🚧 **Windows 已完成**：`desktop/`（Tauri v2 + WebView2）复用 `viewer/dist` 与 `runtime-config.json` 约定，产出免安装 exe 与 MSI 安装包（NSIS 可选）；`verify-desktop` 24/24 独立验证（配置/产物 + CDP 冒烟）；详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)。**Android / iOS 未开始** |
 | **生态整合** | **CESIUM-TREASURE-BOX（Cesium酱の百宝箱）融入** | 📄 **方案已出、待决策**：[`docs/cesium-treasure-box-integration-plan.md`](docs/cesium-treasure-box-integration-plan.md) |
 | P3-M2 | LogicFlow 可视化逻辑编排 | ✅ 已完成：事件编排页签顶部 LogicFlow 节点画布（触发 → 动作，if then/else、sequence 子序列），点击节点选中编排联动、拖拽节点坐标持久化 `orchestrations[].layout`（可撤销）、自动重排/缩放/适应/全屏放大、3 个编排模板、`verify-orch-flow` 27 项 |
@@ -403,13 +404,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
-3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 31 项全绿；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 33 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
 5. 认领路线图中的条目请先开 Issue 讨论方案；
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 
 **CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
-`e2e.yml` 手动或每周定时跑**全量 32 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
+`e2e.yml` 手动或每周定时跑**全量 33 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 

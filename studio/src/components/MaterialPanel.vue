@@ -25,10 +25,13 @@ import {
   setMaterialShaderEnabled,
   applyMaterialShaderPreset,
   applyMaterialShaderFragment,
+  applyMaterialShaderVertex,
   setMaterialShaderUniform,
+  setMaterialShaderUniformBind,
   clearMaterialShader,
 } from '../editor/store.js';
 import { MATERIAL_PRESETS } from '../editor/materialCatalog.js';
+import { declaredCustomUniforms } from '@viewer/src/runtime/shaderSource.js';
 import { openAdvancedEditor } from '../editor/advancedEditorStore.js';
 import { openJsonCode } from '../editor/jsonCodeStore.js';
 
@@ -50,13 +53,15 @@ const shaderPresetList = shaderPresets();
 const shaderPresetMap = Object.fromEntries(shaderPresetList.map((p) => [p.key, p]));
 const shader = computed(() => current.value?.shader || null);
 const shaderDraft = ref('');
+const shaderVertexDraft = ref('');
 const shaderErrors = ref([]);
 const shaderWarnings = ref([]);
 
 watch(
-  [() => current.value?.id, () => current.value?.shader?.fragment],
+  [() => current.value?.id, () => current.value?.shader?.fragment, () => current.value?.shader?.vertex],
   () => {
     shaderDraft.value = current.value?.shader?.fragment || '';
+    shaderVertexDraft.value = current.value?.shader?.vertex || '';
     shaderErrors.value = [];
     shaderWarnings.value = [];
   },
@@ -66,10 +71,16 @@ watch(
 const shaderUniforms = computed(() => {
   const s = shader.value;
   if (!s || !s.uniforms || typeof s.uniforms !== 'object') return [];
+  // 数组 uniform（如 float[3]）与 vec2/3/4 的值都是数字数组：按源码声明区分
+  const arrayNames = new Set();
+  if (typeof s.fragment === 'string') for (const d of declaredCustomUniforms(s.fragment)) if (d.array) arrayNames.add(d.name);
+  if (typeof s.vertex === 'string') for (const d of declaredCustomUniforms(s.vertex)) if (d.array) arrayNames.add(d.name);
   return Object.entries(s.uniforms).map(([name, u]) => ({
     name,
     type: u?.type || 'float',
     value: u?.value,
+    array: arrayNames.has(name) || (u?.type === 'float' && Array.isArray(u?.value)),
+    bindSource: (u && u.bind && u.bind.source) || '',
   }));
 });
 
@@ -97,6 +108,32 @@ function onApplyShaderFragment() {
   }
   shaderErrors.value = [];
   shaderWarnings.value = res.warnings || [];
+}
+
+function onApplyShaderVertex() {
+  if (!current.value) return;
+  const res = applyMaterialShaderVertex(current.value.id, shaderVertexDraft.value);
+  if (!res.ok) {
+    shaderErrors.value = res.errors || [];
+    shaderWarnings.value = [];
+    return;
+  }
+  shaderErrors.value = [];
+  shaderWarnings.value = res.warnings || [];
+}
+
+function onShaderUniformText(name, e) {
+  if (current.value) setMaterialShaderUniform(current.value.id, name, e.target.value);
+}
+
+function onShaderUniformArray(name, e) {
+  if (!current.value) return;
+  const nums = String(e.target.value || '').split(/[\s,]+/).filter(Boolean).map(Number).map((n) => (Number.isFinite(n) ? n : 0));
+  setMaterialShaderUniform(current.value.id, name, nums);
+}
+
+function onShaderUniformBind(name, e) {
+  if (current.value) setMaterialShaderUniformBind(current.value.id, name, e.target.value);
 }
 
 function onClearShader() {
@@ -408,6 +445,22 @@ function isNodeMaterialMat() {
             <button class="small primary" data-testid="mat-shader-apply" @click="onApplyShaderFragment">应用源码</button>
             <span class="hint" data-testid="mat-shader-dirty">{{ shaderDraft === (shader.fragment || '') ? '与已应用源码一致' : '有未应用的修改' }}</span>
           </div>
+          <div class="hint">
+            顶点源码（可选，留空使用内置固定顶点模板）。自定义顶点需写 gl_Position 并为 vUV / vNormalW / vPositionW / vPositionL / vNormalL 赋值；可声明自定义 uniform 与 varying（varying 需在片段中同名声明）。
+          </div>
+          <textarea
+            v-model="shaderVertexDraft"
+            class="mono shader-code"
+            rows="6"
+            spellcheck="false"
+            placeholder="// 可选：自定义顶点阶段 GLSL，例如沿法线波动 position + normal * sin(uTime) * 0.1"
+            data-testid="mat-shader-vertex"
+          ></textarea>
+          <div class="field-row">
+            <label></label>
+            <button class="small primary" data-testid="mat-shader-vertex-apply" @click="onApplyShaderVertex">应用顶点源码</button>
+            <span class="hint" data-testid="mat-shader-vertex-dirty">{{ shaderVertexDraft === (shader.vertex || '') ? '与已应用顶点源码一致' : '有未应用的修改' }}</span>
+          </div>
           <div v-if="shaderErrors.length" class="shader-issues" data-testid="mat-shader-errors">
             <div v-for="(e, i) in shaderErrors" :key="i" class="shader-err">✗ {{ e.message }}</div>
           </div>
@@ -419,7 +472,23 @@ function isNodeMaterialMat() {
           <div class="hint">着色器参数（由源码 uniform 声明自动识别）：</div>
           <div v-for="u in shaderUniforms" :key="u.name" class="field-row" :data-shader-uniform="u.name">
             <label class="mono" :title="`${u.name}（${u.type}）`">{{ u.name }} <span class="hint">{{ u.type }}</span></label>
-            <template v-if="u.type === 'float'">
+            <template v-if="u.type === 'sampler2D'">
+              <input
+                type="text" class="mono" style="min-width:220px"
+                :value="u.value" placeholder="图片 URL，如 textures/ibl/demo.hdr 或 /textures/xxx.png"
+                :data-testid="`mat-shader-uniform-${u.name}`"
+                @change="onShaderUniformText(u.name, $event)"
+              />
+            </template>
+            <template v-else-if="u.array">
+              <input
+                type="text" class="mono" style="min-width:220px"
+                :value="u.value.join(', ')" placeholder="扁平数字，逗号分隔"
+                :data-testid="`mat-shader-uniform-${u.name}`"
+                @change="onShaderUniformArray(u.name, $event)"
+              />
+            </template>
+            <template v-else-if="u.type === 'float'">
               <input
                 type="number" step="0.01" class="mono" style="max-width:96px"
                 :value="u.value" :data-testid="`mat-shader-uniform-${u.name}`"
@@ -439,6 +508,14 @@ function isNodeMaterialMat() {
                 @change="onShaderUniformComponent(u.name, u.value, idx, $event)"
               />
             </template>
+            <input
+              v-if="u.type !== 'sampler2D'"
+              type="text" class="mono" style="min-width:200px"
+              :value="u.bindSource" placeholder="绑定：实体.属性 或 twin://实例/属性（留空=静态）"
+              :title="`绑定遥测 / 孪生体属性：每帧取值写入 ${u.name}（可选 scale/offset/min/max/component 在 JSON 中配置）`"
+              :data-testid="`mat-shader-bind-${u.name}`"
+              @change="onShaderUniformBind(u.name, $event)"
+            />
           </div>
         </div>
       </template>

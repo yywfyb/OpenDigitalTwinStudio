@@ -11,10 +11,12 @@ import {
   Vector4,
 } from '@babylonjs/core';
 import {
+  applyUniformBinding,
   buildFragmentSource,
+  buildVertexSource,
   normalizeUniformValue,
+  parseUniformBind,
   resolveShaderUniforms,
-  SHADER_VERTEX_SOURCE,
   validateCustomShader,
 } from './shaderSource.js';
 
@@ -62,11 +64,43 @@ function toVector4(v) {
   return new Vector4(x, y, z, w);
 }
 
-function setCustomUniform(mat, type, name, value) {
+function setCustomUniform(mat, type, name, value, array = false) {
+  if (type === 'sampler2D') return;
+  if (array) {
+    const setter = type === 'vec2' ? 'setArray2' : (type === 'vec3' ? 'setArray3' : (type === 'vec4' ? 'setArray4' : 'setFloats'));
+    if (typeof mat[setter] === 'function') mat[setter](name, value);
+    return;
+  }
   if (type === 'vec2') mat.setVector2(name, toVector2(value));
   else if (type === 'vec3') mat.setVector3(name, toVector3(value));
   else if (type === 'vec4') mat.setVector4(name, toVector4(value));
   else mat.setFloat(name, normalizeUniformValue('float', value));
+}
+
+// 每帧把遥测 / 孪生体属性绑定写入 uniform；引擎由 main.js 挂到 scene.__dtBindingEngine
+function applyMatBindings(scene, mat) {
+  const list = mat.__dtBindings;
+  const engine = scene.__dtBindingEngine;
+  if (!list || !list.length || !engine || typeof engine.getValues !== 'function') return;
+  for (const b of list) {
+    let vals = null;
+    try { vals = engine.getValues(b.bind.entity); } catch { vals = null; }
+    if (!vals || vals[b.bind.key] === undefined) continue;
+    const raw = vals[b.bind.key];
+    const next = applyUniformBinding(mat.__dtUniforms?.[b.name]?.value ?? b.base, b.type, raw, b.bind);
+    const prev = mat.__dtUniforms?.[b.name]?.value;
+    const changed = Array.isArray(next)
+      ? (!Array.isArray(prev) || next.some((v, i) => Math.abs(v - (prev[i] ?? 0)) > 1e-9))
+      : Math.abs(Number(next) - Number(prev)) > 1e-9;
+    if (changed) {
+      try { setCustomUniform(mat, b.type, b.name, next); } catch { /* 场景释放过程中忽略 */ }
+      if (mat.__dtUniforms && mat.__dtUniforms[b.name]) {
+        mat.__dtUniforms[b.name].value = Array.isArray(next) ? next.slice() : next;
+        mat.__dtUniforms[b.name].bound = true;
+      }
+    }
+    mat.__dtBindingState[b.name] = { entity: b.bind.entity, key: b.bind.key, raw, value: Array.isArray(next) ? next.slice() : next };
+  }
 }
 
 // 逐帧推进 uTime 并同步 uCameraPos；每个 scene 只注册一个 beforeRender 观察者
@@ -93,6 +127,7 @@ function registerShaderTick(scene, mat) {
           m.setFloat('uTime', m.__dtTime);
           if (camPos) m.setVector3('uCameraPos', camPos);
         } catch { /* 场景释放过程中忽略 */ }
+        if (m.__dtBindings && m.__dtBindings.length) applyMatBindings(scene, m);
       }
     });
   }
@@ -117,7 +152,10 @@ export function createCustomShaderMaterial(scene, def, matName, opts = {}) {
     return null;
   }
   const fragmentSource = buildFragmentSource(shader.fragment);
+  const vertexSource = buildVertexSource(shader);
   const resolved = resolveShaderUniforms(shader);
+  const customSamplers = resolved.filter((u) => u.type === 'sampler2D').map((u) => u.name);
+  const mapCfg = shader.uniforms && typeof shader.uniforms === 'object' ? shader.uniforms : {};
   const p = opts.params || {};
   const alpha = clamp01(p.alpha ?? 1);
   const metallic = clamp01(p.metallic ?? 0);
@@ -131,11 +169,11 @@ export function createCustomShaderMaterial(scene, def, matName, opts = {}) {
   const mat = new ShaderMaterial(
     matName,
     scene,
-    { vertexSource: SHADER_VERTEX_SOURCE, fragmentSource },
+    { vertexSource, fragmentSource },
     {
       attributes: ['position', 'normal', 'uv'],
       uniforms,
-      samplers: ['uAlbedo'],
+      samplers: ['uAlbedo', ...customSamplers],
       needAlphaBlending: false,
       needAlphaTesting: false,
     },
@@ -164,15 +202,37 @@ export function createCustomShaderMaterial(scene, def, matName, opts = {}) {
   }
 
   const uniformSnapshot = {};
+  const bindings = [];
   for (const u of resolved) {
-    setCustomUniform(mat, u.type, u.name, u.value);
-    uniformSnapshot[u.name] = { type: u.type, value: Array.isArray(u.value) ? u.value.slice() : u.value };
+    if (u.type === 'sampler2D') {
+      if (u.value) {
+        try {
+          const stex = new Texture(u.value, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+          stex.name = `${matName}_${u.name}`;
+          mat.setTexture(u.name, stex);
+        } catch {
+          mat.setTexture(u.name, fallbackAlbedoTexture(scene));
+        }
+      } else {
+        mat.setTexture(u.name, fallbackAlbedoTexture(scene));
+      }
+      uniformSnapshot[u.name] = { type: 'sampler2D', value: u.value, array: false, bound: false };
+      continue;
+    }
+    setCustomUniform(mat, u.type, u.name, u.value, !!u.array);
+    uniformSnapshot[u.name] = { type: u.type, value: Array.isArray(u.value) ? u.value.slice() : u.value, array: !!u.array, bound: false };
+    const pb = !u.array ? parseUniformBind(mapCfg[u.name] && mapCfg[u.name].bind) : null;
+    if (pb) bindings.push({ name: u.name, type: u.type, bind: pb, base: Array.isArray(u.value) ? u.value.slice() : u.value });
   }
   mat.__dtUniforms = uniformSnapshot;
+  mat.__dtBindings = bindings;
+  mat.__dtBindingState = {};
   mat.metadata = {
     ...(mat.metadata && typeof mat.metadata === 'object' ? mat.metadata : {}),
     dtShader: true,
     dtShaderPreset: shader.preset || 'custom',
+    dtShaderVertex: !!shader.vertex,
+    dtShaderBindings: bindings.length,
   };
 
   registerShaderTick(scene, mat);

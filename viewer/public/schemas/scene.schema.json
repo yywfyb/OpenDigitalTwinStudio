@@ -309,6 +309,11 @@
           "maxLength": 40,
           "description": "预设标识（面板展示用，不影响渲染；自定义源码可省略）"
         },
+        "vertex": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "可选：自定义顶点阶段 GLSL（ES 1.0，必须写 gl_Position 并为内置 varying vUV/vNormalW/vPositionW/vPositionL/vNormalL 赋值；省略时使用内置固定顶点模板）"
+        },
         "fragment": {
           "type": "string",
           "minLength": 1,
@@ -321,7 +326,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/shaderUniform"
           },
-          "description": "自定义 uniform 参数表：键为源码中声明的 uniform 名（如 uColor），值为 { type, value }"
+          "description": "自定义 uniform 参数表：键为源码中声明的 uniform 名（如 uColor），值为 { type, value, bind? }；数组 uniform 的 value 为扁平数字数组"
         }
       }
     },
@@ -338,7 +343,8 @@
             "float",
             "vec2",
             "vec3",
-            "vec4"
+            "vec4",
+            "sampler2D"
           ]
         },
         "value": {
@@ -351,10 +357,47 @@
               "items": {
                 "type": "number"
               },
-              "minItems": 2,
-              "maxItems": 4
+              "minItems": 1,
+              "maxItems": 64
+            },
+            {
+              "type": "string",
+              "maxLength": 512
             }
           ]
+        },
+        "bind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 160,
+              "description": "数据来源：<实体>.<属性>（如 demo-motor-01.temperature）或 twin://<实例id>/<属性>"
+            },
+            "scale": {
+              "type": "number"
+            },
+            "offset": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "component": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "description": "遥测 / 孪生体属性绑定：Runtime 每帧取值 ×scale+offset，按 min/max 钳制后写入 uniform（vecN 可用 component 指定分量）"
         }
       },
       "allOf": [
@@ -372,7 +415,19 @@
           "then": {
             "properties": {
               "value": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
               }
             }
           }
@@ -384,7 +439,11 @@
             ],
             "properties": {
               "type": {
-                "const": "vec2"
+                "enum": [
+                  "vec2",
+                  "vec3",
+                  "vec4"
+                ]
               }
             }
           },
@@ -395,8 +454,8 @@
                 "items": {
                   "type": "number"
                 },
-                "minItems": 2,
-                "maxItems": 2
+                "minItems": 1,
+                "maxItems": 64
               }
             }
           }
@@ -408,43 +467,15 @@
             ],
             "properties": {
               "type": {
-                "const": "vec3"
+                "const": "sampler2D"
               }
             }
           },
           "then": {
             "properties": {
               "value": {
-                "type": "array",
-                "items": {
-                  "type": "number"
-                },
-                "minItems": 3,
-                "maxItems": 3
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "const": "vec4"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "value": {
-                "type": "array",
-                "items": {
-                  "type": "number"
-                },
-                "minItems": 4,
-                "maxItems": 4
+                "type": "string",
+                "maxLength": 512
               }
             }
           }
@@ -879,7 +910,11 @@
             },
             "samples": {
               "type": "integer",
-              "enum": [1, 2, 4],
+              "enum": [
+                1,
+                2,
+                4
+              ],
               "default": 1,
               "description": "③：辉光主纹理 MSAA 采样数（低质量档位强制 1）"
             }
@@ -919,12 +954,22 @@
               "default": 0.35
             },
             "filter": {
-              "enum": ["none", "pcf", "pcss", "blurredExponential", "closeExponential"],
+              "enum": [
+                "none",
+                "pcf",
+                "pcss",
+                "blurredExponential",
+                "closeExponential"
+              ],
               "default": "pcf",
               "description": "③：阴影过滤算法。none=硬阴影；pcf=百分比接近过滤；pcss=接触硬化软阴影；blurredExponential/closeExponential=指数模糊阴影。低质量档位下 pcss 退化为 pcf"
             },
             "quality": {
-              "enum": ["low", "medium", "high"],
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
               "default": "medium",
               "description": "③：过滤采样质量（低质量档位强制 low）"
             },
@@ -968,7 +1013,13 @@
             },
             "cascades": {
               "type": "integer",
-              "enum": [0, 1, 2, 3, 4],
+              "enum": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
               "default": 0,
               "description": "级联阴影层数：0/1=单张 shadow map；2/3/4=使用 CascadedShadowGenerator 的级联阴影"
             },
@@ -996,7 +1047,10 @@
               "default": false
             },
             "source": {
-              "enum": ["procedural", "file"],
+              "enum": [
+                "procedural",
+                "file"
+              ],
               "default": "procedural",
               "description": "全景来源：procedural=程序化配方；file=外部文件（url）"
             },
@@ -1006,7 +1060,13 @@
               "description": "source=file 时的全景资源地址：.hdr（Radiance RGBE 全景）或等距柱状图片（png/jpg/webp），相对 Viewer 根路径或绝对 URL"
             },
             "preset": {
-              "enum": ["studio", "sky", "night", "warm", "neutral"],
+              "enum": [
+                "studio",
+                "sky",
+                "night",
+                "warm",
+                "neutral"
+              ],
               "default": "studio"
             },
             "intensity": {
@@ -1032,14 +1092,23 @@
             },
             "size": {
               "type": "integer",
-              "enum": [64, 128, 256],
+              "enum": [
+                64,
+                128,
+                256
+              ],
               "default": 128,
               "description": "立方体面尺寸；低质量档位强制 ≤64，中档位 ≤128"
             }
           }
         },
         "renderQuality": {
-          "enum": ["auto", "low", "medium", "high"],
+          "enum": [
+            "auto",
+            "low",
+            "medium",
+            "high"
+          ],
           "default": "high",
           "description": "①③：默认渲染质量档位。low=阴影减半/PCSS→PCF/MSAA=1/IBL≤64；medium=阴影 75%/MSAA≤2/IBL≤128；high=全量；auto=按设备（CPU 核数/内存/GPU 型号/DPR/移动端）自适应。URL ?renderQuality 优先于本字段"
         }
@@ -1638,7 +1707,11 @@
         },
         "samples": {
           "type": "integer",
-          "enum": [1, 2, 4],
+          "enum": [
+            1,
+            2,
+            4
+          ],
           "default": 1,
           "description": "③：管线 MSAA 采样数（低质量档位强制 1）"
         },
