@@ -770,7 +770,7 @@
   },
   "annotations": [
     {
-      "id": "anno-mxrivhvd",
+      "id": "anno-my2owhyq",
       "text": "机器人 A 区 · 就绪",
       "icon": "dot",
       "anchor": "robot01",
@@ -789,7 +789,7 @@
     "loop": false,
     "points": [
       {
-        "id": "view-mxrivjjo-6k8",
+        "id": "view-my2owjv0-r4p",
         "name": "视角 1",
         "alpha": -1.28,
         "beta": 1,
@@ -801,7 +801,7 @@
         ]
       },
       {
-        "id": "view-mxrivk53-0jd",
+        "id": "view-my2owkgn-qx5",
         "name": "视角 2",
         "alpha": -1.5325,
         "beta": 0.952,
@@ -816,7 +816,7 @@
   },
   "effects": [
     {
-      "id": "fx-mxrivmgq-9tk",
+      "id": "fx-my2owmx8-ueh",
       "type": "fire",
       "enabled": true,
       "node": "robot01",
@@ -828,7 +828,7 @@
       "intensity": 1
     },
     {
-      "id": "fx-mxrivms4-ulz",
+      "id": "fx-my2own9p-cs8",
       "type": "smoke",
       "enabled": true,
       "node": "robot01",
@@ -840,7 +840,7 @@
       "intensity": 1
     },
     {
-      "id": "fx-mxrivn3r-r38",
+      "id": "fx-my2ownky-8a5",
       "type": "rain",
       "enabled": true,
       "node": "robot01",

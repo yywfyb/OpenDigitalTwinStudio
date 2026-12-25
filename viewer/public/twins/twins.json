@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:20:22.463Z",
+  "generatedAt": "2026-12-25T07:51:41.635Z",
   "tenantId": "default",
   "types": [
     {
@@ -8,7 +8,7 @@
       "id": "centrifugal-pump",
       "name": "离心泵",
       "version": 1,
-      "description": "示例孪生体类型：常数属性（型号/额定参数）+ 感知属性（转速/温度/告警）+ 业务属性（效率分级/负载率/健康指数）+ 超温事件 + 停机/通知行为。 运动学：由负载率 loadPercent 驱动沿 +X 加速（含阻尼/速度上限/边界/偏航），派生 pos/vel/speed/yaw 并同步 sceneNode。",
+      "description": "示例孪生体类型：常数属性（型号/额定参数）+ 感知属性（转速/温度/告警）+ 业务属性（效率分级/负载率/健康指数）+ 超温事件 + 停机/通知行为。",
       "attributes": {
         "constant": [
           {
