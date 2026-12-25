@@ -59,6 +59,7 @@ run verify-governance   node tools/verify/verify-governance.mjs
 run verify-analysis     node tools/verify/verify-analysis.mjs
 run verify-simulation   node tools/verify/verify-simulation.mjs
 run verify-simulation-models node tools/verify/verify-simulation-models.mjs
+run verify-ha         node tools/verify/verify-ha.mjs
 run viewer-build        npm --prefix viewer run build
 run studio-build        npm --prefix studio run build
 

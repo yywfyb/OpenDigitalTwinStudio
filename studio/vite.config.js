@@ -1190,6 +1190,22 @@ function sceneApiPlugin() {
           return res.end(fs.readFileSync(full));
         }
 
+        // HA：匿名健康检查（只读、不含凭据；供网关 / 负载均衡探活；Studio 为单写实例，会话与 CSRF 在进程内存）
+        if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD')) {
+          const body = JSON.stringify({
+            ok: true, status: 'ok', role: 'studio', mode: 'single-writer',
+            instance: process.env.DT_INSTANCE_ID || 'studio-1', pid: process.pid,
+            uptimeSec: Math.round(process.uptime()), tbUrl: TB_URL,
+          });
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('X-DT-Instance', process.env.DT_INSTANCE_ID || 'studio-1');
+          res.setHeader('X-DT-Role', 'studio');
+          return res.end(req.method === 'HEAD' ? undefined : body);
+        }
+
         if (!url.pathname.startsWith('/api/')) return next();
 
         try {

@@ -29,7 +29,9 @@
     "sim:opcua": "node simulator/plc/opcua-sim.mjs",
     "gateway:provision": "node scripts/provision-gateway.mjs",
     "gateway:up": "docker compose -f deploy/gateway/docker-compose.yml up -d --build",
-    "gateway:down": "docker compose -f deploy/gateway/docker-compose.yml down"
+    "gateway:down": "docker compose -f deploy/gateway/docker-compose.yml down",
+    "ha:gateway": "node scripts/ha-gateway.mjs",
+    "verify:ha": "node tools/verify/verify-ha.mjs"
   },
   "devDependencies": {
     "occt-import-js": "^0.0.23"

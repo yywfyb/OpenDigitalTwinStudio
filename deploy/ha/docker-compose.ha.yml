@@ -1,0 +1,71 @@
+# 可选 HA 叠加部署：Nginx 网关（:8088）+ 2 个 Viewer 无状态副本容器
+# - 不改动现有端口：8080 / 1883 / 5180 / 5190 保持不变；本栈只新增 8088 对外端口
+# - Studio API 仍为宿主单写实例（vite dev/preview，127.0.0.1:5190），网关通过 host.docker.internal 访问
+# - 不触碰 ThingsBoard 数据卷（根 docker-compose.yml 独立管理）
+# 前置：已执行 npm --prefix viewer run build 生成 viewer/dist；宿主 Studio 正在 5190 运行
+# 启停：docker compose -f deploy/ha/docker-compose.ha.yml up -d / down
+# 横向扩展 Viewer 副本：复制 viewer-b 段改名为 viewer-c 并在 deploy/ha/nginx.conf 的 dt_viewer 中追加 server viewer-c:80
+name: digital-twin-ha
+
+services:
+  viewer-a:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ../../viewer/dist:/usr/share/nginx/html:ro
+      - ./viewer-site.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  viewer-b:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ../../viewer/dist:/usr/share/nginx/html:ro
+      - ./viewer-site.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  ha-gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:8088"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      viewer-a:
+        condition: service_healthy
+      viewer-b:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8088/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"

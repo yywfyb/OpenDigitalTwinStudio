@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- **部署与高可用（HA 网关 / 健康检查 / Viewer 横向扩展，可选叠加）**：
+  - 新增零依赖反向代理 `scripts/ha-gateway.mjs`（`npm run ha:gateway`，默认 `127.0.0.1:8088`，不改动 8080/1883/5180/5190）：`/api/*` → Studio 单写上游；其余 → Viewer 副本轮询池（连接失败/超时自动故障转移到下一个副本，全部标 down 时 fail-open）；后台主动探测 + 真实代理结果被动计数（`GW_FAIL_THRESHOLD / GW_RECOVER_OK`）；网关 `/healthz` 返回 `ok|degraded|down` 与每个副本状态（全部 Viewer 不可用时 503）；追加 `X-Forwarded-For/Proto/Host`、`X-Request-Id`、`X-DT-Gateway`，响应带 `X-DT-Upstream`、`X-DT-Instance`；`--check` 配置校验；`SIGINT/SIGTERM` 优雅停机；
+  - `scripts/serve-viewer.mjs`（Viewer 副本）：新增匿名 `GET /healthz`（`role=viewer/stateless`）、`X-DT-Instance / X-DT-Role` 响应头、`DT_INSTANCE_ID`、优雅停机与 keepAlive 超时；
+  - Studio（`vite.config.js` 中间件）：新增匿名 `GET /api/health`（位于统一鉴权之前，`role=studio / mode=single-writer / instance / pid / uptimeSec / tbUrl`，不含凭据）；
+  - 参考生产部署：`deploy/ha/nginx.conf`（`upstream dt_viewer` least_conn + `max_fails=2 fail_timeout=5s` + keepalive、`upstream dt_studio` 单写、`/api/` 写请求不重试、Viewer `proxy_next_upstream` 故障转移、`/healthz`、gzip、TLS 示例）、`deploy/ha/viewer-site.conf`（副本站点：`/healthz`、`/assets/` immutable 长缓存、SPA 回退）、`deploy/ha/docker-compose.ha.yml`（viewer-a / viewer-b + ha-gateway，healthcheck、日志轮转、仅暴露 `127.0.0.1:8088`、不触碰 ThingsBoard 数据卷）；
+  - 文档 `docs/deployment-ha.md`：拓扑、环境变量表、健康端点、故障转移行为、Nginx + Compose 用法、备份与升级、**诚实限制**（非集群：Studio 单写、网关单进程、`data/` 单盘，无分布式会话/TB 集群/自动扩缩容）；
+  - 边界核实（只读/产物约束）：`studio/server/analysis.mjs` 仅 `tb.listDevices / getTimeseries`（GET）并只写 `data/analysis/`（外部 POST 仅回环 webhook）；`studio/server/simulation.mjs` 仅 `tb.login / listDevices / getTimeseries` 并只写 `data/simulation/`，`data/governance/registry.json` 只读，外部 POST 仅回环 webhook / 外接适配器；
+  - 验证：新增 `tools/verify/verify-ha.mjs` 27/27 PASS（静态 + 真实子进程轮询/故障转移/健康降级/502/503 + 真实 Studio `/api/health` + `docker compose config -q`）。
+
 - **孪生体运动学求解（`twin-type.kinematics`）**：
   - schema 向后兼容扩展：类型可选 `kinematics` 对象（`enabled / syncNode / initial{position,velocity,yaw,yawRate} / accel{attr,axis,scale,offset} / yawRate{attr,scale} / damping / maxSpeed / bounds{min,max}`，`additionalProperties:false`）；
   - `TwinEngine` 半隐式欧拉积分：`a = axis·((drive+offset)·scale) − damping·v`（`drive` 取驱动属性值），速度限幅 `maxSpeed`，位置限幅 `bounds`（触界清零该轴同向速度），偏航 `yaw += yawRate·dt` 并 wrap 到 [-180,180]；`dt` 夹在 [0,2] 秒；默认值 `damping 0.2 / maxSpeed 50 / accelScale 0 / yawRateScale 1 / syncNode true`；
