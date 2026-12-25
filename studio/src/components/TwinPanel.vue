@@ -25,11 +25,14 @@ import {
   TWIN_EVENT_LEVELS,
   TWIN_EVENT_OPS,
   TWIN_EVENT_OPS_LABEL,
+  validateTwinType,
 } from '@viewer/src/runtime/twins.js';
 
 const importInput = ref(null);
 const sub = ref('type');
 const behaviorParamErrors = ref({});
+const kinText = ref('');
+const kinError = ref('');
 const behaviorText = new Map();
 const SUBS = [
   { id: 'type', label: '类型' },
@@ -40,10 +43,38 @@ onMounted(() => {
   if (!twinState.ready) loadTwins();
 });
 
-watch(() => twinState.typeDraft, () => {
+watch(() => twinState.typeDraft, (t) => {
   behaviorText.clear();
   behaviorParamErrors.value = {};
+  kinText.value = t && t.kinematics ? JSON.stringify(t.kinematics, null, 2) : '';
+  kinError.value = '';
 });
+
+function onApplyKinematics() {
+  const t = twinState.typeDraft;
+  if (!t) return;
+  const txt = String(kinText.value || '').trim();
+  if (!txt) {
+    delete t.kinematics;
+    kinError.value = '';
+    setTwinMessage('已清除 kinematics（该类型不做运动学求解）', 'info');
+    return;
+  }
+  try {
+    const parsed = JSON.parse(txt);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('kinematics 必须是 JSON 对象（或留空清除）');
+    const errs = validateTwinType({ ...t, kinematics: parsed }).filter((e) => /^\/kinematics/.test(e.path));
+    if (errs.length) {
+      kinError.value = errs.map((e) => e.message).join('；');
+      return;
+    }
+    t.kinematics = parsed;
+    kinError.value = '';
+    setTwinMessage('kinematics 已写入草稿（记得保存类型）', 'info');
+  } catch (e) {
+    kinError.value = e.message;
+  }
+}
 
 const types = computed(() => twinState.types);
 const instances = computed(() => twinState.instances);
@@ -406,6 +437,24 @@ async function onImportFile(e) {
             <div v-if="behaviorParamErrors[b.id]" class="twin-hint err">params JSON 无效：{{ behaviorParamErrors[b.id] }}</div>
           </div>
           <div v-if="!typeDraft.behaviors.length" class="twin-empty twin-empty-inline">暂无行为</div>
+
+          <div class="twin-subhead">
+            <span>运动学 kinematics<span class="dim"> · 可选；驱动属性 → 加速度 → 积分位姿（派生 posX/posY/posZ、velX/velY/velZ、speed、yaw）</span></span>
+          </div>
+          <div class="twin-card" data-twin-kinematics>
+            <textarea
+              v-model="kinText"
+              class="grow twin-params mono"
+              rows="5"
+              data-testid="twin-type-kinematics"
+              spellcheck="false"
+              placeholder='可选 JSON，如 {"accel":{"attr":"rpm","axis":[1,0,0],"scale":0.001},"damping":0.5,"maxSpeed":2}（留空 = 不做运动学求解）'
+            ></textarea>
+            <div class="twin-actions">
+              <button class="small" data-testid="twin-type-kinematics-apply" @click="onApplyKinematics">应用 kinematics</button>
+            </div>
+            <div v-if="kinError" class="twin-hint err" data-testid="twin-type-kinematics-error">kinematics 无效：{{ kinError }}</div>
+          </div>
 
           <div class="twin-actions">
             <button class="primary" data-testid="twin-save-type" :disabled="twinState.saving" @click="onSaveType">

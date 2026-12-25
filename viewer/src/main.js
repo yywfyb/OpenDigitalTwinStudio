@@ -155,6 +155,8 @@ const entityNames = [...new Set([...sceneEntityNames, ...uiEntityNames, ...twinE
 
 // ======== P2.5-M1 选中总线（3D / 2D / 脚本统一选中状态） ========
 const selectionBus = new SelectionBus({ roots, entityRoots, twinEngine });
+// 孪生体运动学：未显式指定 initial.position 的实例从场景节点当前位置起步
+if (twinEngine) twinEngine.adoptNodePositions((id) => roots.get(id));
 let events = null;
 let orchestration = null;
 let timeline = null;
@@ -718,8 +720,24 @@ let dataSource = null; // 'tb' | 'demo'
 const dotEl = document.getElementById('dot');
 const statusEl = document.getElementById('statusText');
 
+function syncTwinKinematics() {
+  if (!twinEngine) return;
+  for (const rec of twinEngine.instances || []) {
+    const kin = rec.kin;
+    if (!kin || !kin.pos || !kin.stepped || !rec.sceneNode) continue;
+    if (kin.def && kin.def.syncNode === false) continue;
+    const root = roots.get(rec.sceneNode);
+    if (!root || !root.position) continue;
+    root.position.x = kin.pos[0];
+    root.position.y = kin.pos[1];
+    root.position.z = kin.pos[2];
+    if (root.rotation) root.rotation.y = ((kin.yaw || 0) * Math.PI) / 180;
+  }
+}
+
 function ingestEntities(entities, source) {
   const augmented = twinEngine ? twinEngine.ingest(entities) : entities;
+  syncTwinKinematics();
   const matched = bindingEngine.ingest(augmented);
   if (!matched) return;
   if (twinEngine) {

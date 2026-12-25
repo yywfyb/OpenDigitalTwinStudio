@@ -36,6 +36,7 @@ run verify-studio-3d    node tools/verify/verify-studio-3d.mjs
 run verify-script       node tools/verify/verify-script.mjs
 run verify-linkage      node tools/verify/verify-linkage.mjs
 run verify-twin         node tools/verify/verify-twin.mjs
+run verify-twin-kinematics node tools/verify/verify-twin-kinematics.mjs
 run verify-ai           node tools/verify/verify-ai.mjs
 run verify-animation    node tools/verify/verify-animation.mjs
 run verify-render       node tools/verify/verify-render.mjs
@@ -57,6 +58,7 @@ run verify-model-formats node tools/verify/verify-model-formats.mjs
 run verify-governance   node tools/verify/verify-governance.mjs
 run verify-analysis     node tools/verify/verify-analysis.mjs
 run verify-simulation   node tools/verify/verify-simulation.mjs
+run verify-simulation-models node tools/verify/verify-simulation-models.mjs
 run viewer-build        npm --prefix viewer run build
 run studio-build        npm --prefix studio run build
 

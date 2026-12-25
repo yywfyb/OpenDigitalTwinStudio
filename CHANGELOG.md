@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+- **孪生体运动学求解（`twin-type.kinematics`）**：
+  - schema 向后兼容扩展：类型可选 `kinematics` 对象（`enabled / syncNode / initial{position,velocity,yaw,yawRate} / accel{attr,axis,scale,offset} / yawRate{attr,scale} / damping / maxSpeed / bounds{min,max}`，`additionalProperties:false`）；
+  - `TwinEngine` 半隐式欧拉积分：`a = axis·((drive+offset)·scale) − damping·v`（`drive` 取驱动属性值），速度限幅 `maxSpeed`，位置限幅 `bounds`（触界清零该轴同向速度），偏航 `yaw += yawRate·dt` 并 wrap 到 [-180,180]；`dt` 夹在 [0,2] 秒；默认值 `damping 0.2 / maxSpeed 50 / accelScale 0 / yawRateScale 1 / syncNode true`；
+  - 派生 11 键 `posX/posY/posZ/velX/velY/velZ/speed/yaw/accelX/accelY/accelZ`（`TWIN_KINEMATICS_KEYS`）写入设备实体增强值、`twin:` / `twin://` 伪实体与 `rec.values`，可被绑定与表达式引用；
+  - 仅对场景引用的实例（`activeIds`）求解且仅同步已求解实例（`kin.stepped`），不影响 `factory` 等既有场景；类型未给 `initial.position` 时由 `adoptNodePositions` 取场景节点当前位置；
+  - Runtime `syncTwinKinematics()` 每帧 ingest 后同步实例 `sceneNode` 的 `position` 与 `rotation.y`（yaw 转弧度，`syncNode:false` 可关）；
+  - Studio 类型面板新增「运动学 kinematics」JSON 编辑区（`twin-type-kinematics` / `twin-type-kinematics-apply` / `twin-type-kinematics-error`）：JSON 解析 + `/kinematics` 路径校验、应用写入草稿、留空清除；
+  - 示例类型 `centrifugal-pump` 启用 kinematics（`loadPercent` 驱动 +X 加速、阻尼 0.5、maxSpeed 2、bounds ±1.2、偏航 0.02°/s 每负载率），`twin-demo` 中 `pump01` 随之产生位姿变化；
+  - 验证：新增 `tools/verify/verify-twin-kinematics.mjs` 46/46 PASS（Node 单测 + Studio CDP + API 负向 + Runtime/Factory 回归）。
+
+- **仿真模型扩展（二阶惯性 / 一阶纯滞后 / 闭环 PID）**：
+  - `studio/server/simulation.mjs`：`MODEL_KINDS` 扩为 `thermal / speed / pressure / secondOrder / fopdt / pid`，新增 `simulateSecondOrder`（`tau²y''+2ζτy'+(y−target)=0`，半隐式欧拉 8 子步）、`simulateFopdt`（`delayMs` 内保持初值，边界步分数混合）、`simulatePid`（设定值 `bias+gain·drive`、误差按 gain 归一、积分限幅 ±500、输出 [0,100]、抗饱和回退 + 执行器一阶惯性）、`simulateModel` 分派（未知模型回退一阶，保持向后兼容）；
+  - 参数边界 `PARAM_BOUNDS` 新增 `zeta [0.05,5] / delayMs [0,600000] / kp [0,50] / ki [0,10] / kd [0,10]`，`MODEL_DEFAULTS` 新增三模型默认值；
+  - Studio `SimulationPanel` 模型说明与徽标配色更新（6 种模型，明示「演示与试算级，不替代专业仿真」）；
+  - 验证：新增 `tools/verify/verify-simulation-models.mjs` 16/16 PASS（纯 Node，无需 TB/浏览器）。
+
 - **着色器扩展（自定义顶点阶段 / uniform 数组 / sampler2D / 遥测与孪生体属性绑定）**：
   - `shader.vertex`（可选，≤4000 字符）：自定义顶点阶段 GLSL；内置前缀提供 `position/normal/uv` 与 `worldViewProjection/world/uTime/uCameraPos`、5 个内置 varying（`vUV/vNormalW/vPositionW/vPositionL/vNormalL`）；必须写 `gl_Position`，可声明自定义 `varying`（须与片段同名同类型），禁止重复声明内置 attribute/uniform/varying、禁止预处理指令与 `gl_FragColor`；未提供 `vertex` 时片段仍禁止声明 varying；
   - 片段 uniform 支持数组（`float/vec2/vec3/vec4 uX[N]`，N=1..16，值为扁平数字数组）与自定义 `sampler2D`（值=图片 URL / data URL，材质用独立 `Texture` 绑定，空值回退 1×1 占位贴图）；跨阶段同名 uniform 类型冲突报错；

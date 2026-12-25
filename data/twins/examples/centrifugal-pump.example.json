@@ -6,14 +6,48 @@
   "description": "示例孪生体类型：常数属性（型号/额定参数）+ 感知属性（转速/温度/告警）+ 业务属性（效率分级/负载率/健康指数）+ 超温事件 + 停机/通知行为。",
   "attributes": {
     "constant": [
-      { "key": "model", "name": "型号", "dataType": "string", "value": "CP-200" },
-      { "key": "ratedRpm", "name": "额定转速", "dataType": "number", "unit": "rpm", "value": 1500 },
-      { "key": "ratedPower", "name": "额定功率", "dataType": "number", "unit": "kW", "value": 75 }
+      {
+        "key": "model",
+        "name": "型号",
+        "dataType": "string",
+        "value": "CP-200"
+      },
+      {
+        "key": "ratedRpm",
+        "name": "额定转速",
+        "dataType": "number",
+        "unit": "rpm",
+        "value": 1500
+      },
+      {
+        "key": "ratedPower",
+        "name": "额定功率",
+        "dataType": "number",
+        "unit": "kW",
+        "value": 75
+      }
     ],
     "sensed": [
-      { "key": "rpm", "name": "转速", "dataType": "number", "unit": "rpm", "telemetryKey": "rpm" },
-      { "key": "temperature", "name": "温度", "dataType": "number", "unit": "°C", "telemetryKey": "temperature" },
-      { "key": "alarm", "name": "告警", "dataType": "boolean", "telemetryKey": "alarm" }
+      {
+        "key": "rpm",
+        "name": "转速",
+        "dataType": "number",
+        "unit": "rpm",
+        "telemetryKey": "rpm"
+      },
+      {
+        "key": "temperature",
+        "name": "温度",
+        "dataType": "number",
+        "unit": "°C",
+        "telemetryKey": "temperature"
+      },
+      {
+        "key": "alarm",
+        "name": "告警",
+        "dataType": "boolean",
+        "telemetryKey": "alarm"
+      }
     ],
     "business": [
       {
@@ -60,14 +94,61 @@
       "name": "停机",
       "type": "control",
       "description": "下发断电 RPC（执行接入留待 P3-M2 编排）",
-      "params": { "rpc": "setPower", "value": false }
+      "params": {
+        "rpc": "setPower",
+        "value": false
+      }
     },
     {
       "id": "notify",
       "name": "通知",
       "type": "notify",
       "description": "向运维推送事件通知",
-      "params": { "channel": "toast", "level": "warning" }
+      "params": {
+        "channel": "toast",
+        "level": "warning"
+      }
     }
-  ]
+  ],
+  "kinematics": {
+    "enabled": true,
+    "syncNode": true,
+    "initial": {
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "yawRate": 0
+    },
+    "accel": {
+      "attr": "loadPercent",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "scale": 0.02,
+      "offset": -1.5
+    },
+    "yawRate": {
+      "attr": "loadPercent",
+      "scale": 0.02
+    },
+    "damping": 0.5,
+    "maxSpeed": 2,
+    "bounds": {
+      "min": [
+        -1.2,
+        -1,
+        -1.2
+      ],
+      "max": [
+        1.2,
+        2,
+        1.2
+      ]
+    }
+  }
 }

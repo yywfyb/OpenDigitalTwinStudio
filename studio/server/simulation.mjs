@@ -33,27 +33,35 @@ const LEVELS = ['info', 'warning', 'critical'];
 const EVENT_TYPES = ['sim.alert', 'sim.run.completed'];
 const ACTION_TYPES = ['notify', 'webhook'];
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
-const MODEL_KINDS = ['thermal', 'speed', 'pressure'];
+const MODEL_KINDS = ['thermal', 'speed', 'pressure', 'secondOrder', 'fopdt', 'pid'];
 
-// 内置轻量模型默认参数（一阶惯性：y' = y + dt/τ · (bias + gain·drive − y)，并夹在 [min, max]）
+// 内置轻量模型默认参数
+// - 一阶惯性（thermal / speed / pressure）：y' = y + dt/τ · (bias + gain·drive − y)
+// - 二阶惯性（secondOrder）：τ²y'' + 2ζτy' + (y − target) = 0（可振荡/超调，半隐式欧拉 8 子步）
+// - 一阶纯滞后（fopdt）：一阶惯性 + 纯传输滞后 delayMs（驱动变化 delayMs 后才作用于输出）
+// - 闭环 PID（pid）：设定值 sp = bias + gain·drive；PID 输出执行量 u∈[0,100] 驱动一阶执行器
+// 所有模型输出均夹在 [min, max]
 export const MODEL_DEFAULTS = {
   thermal: { tau: 120, gain: 0.6, bias: 24, min: -20, max: 150, unit: '°C' },
   speed: { tau: 10, gain: 20, bias: 0, min: 0, max: 3000, unit: 'rpm' },
   pressure: { tau: 60, gain: 1, bias: 0, min: 0, max: 150, unit: 'kPa' },
+  secondOrder: { tau: 30, zeta: 0.4, gain: 1, bias: 0, min: 0, max: 100, unit: '' },
+  fopdt: { tau: 30, delayMs: 10000, gain: 1, bias: 0, min: 0, max: 100, unit: '' },
+  pid: { tau: 10, kp: 1.5, ki: 0.1, kd: 0.2, gain: 1, bias: 0, min: 0, max: 100, unit: '' },
 };
-export const MODEL_INFO = MODEL_KINDS.map((kind) => ({
-  kind,
-  unit: MODEL_DEFAULTS[kind].unit,
-  defaults: {
-    tau: MODEL_DEFAULTS[kind].tau, gain: MODEL_DEFAULTS[kind].gain, bias: MODEL_DEFAULTS[kind].bias,
-    min: MODEL_DEFAULTS[kind].min, max: MODEL_DEFAULTS[kind].max,
-  },
-  description: kind === 'thermal'
-    ? '一阶热平衡：目标温度 = ambient(bias) + gain × 驱动(%)，按时间常数 tau 趋近'
-    : kind === 'speed'
-      ? '一阶转速惯性：目标转速 = bias + gain × 驱动(%)，按时间常数 tau 趋近'
-      : '一阶压力/液位积放：目标 = bias + gain × 驱动(%)，按时间常数 tau 趋近',
-}));
+const MODEL_DESC = {
+  thermal: '一阶热平衡：目标温度 = ambient(bias) + gain × 驱动(%)，按时间常数 tau 趋近',
+  speed: '一阶转速惯性：目标转速 = bias + gain × 驱动(%)，按时间常数 tau 趋近',
+  pressure: '一阶压力/液位积放：目标 = bias + gain × 驱动(%)，按时间常数 tau 趋近',
+  secondOrder: '二阶惯性：τ²y\'\' + 2ζτy\' + (y − target) = 0，可产生超调/振荡（zeta 为阻尼比，<1 欠阻尼）',
+  fopdt: '一阶纯滞后：输出在驱动变化 delayMs 毫秒后才开始按 tau 趋近目标（纯传输延迟）',
+  pid: '闭环 PID：设定值 sp = bias + gain × 驱动(%)，控制器 kp/ki/kd 输出执行量 u∈[0,100] 经一阶执行器（tau）驱动被控对象',
+};
+export const MODEL_INFO = MODEL_KINDS.map((kind) => {
+  const defaults = {};
+  for (const [k, v] of Object.entries(MODEL_DEFAULTS[kind])) if (k !== 'unit') defaults[k] = v;
+  return { kind, unit: MODEL_DEFAULTS[kind].unit, defaults, description: MODEL_DESC[kind] || '' };
+});
 
 export const DEFAULT_SIM_DEFAULTS = {
   dtMs: 2000,
@@ -231,6 +239,7 @@ function writeJsonFile(file, data) {
 // ============================================================
 const PARAM_BOUNDS = {
   tau: [1, 3600], gain: [0.0001, 1000], bias: [-500, 1000], min: [-1000, 5000], max: [-1000, 5000],
+  zeta: [0.05, 5], delayMs: [0, 600000], kp: [0, 50], ki: [0, 10], kd: [0, 10],
 };
 
 function normalizeParams(raw, at, errors) {
@@ -238,7 +247,7 @@ function normalizeParams(raw, at, errors) {
   if (raw === undefined || raw === null) return out;
   if (!isPlainObject(raw)) { errors.push(`${at} 必须是对象`); return out; }
   for (const [k, v] of Object.entries(raw)) {
-    if (!(k in PARAM_BOUNDS)) { errors.push(`${at}.${k} 是未知参数（支持 tau / gain / bias / min / max）`); continue; }
+    if (!(k in PARAM_BOUNDS)) { errors.push(`${at}.${k} 是未知参数（支持 tau / gain / bias / min / max / zeta / delayMs / kp / ki / kd）`); continue; }
     if (!isFiniteNum(v)) { errors.push(`${at}.${k} 必须是数字`); continue; }
     const [lo, hi] = PARAM_BOUNDS[k];
     if (v < lo || v > hi) { errors.push(`${at}.${k} 超出范围 [${lo}, ${hi}]`); continue; }
@@ -317,6 +326,11 @@ function normalizeTarget(raw, at, errors, defaultId) {
     ? (MODEL_DEFAULTS[model]?.unit || '')
     : String(raw.unit).trim().slice(0, 16);
   const params = normalizeParams(raw.params, `${at}.params`, errors);
+  if (model === 'secondOrder' && params.zeta !== undefined && !(params.zeta > 0)) errors.push(`${at}.params.zeta 必须为正（阻尼比）`);
+  if (model === 'fopdt' && params.delayMs !== undefined && !(params.delayMs >= 0)) errors.push(`${at}.params.delayMs 必须 ≥ 0`);
+  if (model === 'pid') {
+    for (const k of ['kp', 'ki', 'kd']) if (params[k] !== undefined && !(params[k] >= 0)) errors.push(`${at}.params.${k} 必须 ≥ 0`);
+  }
   const adjustments = normalizeAdjustments(raw.adjustments, `${at}.adjustments`, errors);
   const thresholds = normalizeThresholds(raw.thresholds, `${at}.thresholds`, errors);
   return { id, device, key, model: MODEL_KINDS.includes(model) ? model : 'thermal', unit, params, adjustments, thresholds };
@@ -525,6 +539,12 @@ export function normalizeHooksDoc(doc) {
 // 内置轻量模型（纯函数）
 // ============================================================
 // 一阶惯性离散：y[k+1] = y[k] + dt/τ · (bias + gain·drive − y[k])，夹在 [min, max]
+function clampToRange(y, params) {
+  if (y > params.max) return params.max;
+  if (y < params.min) return params.min;
+  return y;
+}
+
 export function simulateLag({ y0, baseTs, dtMs, steps, params, drive }) {
   const pts = [{ ts: baseTs, v: round6(y0) }];
   const dtSec = dtMs / 1000;
@@ -532,11 +552,95 @@ export function simulateLag({ y0, baseTs, dtMs, steps, params, drive }) {
   for (let k = 1; k <= steps; k += 1) {
     const target = params.bias + params.gain * drive;
     y += (dtSec / params.tau) * (target - y);
-    if (y > params.max) y = params.max;
-    if (y < params.min) y = params.min;
+    y = clampToRange(y, params);
     pts.push({ ts: baseTs + k * dtMs, v: round6(y) });
   }
   return pts;
+}
+
+// 二阶惯性：τ² y'' + 2ζτ y' + (y − target) = 0；半隐式欧拉 + 每步 8 子步；触界时清零同向速度
+export function simulateSecondOrder({ y0, baseTs, dtMs, steps, params, drive, y0Deriv = 0 }) {
+  const tau = params.tau;
+  const zeta = pick(params.zeta, 0.4);
+  const target = params.bias + params.gain * drive;
+  const pts = [{ ts: baseTs, v: round6(y0) }];
+  const dtSec = dtMs / 1000;
+  const sub = 8;
+  const h = dtSec / sub;
+  let y = y0;
+  let v = y0Deriv;
+  for (let k = 1; k <= steps; k += 1) {
+    for (let i = 0; i < sub; i += 1) {
+      const a = (target - y - 2 * zeta * tau * v) / (tau * tau);
+      v += a * h;
+      y += v * h;
+      if (y > params.max) { y = params.max; if (v > 0) v = 0; }
+      if (y < params.min) { y = params.min; if (v < 0) v = 0; }
+    }
+    y = clampToRange(y, params);
+    pts.push({ ts: baseTs + k * dtMs, v: round6(y) });
+  }
+  return pts;
+}
+
+// 一阶纯滞后（FOPDT）：驱动阶跃在 delayMs 之前输出保持 y0，之后按一阶惯性趋近目标
+export function simulateFopdt({ y0, baseTs, dtMs, steps, params, drive }) {
+  const pts = [{ ts: baseTs, v: round6(y0) }];
+  const dtSec = dtMs / 1000;
+  const target = params.bias + params.gain * drive;
+  const delaySteps = Math.max(0, pick(params.delayMs, 0) / dtMs);
+  let y = y0;
+  for (let k = 1; k <= steps; k += 1) {
+    let tgt;
+    if (delaySteps <= 0) tgt = target;
+    else if (k <= delaySteps) tgt = y0;
+    else if (k - 1 < delaySteps) tgt = y0 + (target - y0) * (k - delaySteps);
+    else tgt = target;
+    y += (dtSec / params.tau) * (tgt - y);
+    y = clampToRange(y, params);
+    pts.push({ ts: baseTs + k * dtMs, v: round6(y) });
+  }
+  return pts;
+}
+
+// 闭环 PID：设定值 sp = bias + gain·drive；误差按 gain 归一为「百分比当量」，积分限幅抗饱和
+export function simulatePid({ y0, baseTs, dtMs, steps, params, drive }) {
+  const pts = [{ ts: baseTs, v: round6(y0) }];
+  const dtSec = dtMs / 1000;
+  const tau = params.tau;
+  const gain = params.gain;
+  const kp = pick(params.kp, 1.5);
+  const ki = pick(params.ki, 0.1);
+  const kd = pick(params.kd, 0.2);
+  const sp = params.bias + gain * drive;
+  let y = y0;
+  let integral = 0;
+  let ePrev = (sp - y) / gain;
+  for (let k = 1; k <= steps; k += 1) {
+    const e = (sp - y) / gain; // 百分比当量误差
+    integral += e * dtSec;
+    if (integral > 500) integral = 500;
+    if (integral < -500) integral = -500;
+    const deriv = (e - ePrev) / dtSec;
+    ePrev = e;
+    const uRaw = kp * e + ki * integral + kd * deriv;
+    const u = Math.min(100, Math.max(0, uRaw));
+    // 抗积分饱和：输出饱和且误差同向时回退积分
+    if ((uRaw > 100 && e > 0) || (uRaw < 0 && e < 0)) integral -= e * dtSec;
+    const target = params.bias + gain * u;
+    y += (dtSec / tau) * (target - y);
+    y = clampToRange(y, params);
+    pts.push({ ts: baseTs + k * dtMs, v: round6(y) });
+  }
+  return pts;
+}
+
+// 统一模型调度：thermal/speed/pressure → 一阶；secondOrder → 二阶；fopdt → 一阶纯滞后；pid → 闭环 PID
+export function simulateModel(model, args) {
+  if (model === 'secondOrder') return simulateSecondOrder(args);
+  if (model === 'fopdt') return simulateFopdt(args);
+  if (model === 'pid') return simulatePid(args);
+  return simulateLag(args);
 }
 
 // 线性回归斜率（值/秒），锚定最新点（与 M4 分析趋势斜率口径一致）
@@ -896,15 +1000,19 @@ export function createSimulationApi({ projectDir, tb: injectedTb } = {}) {
       const steps = scenario.steps;
 
       const md = MODEL_DEFAULTS[t.model] || MODEL_DEFAULTS.thermal;
-      const baseParams = {
-        tau: pick(t.params.tau, md.tau), gain: pick(t.params.gain, md.gain), bias: pick(t.params.bias, md.bias),
-        min: pick(t.params.min, md.min), max: pick(t.params.max, md.max),
-      };
+      const baseParams = {};
+      for (const key of Object.keys(PARAM_BOUNDS)) {
+        const v = pick(t.params[key], md[key]);
+        if (v !== undefined) baseParams[key] = v;
+      }
       const adj = t.adjustments || {};
       const scnParams = { ...baseParams, ...(adj.params || {}) };
       if (!(baseParams.max > baseParams.min)) throw httpError(400, `推演目标 ${t.id}：有效参数 max 必须大于 min`);
       if (!(scnParams.max > scnParams.min)) throw httpError(400, `推演目标 ${t.id}：调整后参数 max 必须大于 min`);
       if (!(baseParams.tau > 0) || !(baseParams.gain > 0)) throw httpError(400, `推演目标 ${t.id}：tau / gain 必须为正`);
+      if (t.model === 'secondOrder' && !(baseParams.zeta > 0)) throw httpError(400, `推演目标 ${t.id}：zeta（阻尼比）必须为正`);
+      if (t.model === 'fopdt' && !(baseParams.delayMs >= 0)) throw httpError(400, `推演目标 ${t.id}：delayMs 必须 ≥ 0`);
+      if (t.model === 'pid' && !(baseParams.kp >= 0 && baseParams.ki >= 0 && baseParams.kd >= 0)) throw httpError(400, `推演目标 ${t.id}：kp / ki / kd 必须 ≥ 0`);
 
       // 基线驱动：由最近窗口斜率反推（使基线起点与 gov_* 现状一阶连续）
       let baseDrive = baseParams.gain > 0 ? (y0 - baseParams.bias + baseParams.tau * slope) / baseParams.gain : 0;
@@ -915,11 +1023,11 @@ export function createSimulationApi({ projectDir, tb: injectedTb } = {}) {
       else scnDrive = baseDrive * (adj.driveScale === undefined ? 1 : adj.driveScale) + (adj.driveDelta === undefined ? 0 : adj.driveDelta);
       scnDrive = Math.min(100, Math.max(0, scnDrive));
 
-      const baseline = simulateLag({ y0, baseTs, dtMs, steps, params: baseParams, drive: baseDrive });
+      const baseline = simulateModel(t.model, { y0, baseTs, dtMs, steps, params: baseParams, drive: baseDrive });
       let scenarioPts;
       let adapterMeta = null;
       if (provider.kind === 'builtin') {
-        scenarioPts = simulateLag({ y0, baseTs, dtMs, steps, params: scnParams, drive: scnDrive });
+        scenarioPts = simulateModel(t.model, { y0, baseTs, dtMs, steps, params: scnParams, drive: scnDrive });
       } else {
         const payload = {
           contract: 'dt-simulation-adapter/v1', runId: opts.runId || null, scenarioId: scenario.id, scenarioName: scenario.name,

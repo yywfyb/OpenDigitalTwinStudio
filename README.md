@@ -45,7 +45,7 @@
 - **数据侧**基于 **ThingsBoard CE 3.9.1**（Apache-2.0，无商业授权限制）+ PostgreSQL 16，支持 MQTT / Modbus / OPC UA 三种设备链路；
 - **场景侧**自研 **Studio 低代码编辑器**（Vue 3 + Babylon.js）与 **Runtime 运行时**（Babylon.js 独立 SPA），一份 `scene.json` 同时驱动 3D 与 2D 大屏；
 - **应用侧**内置**数据治理、告警分析、What-if 仿真推演、事件编排、孪生体语义层、权限多租户、AI 辅助、MCP Server、Web 静态发布**等能力；
-- **质量侧**自建 **33 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
+- **质量侧**自建 **35 套端到端验证**（无头 Chrome + CDP），覆盖编辑、运行、治理、分析、仿真、发布全链路。
 
 一句话：**把「设备数据」变成「可交互、可推演、可交付」的数字孪生大屏**，且不依赖任何商业平台。
 
@@ -71,7 +71,8 @@
 | **模型格式扩展（M2）** | ✅ 已完成 | glTF/GLB、OBJ、STL、FBX（Babylon 内置 loader）、CAD（STEP/IGES 离线转 GLB，OpenCASCADE WASM）、点云 PLY/PCD/LAS（自研轻量解析 + 抽样渲染）；schema 升至 v2.0 且向后兼容 v1~v1.9 |
 | **数据治理（M3）** | ✅ 已完成 | 可配置规则管线、异常/缺失/死区质量统计、TB 原生 Asset + Contains 关系资产注册表、场景/规则/注册表版本快照与恢复、Studio「数据治理」页签 |
 | **分析告警（M4）** | ✅ 已完成 | 阈值告警状态机（idle→pending→firing→resolved，含 `forMs` 与回差）、滑动窗口统计（均值/极值/标准差/斜率/变化率）、z-score 与突变检测、线性回归/MA 外推、告警事件 → 钩子（通知 / 回环 Webhook / VM 沙箱脚本） |
-| **仿真推演（M5）** | ✅ 已完成 | What-if 推演（thermal/speed/pressure 一阶惯性模型，输出基线 vs 场景曲线与阈值穿越）、离线回放（`gov_*` 历史抽稀 → 3D 节点橙色高亮 + 浮动读数，1–8 倍速）、外接 HTTP 适配契约、仿真事件钩子 |
+| **仿真推演（M5）** | ✅ 已完成 | What-if 推演（6 种内置模型：一阶 `thermal/speed/pressure`、二阶惯性 `secondOrder`、一阶纯滞后 `fopdt`、闭环 PID `pid`，输出基线 vs 场景曲线与阈值穿越）、离线回放（`gov_*` 历史抽稀 → 3D 节点橙色高亮 + 浮动读数，1–8 倍速）、外接 HTTP 适配契约、仿真事件钩子 |
+| **孪生体运动学（P3-M1 扩展）** | ✅ 已完成 | `twin-type.kinematics` 可选运动学求解（半隐式欧拉：驱动属性 → 加速度 → 积分位姿，含阻尼 / 速度上限 / 边界 / 偏航），派生 `posX..accelZ` 11 键写入设备增强值与 `twin://` 伪实体，Runtime 同步实例 `sceneNode` 位置与绕 Y 偏航；Studio 类型面板 kinematics JSON 编辑与校验；`verify-twin-kinematics` 46 项 |
 | **权限与多租户（P5）** | ✅ 已完成 | 本地账号（scrypt）+ 会话 Cookie + RBAC（viewer/editor/admin/superadmin），场景/资源/发布包/MCP/审计按租户隔离，服务端逐请求强制校验 |
 | **AI 辅助（P3-AI）** | ✅ 已完成 | 统一 AI 侧栏（场景生成/大屏布局/脚本生成/运行诊断）+ OpenAI 兼容服务端代理 + Key 掩码 + Ajv 校验 + diff 预览 + 确认应用 + 失败回滚 |
 | **MCP Server** | ✅ 已完成 | stdio MCP Server，19 个工具 + 3 类资源（场景、孪生体、遥测、分析、AI、运行状态、模型）；写工具 token 门禁 + Bearer 身份 + JSONL 审计，默认只读 |
@@ -91,12 +92,11 @@
 
 ### 已知边界（诚实说明）
 
-- 平台面向**单机自托管**（127.0.0.1），未做集群、网关高可用、横向扩展；
-- IBL 为**程序化全景**而非 HDRI 文件；阴影仅**单平行光单张 shadow map**，无级联阴影、无点光阴影；
-- 渲染质量档位只有 `low` / `high` 两档，**不按设备自适应**，且不写回 `scene.json`；
-- 自定义 shader 仅支持**片段阶段** GLSL（顶点着色器固定为内置模板），自定义 uniform 仅 `float` / `vec2` / `vec3` / `vec4`（不支持数组与自定义 sampler），且为**静态参数**、暂未接入遥测/孪生体属性绑定；
-- 仿真为**轻量一阶惯性模型**，用于演示与试算，不替代专业仿真（CFD/机电动力学）；
-- 孪生体为**语义 + 派生属性 + 绑定寻址**层，不含物理/运动学求解；
+- 平台默认面向**单机自托管**（127.0.0.1）；多实例 / 反向代理 / 健康检查 / 备份与端口自定义见 [`docs/deployment-ha.md`](docs/deployment-ha.md)（配置级方案，**未做分布式状态同步与集群调度**：状态目录 `data/` 仍为单机本地盘，多实例只读横向扩展或按租户分片）；
+- 渲染侧：IBL 支持**程序化全景**与 HDRI / 等距图片文件（`.hdr` / 图片 URL）两种来源；阴影支持单平行光单张 map、**级联阴影 CSM（2–4 级）**与**点光源 cube shadow map（单点光）**（点光与 CSM 过滤退化为硬/PCF，无 PCSS）；质量档位 `low / medium / high / auto`（`auto` 按设备 CPU/内存/GPU/DPR 推断），可选写回 `scene.json` 的 `environment.renderQuality`（默认不写）；
+- 自定义 shader 支持**片段 + 可选顶点阶段** GLSL（自定义 varying / 顶点位移）、`float/vecN` uniform 数组（N=1..16）与自定义 `sampler2D`，uniform 可**绑定遥测 / 孪生体属性**每帧刷新（`scale/offset/min/max/component`）；不含几何/计算着色器、多渲染目标与自定义后处理链；
+- 仿真内置**轻量模型**（一阶惯性 / 二阶惯性 / 一阶纯滞后 FOPDT / 闭环 PID），用于演示与试算，**不替代专业仿真（CFD / 机电动力学）**；目标之间无耦合、无随机噪声 / 非线性 / 回差；
+- 孪生体在语义 + 派生属性 + 绑定寻址之上提供**可选运动学求解**（`kinematics`：半隐式欧拉，驱动属性 → 加速度 → 位姿 / 偏航，含阻尼 / 速度上限 / 边界），**不含完整刚体动力学、碰撞接触与多体约束**；
 - 分析层只读 `gov_*` 与原始遥测，**不修改治理数据**；仿真产物只写 `data/simulation/`。
 
 ## 界面预览
@@ -284,7 +284,7 @@ OpenDigitalTwinStudio/
 │   └── public/        # 场景、schema、示例模型、孪生体 bundle
 ├── desktop/           # 桌面端（Tauri v2：Windows exe / MSI 安装包，复用 viewer/dist + runtime-config）
 ├── mcp/               # MCP Server（stdio）：19 工具 + 3 资源
-├── tools/             # worker、CAD 转换、样例生成、33 套 E2E 验证脚本
+├── tools/             # worker、CAD 转换、样例生成、35 套 E2E 验证脚本
 ├── scripts/           # 初始化（provision）、服务托管、环境探测
 ├── simulator/         # MQTT 设备模拟器 + Modbus/OPC UA PLC 模拟器
 ├── deploy/gateway/    # ThingsBoard IoT Gateway 镜像与配置
@@ -294,10 +294,10 @@ OpenDigitalTwinStudio/
 
 ## 验证与测试
 
-仓库自带 **33 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
+仓库自带 **35 套端到端验证**（无头 Chrome + CDP，真实起服务、真实点页面）：
 
 ```bash
-bash tools/regression/run-regression.sh      # 全量 31 项（Windows 用 Git Bash）
+bash tools/regression/run-regression.sh      # 全量 35 套（Windows 用 Git Bash）
 node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/渲染质量
 ```
 
@@ -307,16 +307,18 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | `verify-animation` / `verify-effects` / `verify-render` / `verify-render-ext` | 视觉轨 ①②③（动画、粒子、光照阴影与质量档位；扩展：HDRI 文件 IBL / 级联与点光阴影 / medium·auto 档位与场景持久化） |
 | `verify-shader` | 视觉轨 ④ 自定义片段着色器：Studio 面板（预设新建/切换、源码校验、参数调值、启停/移除）、代码模式与服务端 API 正负例、Runtime `ShaderMaterial` 就绪/预设 uniform/`uTime` 递增/停用回退 PBR、零 console 错误（49 项） |
 | `verify-shader-ext` | 视觉轨 ④ 着色器扩展：自定义顶点阶段（自定义 varying / 顶点位移 / 内置 attribute·uniform 防重声明）、uniform 数组（`float[3]` 扁平值）、自定义 `sampler2D` 纹理、遥测/孪生体属性绑定（`<实体>.<属性>` 与 `twin://实例/属性`，scale/offset/min/max/component，每帧刷新）、Studio 顶点编辑/数组/sampler URL/绑定回显、服务端校验正负例、零 console 错误（29 项） |
+| `verify-simulation-models` | 仿真模型扩展：内置 6 模型（一阶 thermal/speed/pressure + 二阶惯性 `secondOrder` + 一阶纯滞后 `fopdt` + 闭环 PID `pid`）配置校验（`zeta/delayMs/kp/ki/kd` 边界与未知参数/非法模型拒绝）、二阶欠阻尼超调·过阻尼无超调·输出夹紧、FOPDT `delayMs` 内保持·`delayMs=0` 等价一阶、PID 设定值跟踪无静差·仅比例有静差·驱动为 0 衰减、`simulateModel` 分派与既有模型逐点等价、`compareTrajectory` 新模型轨迹越限（16 项，纯 Node 无需 TB/浏览器） |
 | `verify-fx-gizmo` | Studio 特效视口拖拽定位：面板「定位/拖动」选中态与提示、3D 节点/2D 组件互斥、旋转/缩放工具钳制为移动、挂节点（offset 相对锚点）与无节点（世界坐标）特效拖拽（实时预览不写脏 → 松手写回 + 历史标签 + 校验）、Undo/Redo、面板改 offset/挂载节点标记跟随、POINTERPICK 守卫、Esc 取消、删除与撤销、保存到服务端 + 回读 + 重载持久化（46 项） |
 | `verify-dock` | Studio Unity 风格停靠布局：左/右分隔条与 Console 高度拖拽（上下限/双击复位/引擎 resize）、页签拖出浮动窗（移动/缩放/⇥ 停靠回右侧）、拖到底栏与左栏停靠及页签互切、右栏页签重排、localStorage 持久化与刷新保留、工具条重置布局（42 项） |
 | `verify-orch-flow` | P3-M2 LogicFlow 可视化编排画布：节点/连线/分支标签渲染与自动分层布局、点击节点选中编排联动、拖拽节点写入 `orchestrations[].layout` + Undo/Redo、自动重排清 layout（可撤销）、缩放/适应/全屏放大、3 个模板新建（变量自动补建与去重）、保存回读与服务端校验（27 项） |
-| `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演与回放 |
+| `verify-governance` / `verify-analysis` / `verify-simulation` | 数据治理、告警分析、仿真推演（一阶 + 二阶/纯滞后/PID 模型）与回放 |
+| `verify-twin-kinematics` | 孪生体运动学求解：`kinematics` 校验（未知驱动属性 / 零方向 / 负阻尼 / bounds 反向 / 非法 initial）、半隐式欧拉积分（加速度驱动 + 阻尼 + 速度上限 + 边界夹紧 + 偏航 wrap + 默认参数）、`initial.position` 与 `adoptNodePositions`、`enabled:false` 与 `activeIds` 门控、Studio TwinPanel kinematics JSON 编辑（回显 / 非法 JSON 与语义错误阻断 / 保存回环 / 清除 / 还原）、API 正负例、Runtime `twin-demo` 派生 `posX..accelZ` 进孪生体数值并同步 `pump01` 位姿与 rotation.y、`factory` 回归（未激活实例不求解、节点位置不变）、零 console 错误（46 项） |
 | `verify-mcp` / `verify-ai` | MCP 工具与权限门禁、AI 代理与 diff 应用 |
 | `verify-gateway` / `verify-model-formats` / `verify-release` | 协议接入、模型格式、发布导出 |
 | `verify-pages-studio-demo`（独立，不在回归脚本内） | **GitHub Pages 静态演示版 Studio**：模拟 Pages 子路径并起纯静态服务器（无任何 `/api` 后端），校验自动登录、精选场景、相对资源加载、localStorage 保存/另存/刷新保留、Play、Runtime 预览、未支持能力的明确提示，全程零真实 `/api` 请求零 console 错误 |
 | `verify-desktop`（独立，不在回归脚本内） | **视觉轨 ⑤ 桌面端（Tauri v2）**：`tauri.conf.json` / `Cargo.toml` / 最小权限 capabilities / 图标 / `frontend` 的 `runtime-config.json`（`dt-runtime-config@1`、`target=desktop`）与 `desktop-manifest.json` 校验；exe 与 MSI/NSIS 安装包存在性；真实启动 exe，经 WebView2 page 级 CDP 校验内置协议来源（`tauri.localhost`）、`sceneReady`、`__DT_CONFIG_RESOLVED__` / `__DT_RUNTIME__`（122 节点 / 16 规则）、canvas 1440×900 渲染、`tank1.liquid` 液位绑定随演示遥测变化、`guard1` 巡逻动画推进、无本地 5180/8080 请求、零控制台错误，并截图 `logs/desktop-smoke.png`（24 项） |
 
-当前状态：**31/31 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
+当前状态：**35/35 PASS**（详见 [`docs/development-log.md`](docs/development-log.md) 的验证章节）；
 静态演示版验证 `node tools/verify/verify-pages-studio-demo.mjs` **24/24 PASS**（无需 Docker 与任何服务，自带构建）；
 桌面端验证 `node tools/verify/verify-desktop.mjs` **24/24 PASS**（需先 `npm --prefix desktop run build:msi`，Rust + Windows WebView2，详见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)）。
 
@@ -325,7 +327,7 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `ci.yml` | 每次 push / PR | 场景 schema 校验 → Runtime 与 Studio 构建（含 Studio 静态演示版构建）→ 公开资产脱敏自检 → compose 配置校验 |
-| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 33 套 E2E** → 上传回归日志 artifact |
+| `e2e.yml` | 手动 / 每周定时 | 起 ThingsBoard + 模拟器 + Studio + Runtime → **全量 35 套 E2E** → 上传回归日志 artifact |
 | `pages.yml` | `viewer/**` / `studio/**` 变更 / 手动 | 构建 Runtime 静态站点 + Studio 静态演示版（`npm --prefix studio run build:demo`）→ 剔除内部资产 → 合并到 `dist/studio/` → 部署到 GitHub Pages（在线演示） |
 
 > 验证脚本已跨平台化：仓库根目录由脚本自身位置推导，Chrome 路径可用 `CHROME_PATH` 覆盖，因此同一套脚本在 Windows 与 Linux CI 上都能跑。
@@ -404,13 +406,13 @@ node tools/verify/verify-render.mjs         # 单套件，例如光照/阴影/�
 
 1. Fork 本仓库并从 `main` 切分支；
 2. 改动前先看 [`docs/development-log.md`](docs/development-log.md) 对应章节，避免重复造轮子；
-3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 33 项全绿；
+3. **涉及产品的改动必须配套验证脚本**（`tools/verify/verify-*.mjs`），并保证全量回归 35 项全绿；
 4. 提交信息用中文描述「做了什么 / 为什么」，一次提交聚焦一件事；
 5. 认领路线图中的条目请先开 Issue 讨论方案；
 6. 参与即表示同意 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 
 **CI**：`ci.yml` 每次 push/PR 跑「场景 schema 校验 + Runtime/Studio 构建 + 公开资产脱敏自检」；
-`e2e.yml` 手动或每周定时跑**全量 33 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
+`e2e.yml` 手动或每周定时跑**全量 35 套端到端回归**（需要 Docker + Chrome，日志作为 artifact 上传）。
 
 ## 许可证
 

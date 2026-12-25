@@ -4,49 +4,184 @@
   "title": "Digital Twin Model Type v1 (P3-M1)",
   "description": "孪生体类型：设备类型 → 常数属性 / 感知属性（TB telemetry）/ 业务属性（本地表达式派生）+ 事件 + 行为定义。实例见 twin-instance.schema.json。",
   "type": "object",
-  "required": ["schemaVersion", "id", "name", "attributes"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "attributes"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": {
+      "const": 1
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{1,63}$",
       "description": "类型 id（小写字母开头，可含数字/短横线）"
     },
-    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-    "version": { "type": "integer", "minimum": 1, "description": "类型版本号（人工维护）" },
-    "description": { "type": "string", "maxLength": 500 },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "类型版本号（人工维护）"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
     "attributes": {
       "type": "object",
-      "required": ["constant", "sensed", "business"],
+      "required": [
+        "constant",
+        "sensed",
+        "business"
+      ],
       "additionalProperties": false,
       "properties": {
         "constant": {
           "type": "array",
           "maxItems": 50,
-          "items": { "$ref": "#/$defs/constantAttr" }
+          "items": {
+            "$ref": "#/$defs/constantAttr"
+          }
         },
         "sensed": {
           "type": "array",
           "maxItems": 50,
-          "items": { "$ref": "#/$defs/sensedAttr" }
+          "items": {
+            "$ref": "#/$defs/sensedAttr"
+          }
         },
         "business": {
           "type": "array",
           "maxItems": 50,
-          "items": { "$ref": "#/$defs/businessAttr" }
+          "items": {
+            "$ref": "#/$defs/businessAttr"
+          }
         }
       }
     },
     "events": {
       "type": "array",
       "maxItems": 30,
-      "items": { "$ref": "#/$defs/event" }
+      "items": {
+        "$ref": "#/$defs/event"
+      }
     },
     "behaviors": {
       "type": "array",
       "maxItems": 30,
-      "items": { "$ref": "#/$defs/behavior" }
+      "items": {
+        "$ref": "#/$defs/behavior"
+      }
+    },
+    "kinematics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "可选运动学求解配置（半隐式欧拉：a = axis·(drive+offset)·scale − damping·v；派生 pos/vel/speed/yaw 写入孪生体数值）",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "syncNode": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否把运动学位姿同步到实例 sceneNode 对应的场景节点（位置 + 绕 Y 偏航）"
+        },
+        "initial": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "position": {
+              "$ref": "#/$defs/vec3"
+            },
+            "velocity": {
+              "$ref": "#/$defs/vec3"
+            },
+            "yaw": {
+              "type": "number",
+              "description": "初始偏航角（度）"
+            },
+            "yawRate": {
+              "type": "number",
+              "description": "初始偏航角速度（度/秒）"
+            }
+          }
+        },
+        "accel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "驱动加速度的属性 key（如 loadPercent / rpm）"
+            },
+            "axis": {
+              "$ref": "#/$defs/vec3",
+              "description": "加速度方向（单位向量，默认 [1,0,0]）"
+            },
+            "scale": {
+              "type": "number",
+              "description": "加速度比例（m/s² / 属性单位）"
+            },
+            "offset": {
+              "type": "number",
+              "description": "驱动偏置（先加 offset 再乘 scale）"
+            }
+          }
+        },
+        "yawRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "驱动偏航角速度的属性 key（度/秒 × scale）"
+            },
+            "scale": {
+              "type": "number"
+            }
+          }
+        },
+        "damping": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "线性阻尼（1/s），a 中含 −damping·v"
+        },
+        "maxSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "速度上限（m/s）"
+        },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/vec3"
+            },
+            "max": {
+              "$ref": "#/$defs/vec3"
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -55,33 +190,88 @@
       "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$"
     },
     "dataType": {
-      "enum": ["number", "string", "boolean"]
+      "enum": [
+        "number",
+        "string",
+        "boolean"
+      ]
     },
     "constantAttr": {
       "type": "object",
-      "required": ["key", "name", "dataType", "value"],
+      "required": [
+        "key",
+        "name",
+        "dataType",
+        "value"
+      ],
       "additionalProperties": false,
       "properties": {
-        "key": { "$ref": "#/$defs/attrKey" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "dataType": { "$ref": "#/$defs/dataType" },
-        "unit": { "type": "string", "maxLength": 20 },
-        "precision": { "type": "integer", "minimum": 0, "maximum": 6 },
-        "description": { "type": "string", "maxLength": 200 },
-        "value": { "type": ["number", "string", "boolean"] }
+        "key": {
+          "$ref": "#/$defs/attrKey"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dataType": {
+          "$ref": "#/$defs/dataType"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        }
       }
     },
     "sensedAttr": {
       "type": "object",
-      "required": ["key", "name", "dataType"],
+      "required": [
+        "key",
+        "name",
+        "dataType"
+      ],
       "additionalProperties": false,
       "properties": {
-        "key": { "$ref": "#/$defs/attrKey" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "dataType": { "$ref": "#/$defs/dataType" },
-        "unit": { "type": "string", "maxLength": 20 },
-        "precision": { "type": "integer", "minimum": 0, "maximum": 6 },
-        "description": { "type": "string", "maxLength": 200 },
+        "key": {
+          "$ref": "#/$defs/attrKey"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dataType": {
+          "$ref": "#/$defs/dataType"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
         "telemetryKey": {
           "$ref": "#/$defs/attrKey",
           "description": "ThingsBoard 遥测 key，默认与 key 相同"
@@ -90,15 +280,38 @@
     },
     "businessAttr": {
       "type": "object",
-      "required": ["key", "name", "dataType", "expr"],
+      "required": [
+        "key",
+        "name",
+        "dataType",
+        "expr"
+      ],
       "additionalProperties": false,
       "properties": {
-        "key": { "$ref": "#/$defs/attrKey" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "dataType": { "$ref": "#/$defs/dataType" },
-        "unit": { "type": "string", "maxLength": 20 },
-        "precision": { "type": "integer", "minimum": 0, "maximum": 6 },
-        "description": { "type": "string", "maxLength": 200 },
+        "key": {
+          "$ref": "#/$defs/attrKey"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dataType": {
+          "$ref": "#/$defs/dataType"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
         "expr": {
           "type": "string",
           "minLength": 1,
@@ -108,37 +321,119 @@
         "deps": {
           "type": "array",
           "maxItems": 20,
-          "items": { "$ref": "#/$defs/attrKey" },
+          "items": {
+            "$ref": "#/$defs/attrKey"
+          },
           "description": "显式依赖（可省略，由表达式自动推导）"
         }
       }
     },
     "event": {
       "type": "object",
-      "required": ["id", "name", "attr", "op", "threshold"],
+      "required": [
+        "id",
+        "name",
+        "attr",
+        "op",
+        "threshold"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,39}$" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "description": { "type": "string", "maxLength": 200 },
-        "attr": { "$ref": "#/$defs/attrKey" },
-        "op": { "enum": ["gt", "gte", "lt", "lte", "eq", "ne"] },
-        "threshold": { "type": ["number", "string", "boolean"] },
-        "level": { "enum": ["info", "warning", "error"], "default": "warning" },
-        "message": { "type": "string", "maxLength": 300 },
-        "cooldownMs": { "type": "integer", "minimum": 0, "maximum": 3600000, "default": 0 }
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,39}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "attr": {
+          "$ref": "#/$defs/attrKey"
+        },
+        "op": {
+          "enum": [
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "eq",
+            "ne"
+          ]
+        },
+        "threshold": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "level": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ],
+          "default": "warning"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "cooldownMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000,
+          "default": 0
+        }
       }
     },
     "behavior": {
       "type": "object",
-      "required": ["id", "name", "type"],
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "type": { "enum": ["control", "notify", "script"] },
-        "description": { "type": "string", "maxLength": 300 },
-        "params": { "type": "object", "additionalProperties": true }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "enum": [
+            "control",
+            "notify",
+            "script"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
       }
     }
   }

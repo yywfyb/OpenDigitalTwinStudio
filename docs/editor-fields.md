@@ -520,6 +520,8 @@ Runtime：`tour.enabled!==false` 且 `points.length>=2` 时右下角显示「▶
 
 ### 16.2 类型编辑器
 
+> 类型可配置可选 `kinematics`（运动学求解，JSON 编辑区 `twin-type-kinematics`，详见第 31 节）与 `behaviors`（行为）。
+
 | 字段 | 控件 | schema 路径 |
 | --- | --- | --- |
 | 类型 id | 文本（`^[a-z][a-z0-9-]{2,64}$`） | `id` |
@@ -556,6 +558,8 @@ Runtime：`tour.enabled!==false` 且 `points.length>=2` 时右下角显示「▶
 
 ### 16.5 调试 / 无头钩子
 
+- `twin-type-kinematics`（类型面板 kinematics JSON 文本域）、`twin-type-kinematics-apply`（应用按钮）、`twin-type-kinematics-error`（校验错误提示）。
+
 | 钩子 | 内容 |
 | --- | --- |
 | `window.__DT_TWINS__` | `state`（types/instances/typeDraft/instanceDraft/errors/tbDevices…）、`loadTwins/selectType/selectInstance/newType/newInstance/saveType/saveInstance/deleteType/deleteInstance/fetchTbDevices/exportTwin/importTwinText/importTwinFile/validateDraft/previewExpression/getTwin` |
@@ -566,6 +570,8 @@ Runtime：`tour.enabled!==false` 且 `points.length>=2` 时右下角显示「▶
 | 元素属性 | `[data-attr-group="constant|sensed|business"]`、`[data-attr="key"]`、`[data-constant-value="key"]`、`[data-expr="key"]`、`[data-override="key"]`、`[data-twin-event]`、`[data-twin-behavior]` |
 
 ### 16.6 校验与限制
+
+- `kinematics` 校验路径：`/kinematics`、`/kinematics/{enabled,syncNode,damping,maxSpeed}`、`/kinematics/initial/{position,velocity,yaw,yawRate}`、`/kinematics/accel/{attr,axis,scale,offset}`（`attr` 须为已声明属性；`axis` 不可为零向量）、`/kinematics/yawRate/{attr,scale}`、`/kinematics/bounds/{min,max}`（`max[i] > min[i]`）；
 
 - 类型：id/key 正则、key 全局唯一、常数 value 类型、业务表达式可编译且变量必须为已有属性、业务依赖无环、
   事件 attr 存在且 op/level 合法、行为 type 合法。
@@ -1919,3 +1925,74 @@ Runtime 不读取 `layout`，不改变任何执行语义；旧场景（无 `layo
 | `environment.shadows.cascades` | `shadows-cascades` | 0/1 单张 shadow map；2/3/4 级联阴影（CascadedShadowGenerator，blurred/closeExponential 退化为 none） |
 | `environment.shadows.cascadeLambda` | `shadows-cascade-lambda` | 级联划分系数 0–1，默认 0.5，仅 cascades ≥ 2 生效 |
 | `environment.shadows.pointEnabled` | `shadows-point` | 为点光源启用全向 cube shadow map（dataset.pointShadows） |
+
+## 30. 仿真模型扩展（secondOrder / fopdt / pid，配置字段扩展，无 schema 变更）
+
+> 沿用 `data/simulation/models/*.json` 与 `POST /api/simulation/run`，新增 `model` 取值与参数键；未知模型仍回退一阶（向后兼容）。
+
+### 30.1 模型与公式
+
+| model | 公式（离散半隐式欧拉，固定子步） | 专有参数 | 默认值 |
+| --- | --- | --- | --- |
+| `thermal` / `speed` / `pressure` | `τ·y' + (y − target) = 0`（一阶惯性，既有） | `tau` | 见 `MODEL_DEFAULTS` |
+| `secondOrder` | `τ²y'' + 2ζτy' + (y − target) = 0`，8 子步；触界清零同向速度 | `zeta`（阻尼比） | `tau 30, zeta 0.4, gain 1, bias 0, min 0, max 100` |
+| `fopdt` | `delayMs` 内保持初值 `y0`，滞后结束后一阶响应；边界步分数混合 | `delayMs`（毫秒） | `tau 30, delayMs 10000, gain 1, bias 0, min 0, max 100` |
+| `pid` | 设定值 `sp = bias + gain·drive`；误差按 gain 归一并取百分比；`u = kp·e + ki·∫e + kd·de/dt` 夹到 [0,100]，积分限幅 ±500 且抗饱和回退；执行器为 τ 一阶惯性 | `kp` / `ki` / `kd` | `tau 10, kp 1.5, ki 0.1, kd 0.2, gain 1, bias 0, min 0, max 100` |
+
+通用参数：`tau / gain / bias / min / max / unit / initial / steps / durationMs / drive`（见第 12 节仿真字段）。
+场景覆盖（`scenarios[].overrides`）可改 `gain / bias / tau / zeta / delayMs / kp / ki / kd` 等，全部经 `PARAM_BOUNDS` 校验：
+
+| 参数 | 范围 | 说明 |
+| --- | --- | --- |
+| `zeta` | [0.05, 5] | 阻尼比：<1 欠阻尼（超调衰减振荡），≥1 过阻尼 / 临界（无超调） |
+| `delayMs` | [0, 600000] | 纯滞后毫秒；0 时与一阶惯性等价 |
+| `kp` / `ki` / `kd` | [0, 50] / [0, 10] / [0, 10] | PID 比例 / 积分 / 微分增益（仅比例时存在稳态静差，有积分项时跟踪设定值） |
+
+### 30.2 限制（诚实说明）
+
+- 仍是**演示与试算级**轻量模型：线性定常、无目标间耦合、无随机噪声 / 非线性 / 回差 / 死区；
+- `pid` 设定值来自 `bias + gain·drive`（由场景驱动值产生阶跃 / 斜坡），不读取实时遥测做闭环；
+- 不替代专业仿真（CFD / 机电动力学 / 多体仿真），产物只写 `data/simulation/`。
+
+## 31. 孪生体运动学求解（twin-type.kinematics，schema 向后兼容扩展）
+
+> 文件：`data/twins/types/<type>.json` → `kinematics`（可选；`enabled:false` 或缺省 = 不求解）。
+> 校验：`viewer/src/runtime/twins.js` 的 `validateTwinType`（Studio 类型面板与 `POST /api/twin/type` 共用）。
+
+### 31.1 字段
+
+| 字段 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `enabled` | boolean | true | 是否启用运动学求解 |
+| `syncNode` | boolean | true | 是否把位姿写回实例 `sceneNode` 对应场景节点（位置 + 绕 Y 偏航） |
+| `initial.position` | [x,y,z] | 取场景节点当前位置（`adoptNodePositions`），否则 [0,0,0] | 初始位置（米） |
+| `initial.velocity` | [vx,vy,vz] | [0,0,0] | 初始速度（m/s） |
+| `initial.yaw` | number | 0 | 初始偏航角（度） |
+| `initial.yawRate` | number | 0 | 初始偏航角速度（度/秒）；仅当 `yawRate.attr` 未配置或取不到值时使用 |
+| `accel.attr` | string | — | 驱动加速度的属性 key（须为该类型已声明的业务属性） |
+| `accel.axis` | [x,y,z] | [0,0,0] | 加速度方向（非零向量，通常为单位向量） |
+| `accel.scale` | number | 0 | 加速度比例（m/s² / 属性单位） |
+| `accel.offset` | number | 0 | 驱动偏置：`mag = (drive + offset) · scale` |
+| `yawRate.attr` | string | — | 驱动偏航角速度的属性 key（已声明属性） |
+| `yawRate.scale` | number | 1 | 偏航角速度比例（度/秒 / 属性单位） |
+| `damping` | number ≥ 0 | 0.2 | 线性阻尼（1/s），加速度含 `−damping·v` 项 |
+| `maxSpeed` | number ≥ 0 | 50 | 速度上限（m/s），超限按比例缩放速度向量 |
+| `bounds.min` / `bounds.max` | [x,y,z] | — | 位置边界（米），须 `max[i] > min[i]`；触界时位置夹紧并清零该轴同向速度 |
+
+### 31.2 积分与派生值
+
+- 半隐式欧拉，`dt` 取 ingest 的 `meta.dtSec` 或距上次步进的秒数（夹在 [0, 2] 秒）；首帧 `dt = 0`；
+- 每步派生 11 个键（`TWIN_KINEMATICS_KEYS`）：`posX/posY/posZ、velX/velY/velZ、speed、yaw、accelX/accelY/accelZ`（6 位小数），写入设备实体增强值、`twin:` / `twin://` 伪实体与 `rec.values`，可被绑定与表达式引用；
+- `yaw` 每步 wrap 到 [-180, 180]；Runtime 写回节点时为弧度（`rotation.y = yaw·π/180`）；
+- **门控**：仅对场景引用的实例（`activeIds`）求解，且仅已求解（`kin.stepped`）的实例同步节点，避免影响未启用运动学的既有场景（如 `factory`）。
+
+### 31.3 Studio 与示例
+
+- 类型面板「运动学 kinematics」卡片：文本域 `twin-type-kinematics`（JSON，留空 = 清除）、按钮 `twin-type-kinematics-apply`、错误提示 `twin-type-kinematics-error`（JSON 解析失败或 `/kinematics` 路径校验失败时阻断应用）；
+- 示例：`data/twins/types/centrifugal-pump.json` 启用（`loadPercent` 驱动 `+X` 加速 `scale 0.02, offset −1.5`、`yawRate 0.02·loadPercent`、`damping 0.5`、`maxSpeed 2`、`bounds ±1.2 / y∈[-1,2]`）；`twin-demo` 的 `pump01` 约 1 秒内加速至 1.2 m 边界，`speed` 归零、`accelX > 0`、`yaw` 缓增。
+
+### 31.4 限制（诚实说明）
+
+- 运动学为**单刚体平移 + 绕 Y 偏航**的简化积分：无旋转（俯仰/滚转）、无碰撞 / 接触检测、无多体约束 / 关节、无重力 / 力矩模型；
+- 不做逆向运动学与轨迹规划；驱动属性为 0 且 `offset` 为 0 时仅靠阻尼减速；
+- builder/Studio 侧只提供 JSON 编辑与校验，不提供可视化拖拽式运动学表单。

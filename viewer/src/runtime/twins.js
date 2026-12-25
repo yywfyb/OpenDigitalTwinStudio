@@ -30,6 +30,12 @@ export const TWIN_EVENT_OPS_LABEL = {
 export const TWIN_EVENT_LEVELS = ['info', 'warning', 'error'];
 export const TWIN_BEHAVIOR_TYPES = ['control', 'notify', 'script'];
 
+// 运动学（P3-M1 扩展）：固定步长半隐式欧拉（a = axis·(drive+offset)·scale − damping·v；v 限幅 maxSpeed；p 限幅 bounds）
+// 派生数值（写入 twin 值 / 设备实体增强值，可供绑定与表达式引用）：posX/posY/posZ、velX/velY/velZ、speed、yaw、accelX/accelY/accelZ
+export const TWIN_KINEMATICS_KEYS = ['posX', 'posY', 'posZ', 'velX', 'velY', 'velZ', 'speed', 'yaw', 'accelX', 'accelY', 'accelZ'];
+export const TWIN_KINEMATICS_DEFAULTS = { damping: 0.2, maxSpeed: 50, accelScale: 0, yawRateScale: 1, syncNode: true };
+function round6k(v) { return Math.round(v * 1e6) / 1e6; }
+
 export const TWIN_ID_RE = /^[a-z][a-z0-9-]{1,63}$/;
 export const TWIN_INSTANCE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const TWIN_ATTR_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
@@ -224,6 +230,63 @@ export function validateTwinType(type) {
     if (!TWIN_EVENT_LEVELS.includes(e.level || 'warning')) push(`${base}/level`, 'level 仅支持 info / warning / error');
   });
 
+  if (type.kinematics !== undefined && type.kinematics !== null) {
+    const k = type.kinematics;
+    const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+    const vec3Ok = (v) => Array.isArray(v) && v.length === 3 && v.every(isNum);
+    if (typeof k !== 'object' || Array.isArray(k)) {
+      push('/kinematics', 'kinematics 必须是对象');
+    } else {
+      if (k.enabled !== undefined && typeof k.enabled !== 'boolean') push('/kinematics/enabled', 'enabled 必须是布尔值');
+      if (k.syncNode !== undefined && typeof k.syncNode !== 'boolean') push('/kinematics/syncNode', 'syncNode 必须是布尔值');
+      if (k.initial !== undefined) {
+        if (!k.initial || typeof k.initial !== 'object' || Array.isArray(k.initial)) push('/kinematics/initial', 'initial 必须是对象');
+        else {
+          if (k.initial.position !== undefined && !vec3Ok(k.initial.position)) push('/kinematics/initial/position', 'position 必须是 [x, y, z] 数字数组');
+          if (k.initial.velocity !== undefined && !vec3Ok(k.initial.velocity)) push('/kinematics/initial/velocity', 'velocity 必须是 [vx, vy, vz] 数字数组');
+          for (const f of ['yaw', 'yawRate']) {
+            if (k.initial[f] !== undefined && !isNum(k.initial[f])) push(`/kinematics/initial/${f}`, `${f} 必须是数字`);
+          }
+        }
+      }
+      if (k.accel !== undefined) {
+        if (!k.accel || typeof k.accel !== 'object' || Array.isArray(k.accel)) push('/kinematics/accel', 'accel 必须是对象');
+        else {
+          if (k.accel.attr !== undefined && !known.has(k.accel.attr)) push('/kinematics/accel/attr', `加速度驱动属性不存在：${k.accel.attr || '（空）'}`);
+          if (k.accel.axis !== undefined && !vec3Ok(k.accel.axis)) push('/kinematics/accel/axis', 'axis 必须是 [x, y, z] 数字数组');
+          if (k.accel.axis !== undefined && vec3Ok(k.accel.axis) && k.accel.axis.every((n) => n === 0)) push('/kinematics/accel/axis', 'axis 不能为零向量');
+          for (const f of ['scale', 'offset']) {
+            if (k.accel[f] !== undefined && !isNum(k.accel[f])) push(`/kinematics/accel/${f}`, `${f} 必须是数字`);
+          }
+        }
+      }
+      if (k.yawRate !== undefined) {
+        if (!k.yawRate || typeof k.yawRate !== 'object' || Array.isArray(k.yawRate)) push('/kinematics/yawRate', 'yawRate 必须是对象');
+        else {
+          if (k.yawRate.attr !== undefined && !known.has(k.yawRate.attr)) push('/kinematics/yawRate/attr', `偏航角速度驱动属性不存在：${k.yawRate.attr || '（空）'}`);
+          if (k.yawRate.scale !== undefined && !isNum(k.yawRate.scale)) push('/kinematics/yawRate/scale', 'scale 必须是数字');
+        }
+      }
+      for (const f of ['damping', 'maxSpeed']) {
+        if (k[f] !== undefined && !(isNum(k[f]) && k[f] >= 0)) push(`/kinematics/${f}`, `${f} 必须是非负数字`);
+      }
+      if (k.bounds !== undefined) {
+        if (!k.bounds || typeof k.bounds !== 'object' || Array.isArray(k.bounds)) push('/kinematics/bounds', 'bounds 必须是对象');
+        else {
+          const minOk = vec3Ok(k.bounds.min);
+          const maxOk = vec3Ok(k.bounds.max);
+          if (!minOk) push('/kinematics/bounds/min', 'min 必须是 [x, y, z] 数字数组');
+          if (!maxOk) push('/kinematics/bounds/max', 'max 必须是 [x, y, z] 数字数组');
+          if (minOk && maxOk) {
+            for (let i = 0; i < 3; i += 1) {
+              if (!(k.bounds.max[i] > k.bounds.min[i])) { push('/kinematics/bounds', `bounds.max[${i}] 必须大于 bounds.min[${i}]`); break; }
+            }
+          }
+        }
+      }
+    }
+  }
+
   const behaviors = Array.isArray(type.behaviors) ? type.behaviors : [];
   const behaviorIds = new Set();
   behaviors.forEach((b, i) => {
@@ -304,6 +367,18 @@ export class TwinEngine {
         console.warn('[twin] 实例类型不存在，跳过:', raw.id, '->', raw.typeId);
         continue;
       }
+      const kinDef = type.kinematics && typeof type.kinematics === 'object' && type.kinematics.enabled !== false
+        ? type.kinematics
+        : null;
+      const kin = kinDef ? {
+        def: kinDef,
+        pos: Array.isArray(kinDef.initial && kinDef.initial.position) ? [...kinDef.initial.position] : null,
+        vel: Array.isArray(kinDef.initial && kinDef.initial.velocity) ? [...kinDef.initial.velocity] : [0, 0, 0],
+        yaw: Number.isFinite(kinDef.initial && kinDef.initial.yaw) ? kinDef.initial.yaw : 0,
+        accel: [0, 0, 0],
+        lastTs: null,
+        stepped: false,
+      } : null;
       const rec = {
         ...raw,
         type,
@@ -312,6 +387,7 @@ export class TwinEngine {
         ts: 0,
         eventState: new Map(),
         eventFiredAt: new Map(),
+        kin,
       };
       for (const attr of (type.attributes && type.attributes.business) || []) {
         try {
@@ -354,6 +430,96 @@ export class TwinEngine {
     return this.instances.find((r) => r.id === id) || null;
   }
 
+  // 类型未显式给出 initial.position 时，以场景节点当前位置作为运动学初始位置
+  adoptNodePositions(getNode) {
+    for (const rec of this.instances) {
+      const kin = rec.kin;
+      if (!kin || kin.pos) continue;
+      const node = rec.sceneNode && typeof getNode === 'function' ? getNode(rec.sceneNode) : null;
+      if (node && node.position) kin.pos = [node.position.x || 0, node.position.y || 0, node.position.z || 0];
+      else kin.pos = [0, 0, 0];
+    }
+  }
+
+  kinematicsSnapshot() {
+    const out = {};
+    for (const rec of this.instances) {
+      if (!rec.kin) continue;
+      const kin = rec.kin;
+      const pos = kin.pos || [0, 0, 0];
+      out[rec.id] = {
+        sceneNode: rec.sceneNode || '',
+        syncNode: kin.def.syncNode !== false,
+        position: [...pos],
+        velocity: [...kin.vel],
+        accel: [...kin.accel],
+        speed: round6k(Math.hypot(kin.vel[0], kin.vel[1], kin.vel[2])),
+        yaw: round6k(kin.yaw),
+      };
+    }
+    return out;
+  }
+
+  // 单步运动学积分（半隐式欧拉；dt 夹在 [0, 2] 秒；返回写入值的派生标量）
+  _stepKinematics(rec, scope, meta) {
+    const kin = rec.kin;
+    if (!kin) return null;
+    if (!kin.pos) kin.pos = [0, 0, 0];
+    const k = kin.def;
+    const m = meta || {};
+    const now = Number.isFinite(m.now) ? m.now : Date.now();
+    let dt;
+    if (Number.isFinite(m.dtSec)) dt = Math.max(0, Math.min(2, Number(m.dtSec)));
+    else if (kin.lastTs === null) dt = 0;
+    else dt = Math.max(0, Math.min(2, (now - kin.lastTs) / 1000));
+    kin.lastTs = now;
+
+    const damping = Number.isFinite(k.damping) ? k.damping : TWIN_KINEMATICS_DEFAULTS.damping;
+    const maxSpeed = Number.isFinite(k.maxSpeed) ? k.maxSpeed : TWIN_KINEMATICS_DEFAULTS.maxSpeed;
+    const accelDef = k.accel || {};
+    const axis = Array.isArray(accelDef.axis) && accelDef.axis.length === 3 ? accelDef.axis : [0, 0, 0];
+    const scale = Number.isFinite(accelDef.scale) ? accelDef.scale : TWIN_KINEMATICS_DEFAULTS.accelScale;
+    const offset = Number.isFinite(accelDef.offset) ? accelDef.offset : 0;
+    const rawAttr = accelDef.attr && scope[accelDef.attr] !== undefined ? Number(scope[accelDef.attr]) : 0;
+    const drive = Number.isFinite(rawAttr) ? rawAttr : 0;
+    const mag = (drive + offset) * scale;
+
+    const a = [0, 0, 0];
+    for (let i = 0; i < 3; i += 1) {
+      a[i] = axis[i] * mag - damping * kin.vel[i];
+      kin.vel[i] += a[i] * dt;
+    }
+    const sp = Math.hypot(kin.vel[0], kin.vel[1], kin.vel[2]);
+    if (maxSpeed >= 0 && sp > maxSpeed && sp > 0) {
+      const f = maxSpeed / sp;
+      for (let i = 0; i < 3; i += 1) kin.vel[i] *= f;
+    }
+    for (let i = 0; i < 3; i += 1) kin.pos[i] += kin.vel[i] * dt;
+    const b = k.bounds;
+    if (b && Array.isArray(b.min) && Array.isArray(b.max) && b.min.length === 3 && b.max.length === 3) {
+      for (let i = 0; i < 3; i += 1) {
+        if (kin.pos[i] < b.min[i]) { kin.pos[i] = b.min[i]; if (kin.vel[i] < 0) kin.vel[i] = 0; }
+        if (kin.pos[i] > b.max[i]) { kin.pos[i] = b.max[i]; if (kin.vel[i] > 0) kin.vel[i] = 0; }
+      }
+    }
+    const yawDef = k.yawRate || {};
+    const yawScale = Number.isFinite(yawDef.scale) ? yawDef.scale : TWIN_KINEMATICS_DEFAULTS.yawRateScale;
+    let yr = 0;
+    if (yawDef.attr && scope[yawDef.attr] !== undefined && Number.isFinite(Number(scope[yawDef.attr]))) yr = Number(scope[yawDef.attr]) * yawScale;
+    else if (Number.isFinite(k.initial && k.initial.yawRate)) yr = k.initial.yawRate;
+    kin.yaw += yr * dt;
+    if (kin.yaw > 180) kin.yaw -= 360;
+    if (kin.yaw < -180) kin.yaw += 360;
+    kin.accel = a;
+    return {
+      posX: round6k(kin.pos[0]), posY: round6k(kin.pos[1]), posZ: round6k(kin.pos[2]),
+      velX: round6k(kin.vel[0]), velY: round6k(kin.vel[1]), velZ: round6k(kin.vel[2]),
+      speed: round6k(Math.hypot(kin.vel[0], kin.vel[1], kin.vel[2])),
+      yaw: round6k(kin.yaw),
+      accelX: round6k(a[0]), accelY: round6k(a[1]), accelZ: round6k(a[2]),
+    };
+  }
+
   getValues(id) {
     const rec = this.instances.find((r) => r.id === id);
     return rec && rec.ts ? { ...rec.values } : null;
@@ -367,8 +533,9 @@ export class TwinEngine {
     return out;
   }
 
-  // 输入：{ [entityName]: {key:value} }；输出：增强副本（含业务属性 + twin: 伪实体）
-  ingest(entities) {
+  // 输入：{ [entityName]: {key:value} }；meta 可选 { now, dtSec }（便于测试注入时间）
+  // 输出：增强副本（含业务属性 + 运动学派生 + twin: 伪实体）
+  ingest(entities, meta) {
     const source = entities || {};
     const out = { ...source };
     const lower = new Map();
@@ -416,13 +583,18 @@ export class TwinEngine {
         if (!progressed) break;
       }
 
+      // 运动学仅对场景引用（activeIds）的实例求解，避免影响未启用的既有场景
+      const kinActive = rec.kin && (!this.activeIds || this.activeIds.has(rec.id));
+      const kinValues = kinActive ? this._stepKinematics(rec, scope, meta) : null;
+      if (kinValues) rec.kin.stepped = true;
       const merged = { ...srcValues };
       for (const b of rec.business) {
         if (scope[b.def.key] !== undefined) merged[b.def.key] = scope[b.def.key];
       }
+      if (kinValues) Object.assign(merged, kinValues);
       out[srcKey] = merged;
 
-      const twinValues = { ...scope };
+      const twinValues = { ...scope, ...(kinValues || {}) };
       out[`twin:${rec.id}`] = twinValues;
       out[`twin://${rec.id}`] = twinValues;
       rec.values = twinValues;

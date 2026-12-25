@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
       <span class="dim">M5 · What-if 推演 / 离线回放（3D 联动）/ 外接适配 / 事件钩子</span>
     </div>
     <div class="hint">
-      只读 TB <code>gov_*</code> 遥测与治理 registry（不回写 TB、不改 <code>data/governance</code> / <code>data/analysis</code>）：内置轻量一阶惯性模型按 <code>gov_*</code> 现状推演未来 N 步并与基线对比；历史 <code>gov_*</code> 可按时间轴回放驱动 3D 场景（暂停 / 1–8 倍速）；可经事件钩子发通知 / 回环 Webhook。数据存于 <code>data/simulation/</code>。
+      只读 TB <code>gov_*</code> 遥测与治理 registry（不回写 TB、不改 <code>data/governance</code> / <code>data/analysis</code>）：内置轻量模型（一阶惯性 / 二阶惯性 / 一阶纯滞后 / 闭环 PID）按 <code>gov_*</code> 现状推演未来 N 步并与基线对比（演示与试算级，不替代专业仿真）；历史 <code>gov_*</code> 可按时间轴回放驱动 3D 场景（暂停 / 1–8 倍速）；可经事件钩子发通知 / 回环 Webhook。数据存于 <code>data/simulation/</code>。
     </div>
 
     <nav class="sim-subtabs">
@@ -1016,7 +1016,7 @@ onBeforeUnmount(() => {
             <span class="mono dim">{{ p.id }}</span>
           </div>
           <div v-if="p.kind === 'http'" class="sim-provider-meta mono">{{ p.url }} · timeout {{ p.timeoutMs }}ms · 契约 dt-simulation-adapter/v1（仅回环地址；FMU 可经 FMPy 等 HTTP 网关接入）</div>
-          <div v-else class="sim-provider-meta mono">一阶惯性离散：y[k+1] = y[k] + dt/τ·(bias + gain·drive − y[k])，夹在 [min,max]；基线驱动由 gov_* 现值与近窗斜率反推</div>
+          <div v-else class="sim-provider-meta mono">内置 6 种模型：thermal / speed / pressure（一阶惯性 y[k+1]=y[k]+dt/τ·(bias+gain·drive−y[k])）、secondOrder（二阶惯性 τ²y″+2ζτy′+(y−target)=0，可超调）、fopdt（一阶 + 纯滞后 delayMs）、pid（闭环 kp/ki/kd 驱动一阶执行器）；输出夹在 [min,max]；基线驱动由 gov_* 现值与近窗斜率反推</div>
         </div>
         <div v-if="!providers.length" class="empty-hint">无 provider（运行 npm run simulation:provision 写入默认 builtin / http）。</div>
       </div>
@@ -1182,6 +1182,9 @@ onBeforeUnmount(() => {
 .sim-pill.md-thermal { color: #ffb38f; border-color: rgba(230, 130, 80, 0.5); }
 .sim-pill.md-speed { color: #8fd0ff; border-color: rgba(80, 170, 255, 0.5); }
 .sim-pill.md-pressure { color: #b6ffcf; border-color: rgba(90, 200, 140, 0.5); }
+.sim-pill.md-secondOrder { color: #ffd88f; border-color: rgba(230, 180, 80, 0.5); }
+.sim-pill.md-fopdt { color: #d7b3ff; border-color: rgba(160, 110, 230, 0.5); }
+.sim-pill.md-pid { color: #8ff5e6; border-color: rgba(80, 200, 190, 0.5); }
 .sim-pill.act-notify { color: #8fd0ff; border-color: rgba(80, 170, 255, 0.5); }
 .sim-pill.act-webhook { color: #d6b3ff; border-color: rgba(160, 110, 255, 0.5); }
 .sim-chip { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: rgba(8, 18, 28, 0.5); word-break: break-all; }
