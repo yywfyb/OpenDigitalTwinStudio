@@ -468,9 +468,11 @@ try {
     Array.isArray(cfg0.errors) && cfg0.errors.length === 0 && cfg0.file === 'data/simulation/config.json' && cfg0.config?.schemaVersion === 1,
     JSON.stringify({ ids: (cfg0.scenarios || []).map((s) => s.id), providers: (cfg0.providers || []).map((p) => p.id), errs: cfg0.errors }));
   const models = cfg0.models || [];
-  check('GET config 的 models：thermal / speed / pressure 三项（unit / defaults / description 非空）',
-    models.length === 3 && deepEq(models.map((m) => m.kind), ['thermal', 'speed', 'pressure']) &&
-    models.every((m) => typeof m.unit === 'string' && m.unit && m.defaults && ['tau', 'gain', 'bias', 'min', 'max'].every((k) => typeof m.defaults[k] === 'number') && typeof m.description === 'string' && m.description.length > 0),
+  const modelExtraOk = (kind, keys) => models.some((m) => m.kind === kind && keys.every((k) => typeof m.defaults[k] === 'number'));
+  check('GET config 的 models：6 种（thermal / speed / pressure + secondOrder / fopdt / pid；unit 为字符串 / defaults / description 非空，新模型含 zeta / delayMs / kp·ki·kd）',
+    models.length === 6 && deepEq(models.map((m) => m.kind), ['thermal', 'speed', 'pressure', 'secondOrder', 'fopdt', 'pid']) &&
+    models.every((m) => typeof m.unit === 'string' && m.defaults && ['tau', 'gain', 'bias', 'min', 'max'].every((k) => typeof m.defaults[k] === 'number') && typeof m.description === 'string' && m.description.length > 0) &&
+    modelExtraOk('secondOrder', ['zeta']) && modelExtraOk('fopdt', ['delayMs']) && modelExtraOk('pid', ['kp', 'ki', 'kd']),
     JSON.stringify(models.map((m) => m.kind)));
   const hk0 = await api('/api/simulation/hooks');
   check('GET /api/simulation/hooks：种子 1 条 notify 钩子（完整匹配），errors=[]',
@@ -732,12 +734,24 @@ try {
     { key: 'temp', dtMs: 2000, steps: 12, target: { id: 't-cross-temp', device: 'Modbus-Motor-01', key: 'gov_temperature', model: 'thermal', unit: '°C', params: { tau: 120, gain: 0.6, bias: 24, min: -20, max: 150 }, adjustments: {}, thresholds: [] }, ref: tempPts },
   ];
   let crossPick = null;
+  // 基线前向变化取决于锚点前 60s 的回归斜率；锚点若碰巧落在 Modbus 正弦遥测的峰值附近，斜率≈0 会导致基线几乎不动。
+  // 因此在最近数据点中回溯，选取一个能让基线在推演窗口内变化 ≥ 1 的历史锚点（仍在同一 gov_* 序列上）。
   for (const c of crossCands) {
-    const e0 = refTarget(c.ref, c.target, c.dtMs, c.steps);
-    if (Math.abs(e0.compare.finalBaseline - e0.initial) >= 1) { crossPick = { ...c, exp0: e0 }; break; }
+    const pts = c.ref?.pts || [];
+    const seen = new Set(); const anchors = [];
+    for (const a of [c.ref?.anchor, ...pts.slice().reverse()]) { if (a && !seen.has(a.ts)) { seen.add(a.ts); anchors.push(a); } }
+    for (const anc of anchors) {
+      let win = pts.filter((p) => p.ts >= anc.ts - 60000 && p.ts <= anc.ts);
+      if (win.length > 240) win = win.slice(win.length - 240);
+      const ref = { pts, anchor: anc, win, y0: anc.v, slope: refSlope(win), baseTs: anc.ts };
+      const e0 = refTarget(ref, c.target, c.dtMs, c.steps);
+      if (Math.abs(e0.compare.finalBaseline - e0.initial) >= 1) { crossPick = { ...c, ref, exp0: e0, anchorTs: anc.ts }; break; }
+    }
+    if (crossPick) break;
   }
-  check('前置：e2e-base-cross 候选（rpm 优先，其次 temp）的基线在推演窗口内变化 ≥ 1', !!crossPick,
-    JSON.stringify(crossCands.map((c) => { const e0 = refTarget(c.ref, c.target, c.dtMs, c.steps); return { key: c.key, change: Math.abs(e0.compare.finalBaseline - e0.initial) }; })));
+  check('前置：e2e-base-cross 候选（rpm 优先，其次 temp）存在历史锚点使基线在推演窗口内变化 ≥ 1', !!crossPick,
+    JSON.stringify({ picked: crossPick ? { key: crossPick.key, anchorTs: crossPick.anchorTs, change: Math.abs(crossPick.exp0.compare.finalBaseline - crossPick.exp0.initial) } : null,
+      cands: crossCands.map((c) => { const e0 = refTarget(c.ref, c.target, c.dtMs, c.steps); return { key: c.key, change: Math.abs(e0.compare.finalBaseline - e0.initial) }; }) }));
   let expCross = null; let crossScenario = null;
   if (crossPick) {
     const t = crossPick.target;
@@ -751,7 +765,7 @@ try {
     JSON.stringify(expCross?.compare?.thresholds?.[0]));
   let run3 = null; let resp3 = null;
   if (crossScenario) {
-    resp3 = await apiRaw('/api/simulation/whatif', jsonReq('POST', { scenario: crossScenario, anchorTs, trigger: 'e2e-base-cross' }));
+    resp3 = await apiRaw('/api/simulation/whatif', jsonReq('POST', { scenario: crossScenario, anchorTs: crossPick.anchorTs, trigger: 'e2e-base-cross' }));
     run3 = resp3.body?.run;
   }
   const c0 = run3?.targets?.[0]; const cth = c0?.compare?.thresholds?.[0]; const ccr = c0?.compare?.crossings?.[0];
